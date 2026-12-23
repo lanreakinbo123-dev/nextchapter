@@ -330,6 +330,83 @@ export default function DocumentStudio() {
   const [startingCheckout, setStartingCheckout] = useState(false);
   const [paymentError, setPaymentError] = useState("");
   const autoDownloadStarted = useRef(false);
+  const [accountEmail, setAccountEmail] = useState<string | null>(null);
+  const [authMode, setAuthMode] = useState<"login" | "register">("login");
+  const [authEmail, setAuthEmail] = useState("");
+  const [authPassword, setAuthPassword] = useState("");
+  const [authError, setAuthError] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
+  const [drafts, setDrafts] = useState<Array<{ id: number; documentType: string; title: string; template: string | null; updatedAt: string }>>([]);
+  const [activeDraftId, setActiveDraftId] = useState<number | null>(null);
+  const [showDraftList, setShowDraftList] = useState(true);
+  const [saveStatus, setSaveStatus] = useState("");
+  const draftReady = useRef(false);
+
+  const refreshDrafts = async () => {
+    const res = await fetch("/api/drafts", { credentials: "include" });
+    if (!res.ok) {
+      setDrafts([]);
+      return;
+    }
+    const data = await res.json();
+    setDrafts(Array.isArray(data.drafts) ? data.drafts : []);
+  };
+
+  const submitAuth = async (mode: "login" | "register") => {
+    setAuthBusy(true);
+    setAuthError("");
+    try {
+      const res = await fetch(`/api/auth/${mode}`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: authEmail, password: authPassword }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.email) {
+        throw new Error(data.error || "Could not log in.");
+      }
+      setAccountEmail(data.email);
+      setEmail(data.email);
+      setAuthPassword("");
+      setShowDraftList(true);
+      draftReady.current = false;
+      await refreshDrafts();
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : "Could not log in.");
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const logoutAccount = async () => {
+    await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
+    setAccountEmail(null);
+    setDrafts([]);
+    setActiveDraftId(null);
+    setShowDraftList(true);
+    draftReady.current = false;
+  };
+
+  const openDraft = async (id: number) => {
+    const res = await fetch(`/api/drafts/${id}`, { credentials: "include" });
+    const data = await res.json();
+    if (!res.ok || !data.payload) {
+      setAuthError(data.error || "Could not open that document.");
+      return;
+    }
+    applyStudioSnapshot(data.payload as StudioSnapshot);
+    setActiveDraftId(id);
+    setShowDraftList(false);
+    draftReady.current = true;
+  };
+
+  const startNewDocument = async () => {
+    setActiveDraftId(null);
+    setShowDraftList(false);
+    draftReady.current = true;
+    if (accountEmail) setEmail(accountEmail);
+  };
 
   const refreshPaidStatus = async () => {
     try {
@@ -745,6 +822,79 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
   };
 
   useEffect(() => {
+    void (async () => {
+      try {
+        const res = await fetch("/api/auth/me", { credentials: "include" });
+        const data = await res.json();
+        if (data.loggedIn && data.email) {
+          setAccountEmail(data.email);
+          await refreshDrafts();
+        }
+      } catch {
+        setAccountEmail(null);
+      }
+    })();
+  }, []);
+
+  useEffect(() => {
+    if (!accountEmail || showDraftList || !draftReady.current) return;
+    const timer = window.setTimeout(() => {
+      const snapshot = buildStudioSnapshot("pdf");
+      void (async () => {
+        try {
+          const res = await fetch("/api/drafts", {
+            method: "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              id: activeDraftId || undefined,
+              documentType,
+              title: outputTitle || `${fullName} document`,
+              template: cvTemplate,
+              payload: snapshot,
+            }),
+          });
+          const data = await res.json();
+          if (res.ok && data.id) {
+            setActiveDraftId(data.id);
+            setSaveStatus("Saved");
+            await refreshDrafts();
+          }
+        } catch {
+          setSaveStatus("Could not save");
+        }
+      })();
+    }, 1200);
+    return () => window.clearTimeout(timer);
+    // Autosave the open draft after the person pauses typing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    accountEmail,
+    showDraftList,
+    activeDraftId,
+    documentType,
+    mode,
+    fullName,
+    email,
+    phone,
+    location,
+    targetRole,
+    targetCompany,
+    experienceLevel,
+    skills,
+    details,
+    pastedCV,
+    outputTitle,
+    outputContent,
+    cvTemplate,
+    programOrDegree,
+    university,
+    jobEntries,
+    educationFields,
+    certificationFields,
+  ]);
+
+  useEffect(() => {
     let cancelled = false;
     try {
       localStorage.removeItem("nextchapter_paid");
@@ -928,6 +1078,72 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
           </p>
         </div>
 
+        {!accountEmail ? (
+          <div className="max-w-md mx-auto mb-8 glass-panel rounded-2xl p-6 border border-white/10">
+            <h3 className="text-xl font-bold text-white">Log in to keep your work</h3>
+            <p className="mt-2 text-sm text-slate-300">
+              Use your email and a password. When you come back, your saved CV, cover letter, and personal statement will be here.
+            </p>
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => setAuthMode("login")} className={`py-2 rounded-lg text-sm font-bold ${authMode === "login" ? "bg-amber-600 text-white" : "bg-white/5 text-slate-300"}`}>Log in</button>
+              <button type="button" onClick={() => setAuthMode("register")} className={`py-2 rounded-lg text-sm font-bold ${authMode === "register" ? "bg-amber-600 text-white" : "bg-white/5 text-slate-300"}`}>Create account</button>
+            </div>
+            <form
+              className="mt-4 space-y-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void submitAuth(authMode);
+              }}
+            >
+              <input type="email" value={authEmail} onChange={(e) => setAuthEmail(e.target.value)} placeholder="Email" className="w-full px-3 py-2.5 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-amber-500" />
+              <input type="password" value={authPassword} onChange={(e) => setAuthPassword(e.target.value)} placeholder={authMode === "register" ? "Create a password, 8+ characters" : "Password"} className="w-full px-3 py-2.5 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-amber-500" />
+              {authError && <p className="text-xs text-red-300">{authError}</p>}
+              <button type="submit" disabled={authBusy} className="w-full py-3 rounded-xl font-bold text-sm text-white bg-amber-600 hover:bg-amber-500 disabled:opacity-60">
+                {authBusy ? "Please wait..." : authMode === "register" ? "Create account" : "Log in"}
+              </button>
+            </form>
+          </div>
+        ) : (
+          <div className="max-w-4xl mx-auto mb-6 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-slate-300">Signed in as <strong className="text-white">{accountEmail}</strong>{saveStatus ? ` · ${saveStatus}` : ""}</p>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => { setShowDraftList(true); draftReady.current = false; void refreshDrafts(); }} className="px-3 py-2 rounded-lg text-xs font-bold bg-white/5 border border-white/10 text-slate-200">My documents</button>
+              <button type="button" onClick={() => void logoutAccount()} className="px-3 py-2 rounded-lg text-xs font-bold bg-white/5 border border-white/10 text-slate-200">Log out</button>
+            </div>
+          </div>
+        )}
+
+        {accountEmail && showDraftList && (
+          <div className="max-w-4xl mx-auto mb-8 glass-panel rounded-2xl p-5 border border-white/10">
+            <div className="flex items-center justify-between gap-3 mb-4">
+              <h3 className="text-lg font-bold text-white">Your saved documents</h3>
+              <button type="button" onClick={() => void startNewDocument()} className="px-3 py-2 rounded-lg text-xs font-bold text-white bg-amber-600 hover:bg-amber-500">New document</button>
+            </div>
+            {drafts.length === 0 ? (
+              <p className="text-sm text-slate-300">No saved documents yet. Start a new one and it will save automatically.</p>
+            ) : (
+              <div className="space-y-2">
+                {drafts.map((draft) => (
+                  <button
+                    key={draft.id}
+                    type="button"
+                    onClick={() => void openDraft(draft.id)}
+                    className="w-full text-left p-3 rounded-xl border border-white/10 bg-white/[0.03] hover:border-amber-500/40"
+                  >
+                    <div className="text-sm font-bold text-white">{draft.title}</div>
+                    <div className="text-[11px] text-slate-400 mt-1">
+                      {draft.documentType === "cover_letter" ? "Cover Letter" : draft.documentType === "personal_statement" ? "Personal Statement" : "CV"}
+                      {draft.template ? ` · ${draft.template}` : ""}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {accountEmail && !showDraftList && (
+        <>
         {/* Document type selector */}
         <div className="max-w-4xl mx-auto mb-6">
           <p className="text-center text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Choose a document</p>
@@ -1501,6 +1717,8 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
               </div>
             </div>
           </div>
+        )}
+        </>
         )}
       </div>
 

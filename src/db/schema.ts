@@ -47,6 +47,24 @@ export const pendingExports = pgTable("pending_exports", {
   expiresAt: timestamp("expires_at").notNull(),
 });
 
+export const accounts = pgTable("accounts", {
+  id: serial("id").primaryKey(),
+  email: text("email").unique().notNull(),
+  passwordHash: text("password_hash").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const savedDrafts = pgTable("saved_drafts", {
+  id: serial("id").primaryKey(),
+  email: text("email").notNull(),
+  documentType: text("document_type").notNull(),
+  title: text("title").notNull(),
+  template: text("template"),
+  payload: text("payload").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // Document + format saved before Paystack redirect, restored on return
 export const pendingCheckouts = pgTable("pending_checkouts", {
   id: serial("id").primaryKey(),
