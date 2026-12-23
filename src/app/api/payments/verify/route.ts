@@ -9,6 +9,7 @@ import {
   verifyPaystackReference,
   type PaidAccess,
 } from "@/lib/payment";
+import { loadPendingCheckout } from "@/lib/pending-checkout";
 
 export const dynamic = "force-dynamic";
 
@@ -89,12 +90,22 @@ export async function POST(req: NextRequest) {
 
   await recordSubscription(result);
 
+  const pending = reference ? await loadPendingCheckout(result.reference) : null;
+
   const res = NextResponse.json({
     ok: true,
     paid: true,
     plan: result.plan,
     email: result.email,
     expiresAt: new Date(result.exp).toISOString(),
+    pending: pending
+      ? {
+          reference: pending.reference,
+          format: pending.format,
+          documentType: pending.documentType,
+          payload: pending.payload,
+        }
+      : null,
   });
   applyAccessCookie(res, result);
   return res;

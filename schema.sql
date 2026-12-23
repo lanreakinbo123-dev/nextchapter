@@ -53,3 +53,35 @@ CREATE TABLE IF NOT EXISTS pending_exports (
   created_at TIMESTAMP DEFAULT NOW() NOT NULL,
   expires_at TIMESTAMP NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS pending_checkouts (
+  id SERIAL PRIMARY KEY,
+  reference TEXT UNIQUE NOT NULL,
+  email TEXT NOT NULL,
+  plan TEXT NOT NULL,
+  format TEXT,
+  document_type TEXT,
+  payload TEXT NOT NULL,
+  created_at TIMESTAMP DEFAULT NOW() NOT NULL,
+  expires_at TIMESTAMP NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS accounts (
+  id SERIAL PRIMARY KEY,
+  email TEXT UNIQUE NOT NULL,
+  password_hash TEXT NOT NULL,
+  created_at TIMESTAMP DEFAULT NOW() NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS saved_drafts (
+  id SERIAL PRIMARY KEY,
+  email TEXT NOT NULL,
+  document_type TEXT NOT NULL,
+  title TEXT NOT NULL,
+  template TEXT,
+  payload TEXT NOT NULL,
+  created_at TIMESTAMP DEFAULT NOW() NOT NULL,
+  updated_at TIMESTAMP DEFAULT NOW() NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS saved_drafts_email_idx ON saved_drafts (email);

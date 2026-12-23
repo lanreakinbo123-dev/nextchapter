@@ -129,6 +129,96 @@ export function accessFromTransaction(tx: PaystackTransaction): PaidAccess | { e
   };
 }
 
+async function paystackPost(path: string, body: Record<string, unknown>): Promise<{ ok: boolean; status: number; json: any }> {
+  const secret = getPaystackSecret();
+  const res = await fetch(`${paystackApiBase()}${path}`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${secret}`,
+      Accept: "application/json",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+    cache: "no-store",
+  });
+  let json: any = null;
+  try {
+    json = await res.json();
+  } catch {
+    json = null;
+  }
+  return { ok: res.ok, status: res.status, json };
+}
+
+export function checkoutCallbackUrl(req: NextRequest): string {
+  const host = (req.headers.get("x-forwarded-host") || req.headers.get("host") || "").split(",")[0].trim();
+  const protoHeader = (req.headers.get("x-forwarded-proto") || "").split(",")[0].trim();
+  const local = host.startsWith("localhost") || host.startsWith("127.0.0.1");
+  const proto = protoHeader || (local ? "http" : "https");
+  if (host && (local || host.includes("nextchaptercv.com") || host.includes("localhost"))) {
+    return `${proto}://${host}/`;
+  }
+  if (host) return `${proto}://${host}/`;
+  return "https://nextchaptercv.com/";
+}
+
+export function newCheckoutReference(): string {
+  return `nc_${Date.now()}_${randomBytes(8).toString("hex")}`;
+}
+
+export async function initializePaystackTransaction(input: {
+  email: string;
+  plan: PlanId;
+  callbackUrl: string;
+  reference: string;
+  metadata?: Record<string, unknown>;
+}): Promise<{ authorizationUrl: string; accessCode: string; reference: string } | { error: string; retryable?: boolean }> {
+  if (!isPaystackConfigured()) {
+    return { error: "Payment checkout is not configured on the server yet.", retryable: true };
+  }
+  const email = input.email.trim().toLowerCase();
+  if (!email || !email.includes("@")) {
+    return { error: "Enter the email address you want on the Paystack receipt." };
+  }
+  const plan = PLANS[input.plan];
+  if (!plan) {
+    return { error: "Choose the ₦7,000 weekly pass or the ₦20,000 monthly pass." };
+  }
+
+  try {
+    const { ok, status, json } = await paystackPost("/transaction/initialize", {
+      email,
+      amount: plan.amountKobo,
+      currency: "NGN",
+      reference: input.reference,
+      callback_url: input.callbackUrl,
+      metadata: {
+        plan: input.plan,
+        custom_fields: [
+          { display_name: "Plan", variable_name: "plan", value: plan.label },
+        ],
+        ...(input.metadata || {}),
+      },
+    });
+    if (status === 401 || status === 403) {
+      return { error: "Paystack rejected the server secret key.", retryable: true };
+    }
+    if (!ok || !json?.status || !json?.data?.authorization_url) {
+      if (status >= 500 || status === 0) {
+        return { error: "Paystack could not start checkout. Please try again shortly.", retryable: true };
+      }
+      return { error: json?.message || "Paystack could not start checkout." };
+    }
+    return {
+      authorizationUrl: String(json.data.authorization_url),
+      accessCode: String(json.data.access_code || ""),
+      reference: String(json.data.reference || input.reference),
+    };
+  } catch {
+    return { error: "Paystack could not start checkout. Please try again shortly.", retryable: true };
+  }
+}
+
 async function paystackGet(path: string): Promise<{ ok: boolean; status: number; json: any }> {
   const secret = getPaystackSecret();
   const res = await fetch(`${paystackApiBase()}${path}`, {

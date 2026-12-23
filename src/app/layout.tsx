@@ -24,6 +24,10 @@ export const metadata: Metadata = {
     "PDF CV maker",
   ],
   authors: [{ name: "Next Chapter Career Technologies" }],
+  icons: {
+    icon: "/next-chapter-mark.png",
+    apple: "/next-chapter-mark.png",
+  },
   openGraph: {
     title: "Next Chapter - Your Next Career Breakthrough Starts Here",
     description:
@@ -41,8 +45,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={inter.variable}>
-      <body className="min-h-screen bg-[#070b18] text-slate-100 antialiased selection:bg-indigo-500 selection:text-white">
+    <html lang="en" className={inter.variable} data-layout="black" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{var t=localStorage.getItem("nextchapter_layout");document.documentElement.setAttribute("data-layout",t==="white"?"white":"black");}catch(e){document.documentElement.setAttribute("data-layout","black");}`,
+          }}
+        />
+      </head>
+      <body className="min-h-screen bg-[#070b18] text-slate-100 antialiased selection:bg-amber-500 selection:text-white">
         {children}
       </body>
     </html>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import confetti from "canvas-confetti";
 import {
   Sparkles,
@@ -38,19 +38,81 @@ import CvPreview from "@/components/CvPreview";
 import { CV_TEMPLATES, CvData, CvTemplateId } from "@/lib/cv-templates";
 
 type DocType = "cv" | "cover_letter" | "personal_statement";
-type ThemeMode = "indigo" | "classic" | "minimal";
+type ThemeMode = "amber" | "classic" | "minimal";
+type DownloadKind = "pdf" | "docx";
 
-// Profile suggestions for Nigerian youth
-const PROFILE_SUGGESTIONS = [
-  { label: "Graduate Trainee / Banking Analyst", icon: "🏦", desc: "First role after NYSC. Focus on financial modeling, audit support, risk reporting." },
-  { label: "Software Engineer / Developer", icon: "💻", desc: "Full-stack, backend, mobile. Highlight GitHub repos, deployed apps, and tech stacks." },
-  { label: "Product / UX Designer", icon: "🎨", desc: "Figma, user research, design systems, conversion optimization." },
-  { label: "Data Analyst / BI Specialist", icon: "📊", desc: "SQL, Python, PowerBI, dashboards, forecasting, business intelligence." },
-  { label: "Marketing / Growth Associate", icon: "📈", desc: "Social campaigns, conversion funnels, content strategy, A/B testing." },
-  { label: "Operations / Supply Chain Lead", icon: "🚚", desc: "Process improvement, inventory, logistics, vendor management." },
-  { label: "HR / People Operations", icon: "👥", desc: "Recruitment, onboarding, NYSC coordination, employee engagement." },
-  { label: "Remote USD / Freelance Tech", icon: "🌍", desc: "International remote clients, contract work, timezone flexibility." },
-];
+const PENDING_CHECKOUT_KEY = "nextchapter_pending_checkout";
+
+type StudioSnapshot = {
+  format: DownloadKind;
+  documentType: DocType;
+  mode: "paste_cv" | "fill_form";
+  fullName: string;
+  email: string;
+  phone: string;
+  location: string;
+  targetRole: string;
+  targetCompany: string;
+  experienceLevel: string;
+  skills: string;
+  details: string;
+  pastedCV: string;
+  outputTitle: string;
+  outputContent: string;
+  atsScore: number;
+  keywords: string[];
+  cvTemplate: CvTemplateId;
+  programOrDegree: string;
+  university: string;
+  jobEntries: Array<{
+    id: string;
+    title: string;
+    company: string;
+    entryMonth: string;
+    entryYear: string;
+    exitMonth: string;
+    exitYear: string;
+    descriptions: string[];
+  }>;
+  educationFields: Array<{
+    institution: string;
+    course: string;
+    qualification: string;
+    graduationMonth: string;
+    graduationYear: string;
+  }>;
+  certificationFields: Array<{
+    issuingOrg: string;
+    courseName: string;
+    issueMonth: string;
+    issueYear: string;
+  }>;
+  exportPayload: Record<string, unknown>;
+};
+
+// Career-level choices, in the same spirit as Zety's experience question.
+const CAREER_LEVELS = [
+  { id: "student", label: "No experience", hint: "Student, first job, or just starting" },
+  { id: "entry", label: "Entry level", hint: "Early career, about 0–2 years" },
+  { id: "mid", label: "Mid-level", hint: "About 3–5 years of work" },
+  { id: "senior", label: "Senior level", hint: "Experienced specialist or lead" },
+] as const;
+
+const CAREER_LEVEL_LABELS: Record<string, string> = {
+  student: "No experience",
+  entry: "Entry level",
+  graduate_trainee: "Entry level",
+  mid: "Mid-level",
+  career_change: "Mid-level",
+  senior: "Senior level",
+};
+
+function normalizeExperienceLevel(value: string): string {
+  if (value === "graduate_trainee") return "entry";
+  if (value === "career_change") return "mid";
+  if (value === "student" || value === "entry" || value === "mid" || value === "senior") return value;
+  return "entry";
+}
 
 // Job description suggestions for different roles
 const JOB_DESC_SUGGESTIONS: Record<string, string[]> = {
@@ -141,7 +203,7 @@ const TemplateGlyph = ({ id, active }: { id: CvTemplateId; active: boolean }) =>
     case "clean":
       return (
         <div className="w-5 h-4 space-y-0.5 pt-0.5">
-          <div className="h-0.5 w-3 bg-indigo-500" />
+          <div className="h-0.5 w-3 bg-emerald-500" />
           <div className="h-0.5 w-full bg-slate-400" />
           <div className="h-0.5 w-4/5 bg-slate-500" />
         </div>
@@ -149,7 +211,7 @@ const TemplateGlyph = ({ id, active }: { id: CvTemplateId; active: boolean }) =>
     case "compact":
       return (
         <div className="w-5 h-4 flex flex-col gap-0.5 justify-center">
-          <div className="h-0.5 w-full bg-indigo-500" />
+          <div className="h-0.5 w-full bg-emerald-500" />
           <div className="h-0.5 w-full bg-slate-400" />
           <div className="h-0.5 w-3/4 bg-slate-400" />
           <div className="h-0.5 w-2/3 bg-slate-500" />
@@ -169,7 +231,7 @@ export default function DocumentStudio() {
   const [location, setLocation] = useState("Lagos, Nigeria");
   const [targetRole, setTargetRole] = useState("Graduate Trainee / Banking Analyst");
   const [targetCompany, setTargetCompany] = useState("Access Bank / PwC Nigeria");
-  const [experienceLevel, setExperienceLevel] = useState("graduate_trainee");
+  const [experienceLevel, setExperienceLevel] = useState("entry");
   const [skills, setSkills] = useState("Financial Modeling, Data Analysis, SQL, Agile, Stakeholder Management");
   const [details, setDetails] = useState("First Class Honours in Economics (UI), completed NYSC, led campus analytical research.");
 
@@ -197,8 +259,6 @@ export default function DocumentStudio() {
     { id: "1", title: "NYSC PPA Analyst", company: "Federal Ministry of Finance", entryMonth: "Aug", entryYear: "2023", exitMonth: "Jul", exitYear: "2024", descriptions: ["Processed daily financial records for government accounts.", "Supported audit documentation and reconciliation tasks."] },
   ]);
 
-  // Profile suggestions selection
-  const [selectedProfile, setSelectedProfile] = useState(PROFILE_SUGGESTIONS[0]);
 
   // Education fields (structured)
   const [educationFields, setEducationFields] = useState([
@@ -254,24 +314,99 @@ export default function DocumentStudio() {
   const [outputContent, setOutputContent] = useState("");
   const [atsScore, setAtsScore] = useState(97);
   const [keywords, setKeywords] = useState<string[]>([]);
-  const [theme, setTheme] = useState<ThemeMode>("indigo");
+  const [theme, setTheme] = useState<ThemeMode>("amber");
   const [isCopied, setIsCopied] = useState(false);
   const [hasGeneratedOnce, setHasGeneratedOnce] = useState(false);
 
   // ---- Payment-gated downloads ----
-  const PAYSTACK_LINKS = {
-    weekly: "https://paystack.shop/pay/20knk7t8-x",
-    monthly: "https://paystack.shop/pay/sib3xbc6ly",
-  };
   const [isPaid, setIsPaid] = useState(false);
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
   const [payPlan, setPayPlan] = useState<"weekly" | "monthly">("monthly");
-  const [pendingDownload, setPendingDownload] = useState<"pdf" | "docx" | null>(null);
-  const [downloading, setDownloading] = useState<"pdf" | "docx" | null>(null);
+  const [pendingDownload, setPendingDownload] = useState<DownloadKind | null>(null);
+  const [downloading, setDownloading] = useState<DownloadKind | null>(null);
   const [payEmail, setPayEmail] = useState("");
   const [payReference, setPayReference] = useState("");
   const [verifyingPayment, setVerifyingPayment] = useState(false);
+  const [startingCheckout, setStartingCheckout] = useState(false);
   const [paymentError, setPaymentError] = useState("");
+  const autoDownloadStarted = useRef(false);
+  const [accountEmail, setAccountEmail] = useState<string | null>(null);
+  const [authMode, setAuthMode] = useState<"login" | "register">("login");
+  const [authEmail, setAuthEmail] = useState("");
+  const [authPassword, setAuthPassword] = useState("");
+  const [authError, setAuthError] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
+  const [drafts, setDrafts] = useState<Array<{ id: number; documentType: string; title: string; template: string | null; updatedAt: string }>>([]);
+  const [activeDraftId, setActiveDraftId] = useState<number | null>(null);
+  const [showDraftList, setShowDraftList] = useState(true);
+  const [saveStatus, setSaveStatus] = useState("");
+  const draftReady = useRef(false);
+
+  const refreshDrafts = async () => {
+    const res = await fetch("/api/drafts", { credentials: "include" });
+    if (!res.ok) {
+      setDrafts([]);
+      return;
+    }
+    const data = await res.json();
+    setDrafts(Array.isArray(data.drafts) ? data.drafts : []);
+  };
+
+  const submitAuth = async (mode: "login" | "register") => {
+    setAuthBusy(true);
+    setAuthError("");
+    try {
+      const res = await fetch(`/api/auth/${mode}`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: authEmail, password: authPassword }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.email) {
+        throw new Error(data.error || "Could not log in.");
+      }
+      setAccountEmail(data.email);
+      setEmail(data.email);
+      setAuthPassword("");
+      setShowDraftList(true);
+      draftReady.current = false;
+      await refreshDrafts();
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : "Could not log in.");
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const logoutAccount = async () => {
+    await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
+    setAccountEmail(null);
+    setDrafts([]);
+    setActiveDraftId(null);
+    setShowDraftList(true);
+    draftReady.current = false;
+  };
+
+  const openDraft = async (id: number) => {
+    const res = await fetch(`/api/drafts/${id}`, { credentials: "include" });
+    const data = await res.json();
+    if (!res.ok || !data.payload) {
+      setAuthError(data.error || "Could not open that document.");
+      return;
+    }
+    applyStudioSnapshot(data.payload as StudioSnapshot);
+    setActiveDraftId(id);
+    setShowDraftList(false);
+    draftReady.current = true;
+  };
+
+  const startNewDocument = async () => {
+    setActiveDraftId(null);
+    setShowDraftList(false);
+    draftReady.current = true;
+    if (accountEmail) setEmail(accountEmail);
+  };
 
   const refreshPaidStatus = async () => {
     try {
@@ -284,59 +419,6 @@ export default function DocumentStudio() {
       return false;
     }
   };
-
-  useEffect(() => {
-    let cancelled = false;
-    try {
-      localStorage.removeItem("nextchapter_paid");
-      localStorage.removeItem("nextchapter_plan");
-    } catch {
-      /* storage unavailable */
-    }
-
-    const params = new URLSearchParams(window.location.search);
-    const returnedRef = params.get("reference") || params.get("trxref");
-
-    void (async () => {
-      try {
-        const res = await fetch("/api/payments/status", { credentials: "include" });
-        const data = await res.json();
-        if (!cancelled) setIsPaid(Boolean(data.paid));
-      } catch {
-        if (!cancelled) setIsPaid(false);
-      }
-
-      if (!returnedRef || cancelled) return;
-      setPayReference(returnedRef);
-      setPaymentModalOpen(true);
-      setVerifyingPayment(true);
-      try {
-        const res = await fetch("/api/payments/verify", {
-          method: "POST",
-          credentials: "include",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ reference: returnedRef }),
-        });
-        const data = await res.json();
-        if (cancelled) return;
-        if (res.ok && data.paid) {
-          setIsPaid(true);
-          setPaymentModalOpen(false);
-          setPaymentError("");
-        } else {
-          setPaymentError(data.error || "Payment could not be confirmed.");
-        }
-      } catch {
-        if (!cancelled) setPaymentError("Payment could not be confirmed. Please try again.");
-      } finally {
-        if (!cancelled) setVerifyingPayment(false);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   // Initialize sample content
   if (!outputContent && !isGenerating) {
@@ -368,14 +450,34 @@ CORE COMPETENCIES
 Financial Modeling • SQL • Data Analysis • Agile • Stakeholder Management • Process Optimization`);
   }
 
-  const handleProfileSelect = (profile: typeof PROFILE_SUGGESTIONS[0]) => {
-    setSelectedProfile(profile);
-    setTargetRole(profile.label);
+  const suggestionsForJobTitle = (title: string) => {
+    const cleaned = title.trim().toLowerCase();
+    const fallback = JOB_DESC_SUGGESTIONS["Graduate Trainee / Banking Analyst"];
+    if (!cleaned) return fallback;
+    const direct = Object.entries(JOB_DESC_SUGGESTIONS).find(([label]) => {
+      const key = label.toLowerCase();
+      return cleaned.includes(key) || key.includes(cleaned);
+    });
+    if (direct) return direct[1];
+    const keywordMap: Array<[RegExp, string]> = [
+      [/bank|financ|account|audit|trainee|nysc|graduate/, "Graduate Trainee / Banking Analyst"],
+      [/software|developer|engineer|programmer|frontend|backend|full[\s-]?stack/, "Software Engineer / Developer"],
+      [/design|ux|ui|product/, "Product / UX Designer"],
+      [/data|analyst|sql|power\s?bi|dashboard/, "Data Analyst / BI Specialist"],
+      [/market|growth|social|brand/, "Marketing / Growth Associate"],
+      [/operation|supply|logistic|procurement/, "Operations / Supply Chain Lead"],
+      [/hr|people|recruit|talent/, "HR / People Operations"],
+      [/freelance|remote|contract/, "Remote USD / Freelance Tech"],
+    ];
+    for (const [pattern, key] of keywordMap) {
+      if (pattern.test(cleaned)) return JOB_DESC_SUGGESTIONS[key] || fallback;
+    }
+    return fallback;
   };
 
   const handleAddJobEntry = () => {
     const newId = String(Date.now());
-    const suggestions = JOB_DESC_SUGGESTIONS[selectedProfile.label] || JOB_DESC_SUGGESTIONS["Graduate Trainee / Banking Analyst"];
+    const suggestions = suggestionsForJobTitle(targetRole);
     setJobEntries([...jobEntries, {
       id: newId,
       title: "",
@@ -399,7 +501,7 @@ Financial Modeling • SQL • Data Analysis • Agile • Stakeholder Managemen
   const handleSuggestDescriptions = (id: string) => {
     const entry = jobEntries.find(j => j.id === id);
     if (!entry) return;
-    const suggestions = JOB_DESC_SUGGESTIONS[selectedProfile.label] || JOB_DESC_SUGGESTIONS["Graduate Trainee / Banking Analyst"] || [
+    const suggestions = suggestionsForJobTitle(entry.title || targetRole) || [
       "Streamlined a process that saved time or reduced errors.",
       "Collaborated with a team to deliver a project on time and under budget.",
       "Used data analysis to identify a problem and propose a solution.",
@@ -421,7 +523,7 @@ Financial Modeling • SQL • Data Analysis • Agile • Stakeholder Managemen
 ${location} | ${phone} | ${email} | linkedin.com/in/${fullName.toLowerCase().replace(/\s+/g, "")}
 
 PROFILE
-${details || "Results-driven professional targeting ${selectedProfile.label}. Ready to contribute to organizational success with proven Nigerian and international experience."}
+${details || `Results-driven professional targeting ${targetRole || "their next role"}. Ready to contribute to organizational success with proven Nigerian and international experience.`}
 
 CORE SKILLS
 • ${skills ? skills.split(",").map(s => s.trim()).join("\n• ") : "Data Analysis, Financial Modeling, SQL, Agile Methodology, Stakeholder Management, Process Optimization, ATS Keyword Optimization"}
@@ -536,7 +638,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
         setOutputContent(nextContent);
         setAtsScore(Math.max(data.atsScore || 0, 96));
         setKeywords([
-          selectedProfile.label,
+          CAREER_LEVEL_LABELS[experienceLevel] || targetRole,
           "ATS Compliant",
           "Quantified Metrics",
           "No References",
@@ -572,14 +674,78 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
     return match?.[1] || fallback;
   };
 
+  const buildExportPayload = (kind: DownloadKind, snapshot?: StudioSnapshot) => {
+    if (snapshot?.exportPayload) {
+      return { ...snapshot.exportPayload, format: kind };
+    }
+    return mode === "fill_form" && documentType === "cv"
+      ? { cvData: buildCvData(), template: cvTemplate, format: kind }
+      : { title: outputTitle, content: outputContent, format: kind };
+  };
+
+  const buildStudioSnapshot = (kind: DownloadKind): StudioSnapshot => ({
+    format: kind,
+    documentType,
+    mode,
+    fullName,
+    email,
+    phone,
+    location,
+    targetRole,
+    targetCompany,
+    experienceLevel,
+    skills,
+    details,
+    pastedCV,
+    outputTitle,
+    outputContent,
+    atsScore,
+    keywords,
+    cvTemplate,
+    programOrDegree,
+    university,
+    jobEntries,
+    educationFields,
+    certificationFields,
+    exportPayload:
+      mode === "fill_form" && documentType === "cv"
+        ? { cvData: buildCvData(), template: cvTemplate, format: kind }
+        : { title: outputTitle, content: outputContent, format: kind },
+  });
+
+  const applyStudioSnapshot = (snapshot: StudioSnapshot) => {
+    if (snapshot.documentType) setDocumentType(snapshot.documentType);
+    if (snapshot.mode) setMode(snapshot.mode);
+    if (snapshot.fullName) setFullName(snapshot.fullName);
+    if (snapshot.email) setEmail(snapshot.email);
+    if (snapshot.phone) setPhone(snapshot.phone);
+    if (snapshot.location) setLocation(snapshot.location);
+    if (snapshot.targetRole) setTargetRole(snapshot.targetRole);
+    if (snapshot.targetCompany) setTargetCompany(snapshot.targetCompany);
+    if (snapshot.experienceLevel) setExperienceLevel(normalizeExperienceLevel(snapshot.experienceLevel));
+    if (snapshot.skills) setSkills(snapshot.skills);
+    if (snapshot.details) setDetails(snapshot.details);
+    if (typeof snapshot.pastedCV === "string") setPastedCV(snapshot.pastedCV);
+    if (snapshot.outputTitle) setOutputTitle(snapshot.outputTitle);
+    if (snapshot.outputContent) setOutputContent(snapshot.outputContent);
+    if (snapshot.atsScore) setAtsScore(snapshot.atsScore);
+    if (Array.isArray(snapshot.keywords)) setKeywords(snapshot.keywords);
+    if (snapshot.cvTemplate) setCvTemplate(snapshot.cvTemplate);
+    if (snapshot.programOrDegree) setProgramOrDegree(snapshot.programOrDegree);
+    if (snapshot.university) setUniversity(snapshot.university);
+    if (Array.isArray(snapshot.jobEntries) && snapshot.jobEntries.length) setJobEntries(snapshot.jobEntries);
+    if (Array.isArray(snapshot.educationFields) && snapshot.educationFields.length) setEducationFields(snapshot.educationFields);
+    if (Array.isArray(snapshot.certificationFields) && snapshot.certificationFields.length) {
+      setCertificationFields(snapshot.certificationFields);
+    }
+    setHasGeneratedOnce(true);
+  };
+
   // ---- Server-generated file download (fixes silent failures in embedded previews) ----
-  const doDownload = async (kind: "pdf" | "docx") => {
+  const doDownload = async (kind: DownloadKind, snapshot?: StudioSnapshot) => {
     try {
       setDownloading(kind);
-      const payload =
-        mode === "fill_form" && documentType === "cv"
-          ? { cvData: buildCvData(), template: cvTemplate, format: kind }
-          : { title: outputTitle, content: outputContent, format: kind };
+      const payload = buildExportPayload(kind, snapshot);
 
       if (kind === "docx") {
         // Word must come back as a real .docx in this response. The older token
@@ -608,9 +774,9 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
           throw new Error("Word export did not return a .docx file");
         }
         const fallbackName =
-          documentType === "cv" && mode === "fill_form"
-            ? `${(fullName || "Next_Chapter_CV").replace(/\s+/g, "_")}_CV.docx`
-            : `${(outputTitle || "Next_Chapter_Document").replace(/\s+/g, "_")}.docx`;
+          (snapshot?.documentType || documentType) === "cv" && (snapshot?.mode || mode) === "fill_form"
+            ? `${((snapshot?.fullName || fullName) || "Next_Chapter_CV").replace(/\s+/g, "_")}_CV.docx`
+            : `${((snapshot?.outputTitle || outputTitle) || "Next_Chapter_Document").replace(/\s+/g, "_")}.docx`;
         const filename = filenameFromDisposition(res.headers.get("content-disposition"), fallbackName);
         saveBlob(
           new Blob([buffer], {
@@ -655,8 +821,165 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
     }
   };
 
+  useEffect(() => {
+    void (async () => {
+      try {
+        const res = await fetch("/api/auth/me", { credentials: "include" });
+        const data = await res.json();
+        if (data.loggedIn && data.email) {
+          setAccountEmail(data.email);
+          await refreshDrafts();
+        }
+      } catch {
+        setAccountEmail(null);
+      }
+    })();
+  }, []);
+
+  useEffect(() => {
+    if (!accountEmail || showDraftList || !draftReady.current) return;
+    const timer = window.setTimeout(() => {
+      const snapshot = buildStudioSnapshot("pdf");
+      void (async () => {
+        try {
+          const res = await fetch("/api/drafts", {
+            method: "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              id: activeDraftId || undefined,
+              documentType,
+              title: outputTitle || `${fullName} document`,
+              template: cvTemplate,
+              payload: snapshot,
+            }),
+          });
+          const data = await res.json();
+          if (res.ok && data.id) {
+            setActiveDraftId(data.id);
+            setSaveStatus("Saved");
+            await refreshDrafts();
+          }
+        } catch {
+          setSaveStatus("Could not save");
+        }
+      })();
+    }, 1200);
+    return () => window.clearTimeout(timer);
+    // Autosave the open draft after the person pauses typing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    accountEmail,
+    showDraftList,
+    activeDraftId,
+    documentType,
+    mode,
+    fullName,
+    email,
+    phone,
+    location,
+    targetRole,
+    targetCompany,
+    experienceLevel,
+    skills,
+    details,
+    pastedCV,
+    outputTitle,
+    outputContent,
+    cvTemplate,
+    programOrDegree,
+    university,
+    jobEntries,
+    educationFields,
+    certificationFields,
+  ]);
+
+  useEffect(() => {
+    let cancelled = false;
+    try {
+      localStorage.removeItem("nextchapter_paid");
+      localStorage.removeItem("nextchapter_plan");
+    } catch {
+      /* storage unavailable */
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const returnedRef = params.get("reference") || params.get("trxref");
+
+    const readLocalPending = (): StudioSnapshot | null => {
+      try {
+        const raw = localStorage.getItem(PENDING_CHECKOUT_KEY);
+        if (!raw) return null;
+        return JSON.parse(raw) as StudioSnapshot;
+      } catch {
+        return null;
+      }
+    };
+
+    void (async () => {
+      try {
+        const res = await fetch("/api/payments/status", { credentials: "include" });
+        const data = await res.json();
+        if (!cancelled) setIsPaid(Boolean(data.paid));
+      } catch {
+        if (!cancelled) setIsPaid(false);
+      }
+
+      if (!returnedRef || cancelled) return;
+      setPayReference(returnedRef);
+      setVerifyingPayment(true);
+      setPaymentModalOpen(true);
+      try {
+        const res = await fetch("/api/payments/verify", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reference: returnedRef }),
+        });
+        const data = await res.json();
+        if (cancelled) return;
+        if (res.ok && data.paid) {
+          setIsPaid(true);
+          setPaymentModalOpen(false);
+          setPaymentError("");
+          const serverPayload = data.pending?.payload as StudioSnapshot | undefined;
+          const localPayload = readLocalPending();
+          const snapshot =
+            serverPayload && typeof serverPayload === "object" && serverPayload.exportPayload
+              ? serverPayload
+              : localPayload;
+          if (snapshot) applyStudioSnapshot(snapshot);
+          const format = (data.pending?.format || snapshot?.format || null) as DownloadKind | null;
+          window.history.replaceState({}, "", `${window.location.pathname}#studio`);
+          document.getElementById("studio")?.scrollIntoView({ behavior: "smooth" });
+          if (format && !autoDownloadStarted.current) {
+            autoDownloadStarted.current = true;
+            await doDownload(format, snapshot || undefined);
+          }
+          try {
+            localStorage.removeItem(PENDING_CHECKOUT_KEY);
+          } catch {
+            /* storage unavailable */
+          }
+        } else {
+          setPaymentError(data.error || "Payment could not be confirmed.");
+        }
+      } catch {
+        if (!cancelled) setPaymentError("Payment could not be confirmed. Please try again.");
+      } finally {
+        if (!cancelled) setVerifyingPayment(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+    // Return handling runs once on mount after Paystack redirects back.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // ---- Payment gate: create freely, pay to download ----
-  const requestDownload = async (kind: "pdf" | "docx") => {
+  const requestDownload = async (kind: DownloadKind) => {
     const paid = isPaid || (await refreshPaidStatus());
     if (paid) {
       doDownload(kind);
@@ -665,7 +988,45 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
     setPendingDownload(kind);
     setPaymentError("");
     setPaymentModalOpen(true);
-    window.open(PAYSTACK_LINKS[payPlan], "_blank");
+  };
+
+  const startPaystackCheckout = async () => {
+    const kind = pendingDownload || "pdf";
+    const checkoutEmail = payEmail.trim();
+    if (!checkoutEmail.includes("@")) {
+      setPaymentError("Enter the email address you want on the Paystack receipt.");
+      return;
+    }
+    setStartingCheckout(true);
+    setPaymentError("");
+    try {
+      const snapshot = buildStudioSnapshot(kind);
+      try {
+        localStorage.setItem(PENDING_CHECKOUT_KEY, JSON.stringify(snapshot));
+      } catch {
+        /* storage unavailable */
+      }
+      const res = await fetch("/api/payments/initialize", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          plan: payPlan,
+          email: checkoutEmail,
+          format: kind,
+          documentType,
+          payload: snapshot,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.authorizationUrl) {
+        throw new Error(data.error || "Paystack checkout could not be started.");
+      }
+      window.location.href = data.authorizationUrl;
+    } catch (err) {
+      setPaymentError(err instanceof Error ? err.message : "Paystack checkout could not be started.");
+      setStartingCheckout(false);
+    }
   };
 
   const confirmPaid = async () => {
@@ -705,22 +1066,84 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
   };
 
   return (
-    <section id="studio" className="py-20 sm:py-28 relative scroll-mt-20">
+    <section id="studio" className="py-12 sm:py-16 relative scroll-mt-24">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto mb-12">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 text-xs font-bold uppercase tracking-wider mb-3">
-            <Sparkles className="w-3.5 h-3.5" />
-            Interactive AI Generation Studio
-          </div>
-          <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tight">
-            Create Your Document in Seconds
+        <div className="text-center max-w-2xl mx-auto mb-8">
+          <h2 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
+            Build your document
           </h2>
-          <p className="mt-4 text-base sm:text-lg text-slate-300">
-            Pick how you want to work: <strong className="text-indigo-400">paste or upload your existing CV</strong> for AI analysis and corrections, or <strong className="text-indigo-400">fill the form</strong> from scratch. Choose from <strong className="text-indigo-400">6 professional CV formats</strong> (including two-column executive designs) and download in <strong className="text-indigo-400">PDF & MS Word (.docx)</strong>.
+          <p className="mt-3 text-base text-slate-300">
+            Choose a document, pick your experience level, fill in your details, select a template, then download.
           </p>
         </div>
 
+        {!accountEmail ? (
+          <div className="max-w-md mx-auto mb-8 glass-panel rounded-2xl p-6 border border-white/10">
+            <h3 className="text-xl font-bold text-white">Log in to keep your work</h3>
+            <p className="mt-2 text-sm text-slate-300">
+              Use your email and a password. When you come back, your saved CV, cover letter, and personal statement will be here.
+            </p>
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => setAuthMode("login")} className={`py-2 rounded-lg text-sm font-bold ${authMode === "login" ? "bg-amber-600 text-white" : "bg-white/5 text-slate-300"}`}>Log in</button>
+              <button type="button" onClick={() => setAuthMode("register")} className={`py-2 rounded-lg text-sm font-bold ${authMode === "register" ? "bg-amber-600 text-white" : "bg-white/5 text-slate-300"}`}>Create account</button>
+            </div>
+            <form
+              className="mt-4 space-y-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void submitAuth(authMode);
+              }}
+            >
+              <input type="email" value={authEmail} onChange={(e) => setAuthEmail(e.target.value)} placeholder="Email" className="w-full px-3 py-2.5 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-amber-500" />
+              <input type="password" value={authPassword} onChange={(e) => setAuthPassword(e.target.value)} placeholder={authMode === "register" ? "Create a password, 8+ characters" : "Password"} className="w-full px-3 py-2.5 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-amber-500" />
+              {authError && <p className="text-xs text-red-300">{authError}</p>}
+              <button type="submit" disabled={authBusy} className="w-full py-3 rounded-xl font-bold text-sm text-white bg-amber-600 hover:bg-amber-500 disabled:opacity-60">
+                {authBusy ? "Please wait..." : authMode === "register" ? "Create account" : "Log in"}
+              </button>
+            </form>
+          </div>
+        ) : (
+          <div className="max-w-4xl mx-auto mb-6 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-slate-300">Signed in as <strong className="text-white">{accountEmail}</strong>{saveStatus ? ` · ${saveStatus}` : ""}</p>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => { setShowDraftList(true); draftReady.current = false; void refreshDrafts(); }} className="px-3 py-2 rounded-lg text-xs font-bold bg-white/5 border border-white/10 text-slate-200">My documents</button>
+              <button type="button" onClick={() => void logoutAccount()} className="px-3 py-2 rounded-lg text-xs font-bold bg-white/5 border border-white/10 text-slate-200">Log out</button>
+            </div>
+          </div>
+        )}
+
+        {accountEmail && showDraftList && (
+          <div className="max-w-4xl mx-auto mb-8 glass-panel rounded-2xl p-5 border border-white/10">
+            <div className="flex items-center justify-between gap-3 mb-4">
+              <h3 className="text-lg font-bold text-white">Your saved documents</h3>
+              <button type="button" onClick={() => void startNewDocument()} className="px-3 py-2 rounded-lg text-xs font-bold text-white bg-amber-600 hover:bg-amber-500">New document</button>
+            </div>
+            {drafts.length === 0 ? (
+              <p className="text-sm text-slate-300">No saved documents yet. Start a new one and it will save automatically.</p>
+            ) : (
+              <div className="space-y-2">
+                {drafts.map((draft) => (
+                  <button
+                    key={draft.id}
+                    type="button"
+                    onClick={() => void openDraft(draft.id)}
+                    className="w-full text-left p-3 rounded-xl border border-white/10 bg-white/[0.03] hover:border-amber-500/40"
+                  >
+                    <div className="text-sm font-bold text-white">{draft.title}</div>
+                    <div className="text-[11px] text-slate-400 mt-1">
+                      {draft.documentType === "cover_letter" ? "Cover Letter" : draft.documentType === "personal_statement" ? "Personal Statement" : "CV"}
+                      {draft.template ? ` · ${draft.template}` : ""}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {accountEmail && !showDraftList && (
+        <>
         {/* Document type selector */}
         <div className="max-w-4xl mx-auto mb-6">
           <p className="text-center text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Choose a document</p>
@@ -736,8 +1159,8 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
                 onClick={() => selectDocumentType(option.id)}
                 className={`p-4 rounded-2xl text-left border transition-all ${
                   documentType === option.id
-                    ? "bg-indigo-500/15 border-indigo-500/50 shadow-lg shadow-indigo-900/20"
-                    : "glass-panel border-white/10 hover:border-indigo-500/30"
+                    ? "bg-amber-500/15 border-amber-500/50 shadow-lg shadow-amber-900/20"
+                    : "glass-panel border-white/10 hover:border-amber-500/30"
                 }`}
               >
                 <h3 className="text-sm font-bold text-white">{option.label}</h3>
@@ -755,11 +1178,11 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
               onClick={() => setMode("paste_cv")}
               className={`p-5 rounded-2xl text-left border transition-all ${
                 mode === "paste_cv"
-                  ? "bg-indigo-500/15 border-indigo-500/50 shadow-lg shadow-indigo-900/20"
-                  : "glass-panel border-white/10 hover:border-indigo-500/30"
+                  ? "bg-amber-500/15 border-amber-500/50 shadow-lg shadow-amber-900/20"
+                  : "glass-panel border-white/10 hover:border-amber-500/30"
               }`}
             >
-              <div className="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400 mb-3">
+              <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-400 mb-3">
                 <ClipboardCheck className="w-5 h-5" />
               </div>
               <h3 className="text-base font-bold text-white">Option 1: Paste Previous CV</h3>
@@ -767,7 +1190,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
                 Copy and paste your existing CV text. We will ask if you want any additions, corrections, or improvements — then generate a polished, ATS-optimized CV with the correct section order.
               </p>
               {mode === "paste_cv" && (
-                <span className="inline-block mt-2 text-[11px] font-bold text-indigo-300 bg-indigo-500/20 px-2 py-0.5 rounded border border-indigo-500/30">
+                <span className="inline-block mt-2 text-[11px] font-bold text-amber-300 bg-amber-500/20 px-2 py-0.5 rounded border border-amber-500/30">
                   Selected
                 </span>
               )}
@@ -778,11 +1201,11 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
               onClick={() => setMode("fill_form")}
               className={`p-5 rounded-2xl text-left border transition-all ${
                 mode === "fill_form"
-                  ? "bg-indigo-500/15 border-indigo-500/50 shadow-lg shadow-indigo-900/20"
-                  : "glass-panel border-white/10 hover:border-indigo-500/30"
+                  ? "bg-amber-500/15 border-amber-500/50 shadow-lg shadow-amber-900/20"
+                  : "glass-panel border-white/10 hover:border-amber-500/30"
               }`}
             >
-              <div className="w-10 h-10 rounded-xl bg-sky-500/20 border border-sky-500/30 flex items-center justify-center text-sky-400 mb-3">
+              <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-400 mb-3">
                 <ClipboardList className="w-5 h-5" />
               </div>
               <h3 className="text-base font-bold text-white">Option 2: Fill The Form</h3>
@@ -790,7 +1213,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
                 No previous CV? No problem. Fill in your details with guided profile suggestions and job description suggestions for each role. We build from scratch.
               </p>
               {mode === "fill_form" && (
-                <span className="inline-block mt-2 text-[11px] font-bold text-sky-300 bg-sky-500/20 px-2 py-0.5 rounded border border-sky-500/30">
+                <span className="inline-block mt-2 text-[11px] font-bold text-amber-300 bg-amber-500/20 px-2 py-0.5 rounded border border-amber-500/30">
                   Selected
                 </span>
               )}
@@ -839,7 +1262,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
                   {uploadedFile && (
                     <div className="flex items-center gap-2 text-xs text-slate-300">
                       <span className="font-medium truncate max-w-[120px]">{uploadedFile.name}</span>
-                      <span className={`text-[10px] px-1.5 py-0.5 rounded font-bold ${uploadStatus === "done" ? "bg-indigo-500/20 text-indigo-300" : "bg-amber-500/20 text-amber-300"}`}>
+                      <span className={`text-[10px] px-1.5 py-0.5 rounded font-bold ${uploadStatus === "done" ? "bg-amber-500/20 text-amber-300" : "bg-amber-500/20 text-amber-300"}`}>
                         {uploadStatus === "reading" ? "Reading..." : uploadStatus === "done" ? "Analyzed" : uploadStatus}
                       </span>
                       <button type="button" onClick={() => { setUploadedFile(null); setUploadStatus("idle"); }} className="p-0.5 text-red-400 hover:text-red-300"><XCircle className="w-3.5 h-3.5" /></button>
@@ -851,7 +1274,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2 flex items-center gap-2">
-                  <ClipboardCheck className="w-4 h-4 text-indigo-400" />
+                  <ClipboardCheck className="w-4 h-4 text-amber-400" />
                   Paste Your Existing CV Text (or Edit Uploaded Content)
                 </label>
                 <textarea
@@ -859,7 +1282,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
                   value={pastedCV}
                   onChange={(e) => setPastedCV(e.target.value)}
                   placeholder="Paste the full text of your current CV or resume here... Include your name, work experience, education, skills, and anything else."
-                  className="w-full px-3 py-2.5 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-indigo-500 resize-none font-sans leading-relaxed"
+                  className="w-full px-3 py-2.5 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-amber-500 resize-none font-sans leading-relaxed"
                 />
               </div>
 
@@ -867,7 +1290,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
                 <button
                   type="button"
                   onClick={() => setShowCorrectionPrompt(true)}
-                  className="w-full py-3 rounded-xl font-bold text-xs text-white bg-gradient-to-r from-indigo-600 to-sky-600 hover:brightness-110 transition-all flex items-center justify-center gap-2 shadow-lg"
+                  className="w-full py-3 rounded-xl font-bold text-xs text-white bg-gradient-to-r from-amber-600 to-amber-600 hover:brightness-110 transition-all flex items-center justify-center gap-2 shadow-lg"
                 >
                   <Eye className="w-4 h-4" />
                   <span>Review & Request Corrections Before Generating</span>
@@ -930,14 +1353,14 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
                   </div>
                 </div>
                 <div className="flex gap-2">
-                  <button onClick={() => setTheme("indigo")} className={`px-2 py-1 text-xs rounded-md font-medium ${theme === "indigo" ? "bg-indigo-600 text-white" : "text-slate-400 bg-white/5"}`}>Indigo</button>
+                  <button onClick={() => setTheme("amber")} className={`px-2 py-1 text-xs rounded-md font-medium ${theme === "amber" ? "bg-amber-600 text-white" : "text-slate-400 bg-white/5"}`}>Amber</button>
                   <button onClick={() => setTheme("classic")} className={`px-2 py-1 text-xs rounded-md font-medium ${theme === "classic" ? "bg-slate-600 text-white" : "text-slate-400 bg-white/5"}`}>Classic</button>
                   <button onClick={() => setTheme("minimal")} className={`px-2 py-1 text-xs rounded-md font-medium ${theme === "minimal" ? "bg-neutral-700 text-white" : "text-slate-400 bg-white/5"}`}>Minimal</button>
                 </div>
               </div>
 
-              <div className={`rounded-2xl p-6 sm:p-8 border shadow-2xl relative min-h-[480px] max-h-[640px] overflow-y-auto ${theme === "indigo" ? "bg-white text-slate-900 border-indigo-500/40" : theme === "classic" ? "bg-slate-50 text-slate-900 border-slate-300" : "bg-neutral-50 text-neutral-900 border-neutral-300"}`}>
-                <div className={`absolute top-0 left-0 right-0 h-2 ${theme === "indigo" ? "bg-amber-500" : theme === "classic" ? "bg-amber-600" : "bg-amber-700"}`} />
+              <div className={`document-preview rounded-2xl p-6 sm:p-8 border shadow-2xl relative min-h-[480px] max-h-[640px] overflow-y-auto ${theme === "amber" ? "bg-white text-slate-900 border-amber-500/40" : theme === "classic" ? "bg-slate-50 text-slate-900 border-slate-300" : "bg-neutral-50 text-neutral-900 border-neutral-300"}`}>
+                <div className={`absolute top-0 left-0 right-0 h-2 ${theme === "amber" ? "bg-amber-500" : theme === "classic" ? "bg-amber-600" : "bg-amber-700"}`} />
                 <div className="flex items-center justify-between border-b border-slate-300 pb-3 mb-4">
                   <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
                     <Edit3 className="w-3.5 h-3.5 text-amber-600" />
@@ -954,7 +1377,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
                     <FileCheck className="w-4 h-4" /> Ready for Recruiters
                   </span>
                   {isPaid ? (
-                    <span className="text-xs text-slate-300 flex items-center gap-1"><Unlock className="w-3 h-3 text-indigo-400" /> Downloads unlocked — enjoy!</span>
+                    <span className="text-xs text-slate-300 flex items-center gap-1"><Unlock className="w-3 h-3 text-amber-400" /> Downloads unlocked — enjoy!</span>
                   ) : (
                     <span className="text-xs text-amber-300 flex items-center gap-1"><Lock className="w-3 h-3" /> Subscribers only — pay to download PDF & Word</span>
                   )}
@@ -971,25 +1394,27 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             {/* Left: Form */}
             <div className="lg:col-span-5 glass-panel rounded-2xl p-5 sm:p-7 border border-white/10 space-y-5 shadow-2xl">
-              {/* Profile Suggestions */}
+              {/* Career level, replacing the old job-type profile grid */}
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2 flex items-center gap-1.5">
                   <Lightbulb className="w-3.5 h-3.5 text-amber-400" />
-                  Pick A Profile (Click To Select)
+                  How long have you been working?
                 </label>
+                <p className="text-[11px] text-slate-400 mb-2">Choose the career level that matches your experience.</p>
                 <div className="grid grid-cols-2 gap-2">
-                  {PROFILE_SUGGESTIONS.map((p) => (
+                  {CAREER_LEVELS.map((level) => (
                     <button
-                      key={p.label}
+                      key={level.id}
                       type="button"
-                      onClick={() => handleProfileSelect(p)}
+                      onClick={() => setExperienceLevel(level.id)}
                       className={`text-left p-2.5 rounded-xl border transition-all ${
-                        selectedProfile.label === p.label ? "bg-indigo-500/20 border-indigo-400/60 text-indigo-300 shadow-md" : "bg-white/[0.03] border-white/10 text-slate-300 hover:border-indigo-500/30 hover:text-white"
+                        normalizeExperienceLevel(experienceLevel) === level.id
+                          ? "bg-amber-500/20 border-amber-400/60 text-amber-300 shadow-md"
+                          : "bg-white/[0.03] border-white/10 text-slate-300 hover:border-amber-500/30 hover:text-white"
                       }`}
                     >
-                      <span className="text-sm">{p.icon}</span>
-                      <div className="text-[11px] font-bold leading-tight mt-0.5">{p.label}</div>
-                      <div className="text-[10px] text-slate-500 mt-0.5 truncate">{p.desc}</div>
+                      <div className="text-[12px] font-bold leading-tight">{level.label}</div>
+                      <div className="text-[10px] text-slate-500 mt-0.5">{level.hint}</div>
                     </button>
                   ))}
                 </div>
@@ -999,58 +1424,52 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
                   <label className="block text-xs font-medium text-slate-300 mb-1">Full Name</label>
-                  <input type="text" value={fullName} onChange={e => setFullName(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-indigo-500" placeholder="e.g. Chioma Eze" />
+                  <input type="text" value={fullName} onChange={e => setFullName(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-amber-500" placeholder="e.g. Chioma Eze" />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-300 mb-1">Phone</label>
-                  <input type="text" value={phone} onChange={e => setPhone(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-indigo-500" placeholder="+234 800 000 0000" />
+                  <input type="text" value={phone} onChange={e => setPhone(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-amber-500" placeholder="+234 800 000 0000" />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3.5">
                 <div>
                   <label className="block text-xs font-medium text-slate-300 mb-1">Location</label>
-                  <input type="text" value={location} onChange={e => setLocation(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-indigo-500" placeholder="e.g. Lagos, Nigeria" />
+                  <input type="text" value={location} onChange={e => setLocation(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-amber-500" placeholder="e.g. Lagos, Nigeria" />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-300 mb-1">Target Employer</label>
-                  <input type="text" value={targetCompany} onChange={e => setTargetCompany(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-indigo-500" placeholder="e.g. Access Bank / Moniepoint" />
+                  <input type="text" value={targetCompany} onChange={e => setTargetCompany(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-amber-500" placeholder="e.g. Access Bank / Moniepoint" />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">Career Stage</label>
-                <select value={experienceLevel} onChange={e => setExperienceLevel(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-indigo-500">
-                  <option value="graduate_trainee">NYSC / Graduate Trainee (0-1 yr)</option>
-                  <option value="entry">Entry Level (1-2 yrs)</option>
-                  <option value="mid">Mid-Level (3-5 yrs)</option>
-                  <option value="career_change">Career Switcher</option>
-                  <option value="student">Final Year / Scholar</option>
-                </select>
+                <label className="block text-xs font-medium text-slate-300 mb-1">Target Role</label>
+                <input type="text" value={targetRole} onChange={e => setTargetRole(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-amber-500" placeholder="e.g. Graduate Trainee / Banking Analyst" />
               </div>
 
               {/* Job Experience Entries */}
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
-                    <ArrowDownUp className="w-3.5 h-3.5 text-sky-400" />
+                    <ArrowDownUp className="w-3.5 h-3.5 text-amber-400" />
                     Job Experience (First Section — No References)
                   </label>
-                  <button type="button" onClick={handleAddJobEntry} className="p-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs"><Plus className="w-3.5 h-3.5" /></button>
+                  <button type="button" onClick={handleAddJobEntry} className="p-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs"><Plus className="w-3.5 h-3.5" /></button>
                 </div>
                 <div className="space-y-3">
                   {jobEntries.map((entry) => (
-                    <div key={entry.id} className="p-3 rounded-xl bg-white/[0.04] border border-white/10 hover:border-indigo-500/30 transition-all relative">
+                    <div key={entry.id} className="p-3 rounded-xl bg-white/[0.04] border border-white/10 hover:border-amber-500/30 transition-all relative">
                       <button type="button" onClick={() => handleRemoveJobEntry(entry.id)} className="absolute top-2 right-2 p-1 text-red-400 hover:text-red-300 rounded bg-white/5 hover:bg-red-900/30"><Trash2 className="w-3 h-3" /></button>
                       <div className="grid grid-cols-2 gap-2 mb-2">
-                        <input type="text" placeholder="Job Title (e.g. NYSC Analyst)" value={entry.title} onChange={e => handleJobEntryChange(entry.id, "title", e.target.value)} className="px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-white text-xs focus:outline-none focus:border-indigo-500" />
-                        <input type="text" placeholder="Company (e.g. Access Bank)" value={entry.company} onChange={e => handleJobEntryChange(entry.id, "company", e.target.value)} className="px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-white text-xs focus:outline-none focus:border-indigo-500" />
+                        <input type="text" placeholder="Job Title (e.g. NYSC Analyst)" value={entry.title} onChange={e => handleJobEntryChange(entry.id, "title", e.target.value)} className="px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-white text-xs focus:outline-none focus:border-amber-500" />
+                        <input type="text" placeholder="Company (e.g. Access Bank)" value={entry.company} onChange={e => handleJobEntryChange(entry.id, "company", e.target.value)} className="px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-white text-xs focus:outline-none focus:border-amber-500" />
                       </div>
                       <div className="grid grid-cols-4 gap-1 mb-2">
-                        <input type="text" placeholder="Entry Month (e.g. Aug)" value={entry.entryMonth} onChange={e => handleJobEntryChange(entry.id, "entryMonth", e.target.value)} className="px-2 py-1 rounded-lg bg-black/40 border border-white/10 text-white text-[10px] focus:outline-none focus:border-indigo-500" />
-                        <input type="text" placeholder="Entry Year (e.g. 2023)" value={entry.entryYear} onChange={e => handleJobEntryChange(entry.id, "entryYear", e.target.value)} className="px-2 py-1 rounded-lg bg-black/40 border border-white/10 text-white text-[10px] focus:outline-none focus:border-indigo-500" />
-                        <input type="text" placeholder="Exit Month (e.g. Jul)" value={entry.exitMonth} onChange={e => handleJobEntryChange(entry.id, "exitMonth", e.target.value)} className="px-2 py-1 rounded-lg bg-black/40 border border-white/10 text-white text-[10px] focus:outline-none focus:border-indigo-500" />
-                        <input type="text" placeholder="Exit Year (e.g. 2024)" value={entry.exitYear} onChange={e => handleJobEntryChange(entry.id, "exitYear", e.target.value)} className="px-2 py-1 rounded-lg bg-black/40 border border-white/10 text-white text-[10px] focus:outline-none focus:border-indigo-500" />
+                        <input type="text" placeholder="Entry Month (e.g. Aug)" value={entry.entryMonth} onChange={e => handleJobEntryChange(entry.id, "entryMonth", e.target.value)} className="px-2 py-1 rounded-lg bg-black/40 border border-white/10 text-white text-[10px] focus:outline-none focus:border-amber-500" />
+                        <input type="text" placeholder="Entry Year (e.g. 2023)" value={entry.entryYear} onChange={e => handleJobEntryChange(entry.id, "entryYear", e.target.value)} className="px-2 py-1 rounded-lg bg-black/40 border border-white/10 text-white text-[10px] focus:outline-none focus:border-amber-500" />
+                        <input type="text" placeholder="Exit Month (e.g. Jul)" value={entry.exitMonth} onChange={e => handleJobEntryChange(entry.id, "exitMonth", e.target.value)} className="px-2 py-1 rounded-lg bg-black/40 border border-white/10 text-white text-[10px] focus:outline-none focus:border-amber-500" />
+                        <input type="text" placeholder="Exit Year (e.g. 2024)" value={entry.exitYear} onChange={e => handleJobEntryChange(entry.id, "exitYear", e.target.value)} className="px-2 py-1 rounded-lg bg-black/40 border border-white/10 text-white text-[10px] focus:outline-none focus:border-amber-500" />
                       </div>
                       <div className="space-y-1.5">
                         {entry.descriptions.map((desc, idx) => (
@@ -1058,10 +1477,10 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
                             const newDescriptions = [...entry.descriptions];
                             newDescriptions[idx] = e.target.value;
                             handleJobEntryChange(entry.id, "descriptions", newDescriptions);
-                          }} className="w-full px-2.5 py-1 rounded-lg bg-black/40 border border-white/10 text-white text-[11px] focus:outline-none focus:border-sky-500 resize-none" placeholder="Achievement with metric (e.g. reduced errors by 30%)" />
+                          }} className="w-full px-2.5 py-1 rounded-lg bg-black/40 border border-white/10 text-white text-[11px] focus:outline-none focus:border-amber-500 resize-none" placeholder="Achievement with metric (e.g. reduced errors by 30%)" />
                         ))}
                       </div>
-                      <button type="button" onClick={() => handleSuggestDescriptions(entry.id)} className="mt-2 text-[10px] font-semibold text-sky-400 hover:text-sky-300 flex items-center gap-1 px-2 py-0.5 rounded bg-sky-900/30 border border-sky-800 hover:border-sky-500 transition-all">
+                      <button type="button" onClick={() => handleSuggestDescriptions(entry.id)} className="mt-2 text-[10px] font-semibold text-amber-400 hover:text-amber-300 flex items-center gap-1 px-2 py-0.5 rounded bg-amber-900/30 border border-amber-800 hover:border-amber-500 transition-all">
                         <ListPlus className="w-3 h-3" /> Suggest Job Description Bullet Points
                       </button>
                     </div>
@@ -1076,14 +1495,14 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
                   {educationFields.map((ed, idx) => (
                     <div key={idx} className="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-2">
                       <div className="grid grid-cols-2 gap-2">
-                        <input type="text" value={ed.institution} onChange={e => setEducationFields(prev => prev.map((item, i) => i === idx ? { ...item, institution: e.target.value } : item))} placeholder="Institution (e.g. UNILAG)" className="px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-white text-xs focus:outline-none focus:border-indigo-500" />
-                        <input type="text" value={ed.course} onChange={e => setEducationFields(prev => prev.map((item, i) => i === idx ? { ...item, course: e.target.value } : item))} placeholder="Course (e.g. B.Sc. Economics)" className="px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-white text-xs focus:outline-none focus:border-indigo-500" />
+                        <input type="text" value={ed.institution} onChange={e => setEducationFields(prev => prev.map((item, i) => i === idx ? { ...item, institution: e.target.value } : item))} placeholder="Institution (e.g. UNILAG)" className="px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-white text-xs focus:outline-none focus:border-amber-500" />
+                        <input type="text" value={ed.course} onChange={e => setEducationFields(prev => prev.map((item, i) => i === idx ? { ...item, course: e.target.value } : item))} placeholder="Course (e.g. B.Sc. Economics)" className="px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-white text-xs focus:outline-none focus:border-amber-500" />
                       </div>
                       <div className="grid grid-cols-2 gap-2">
-                        <input type="text" value={ed.qualification} onChange={e => setEducationFields(prev => prev.map((item, i) => i === idx ? { ...item, qualification: e.target.value } : item))} placeholder="Qualification (e.g. First Class, 2:1)" className="px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-white text-xs focus:outline-none focus:border-indigo-500" />
+                        <input type="text" value={ed.qualification} onChange={e => setEducationFields(prev => prev.map((item, i) => i === idx ? { ...item, qualification: e.target.value } : item))} placeholder="Qualification (e.g. First Class, 2:1)" className="px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-white text-xs focus:outline-none focus:border-amber-500" />
                         <div className="flex gap-1">
-                          <input type="text" value={ed.graduationMonth} onChange={e => setEducationFields(prev => prev.map((item, i) => i === idx ? { ...item, graduationMonth: e.target.value } : item))} placeholder="Month (e.g. June)" className="w-1/2 px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-white text-xs focus:outline-none focus:border-indigo-500" />
-                          <input type="text" value={ed.graduationYear} onChange={e => setEducationFields(prev => prev.map((item, i) => i === idx ? { ...item, graduationYear: e.target.value } : item))} placeholder="Year (e.g. 2023)" className="w-1/2 px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-white text-xs focus:outline-none focus:border-indigo-500" />
+                          <input type="text" value={ed.graduationMonth} onChange={e => setEducationFields(prev => prev.map((item, i) => i === idx ? { ...item, graduationMonth: e.target.value } : item))} placeholder="Month (e.g. June)" className="w-1/2 px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-white text-xs focus:outline-none focus:border-amber-500" />
+                          <input type="text" value={ed.graduationYear} onChange={e => setEducationFields(prev => prev.map((item, i) => i === idx ? { ...item, graduationYear: e.target.value } : item))} placeholder="Year (e.g. 2023)" className="w-1/2 px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-white text-xs focus:outline-none focus:border-amber-500" />
                         </div>
                       </div>
                     </div>
@@ -1098,12 +1517,12 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
                   {certificationFields.map((cert, idx) => (
                     <div key={idx} className="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-2">
                       <div className="grid grid-cols-2 gap-2">
-                        <input type="text" value={cert.issuingOrg} onChange={e => setCertificationFields(prev => prev.map((item, i) => i === idx ? { ...item, issuingOrg: e.target.value } : item))} placeholder="Issuing Organization (e.g. NYSC)" className="px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-white text-xs focus:outline-none focus:border-indigo-500" />
-                        <input type="text" value={cert.courseName} onChange={e => setCertificationFields(prev => prev.map((item, i) => i === idx ? { ...item, courseName: e.target.value } : item))} placeholder="Course Name (e.g. Discharge Certificate)" className="px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-white text-xs focus:outline-none focus:border-indigo-500" />
+                        <input type="text" value={cert.issuingOrg} onChange={e => setCertificationFields(prev => prev.map((item, i) => i === idx ? { ...item, issuingOrg: e.target.value } : item))} placeholder="Issuing Organization (e.g. NYSC)" className="px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-white text-xs focus:outline-none focus:border-amber-500" />
+                        <input type="text" value={cert.courseName} onChange={e => setCertificationFields(prev => prev.map((item, i) => i === idx ? { ...item, courseName: e.target.value } : item))} placeholder="Course Name (e.g. Discharge Certificate)" className="px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-white text-xs focus:outline-none focus:border-amber-500" />
                       </div>
                       <div className="flex gap-1">
-                        <input type="text" value={cert.issueMonth} onChange={e => setCertificationFields(prev => prev.map((item, i) => i === idx ? { ...item, issueMonth: e.target.value } : item))} placeholder="Month (e.g. March)" className="w-1/2 px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-white text-xs focus:outline-none focus:border-indigo-500" />
-                        <input type="text" value={cert.issueYear} onChange={e => setCertificationFields(prev => prev.map((item, i) => i === idx ? { ...item, issueYear: e.target.value } : item))} placeholder="Year (e.g. 2024)" className="w-1/2 px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-white text-xs focus:outline-none focus:border-indigo-500" />
+                        <input type="text" value={cert.issueMonth} onChange={e => setCertificationFields(prev => prev.map((item, i) => i === idx ? { ...item, issueMonth: e.target.value } : item))} placeholder="Month (e.g. March)" className="w-1/2 px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-white text-xs focus:outline-none focus:border-amber-500" />
+                        <input type="text" value={cert.issueYear} onChange={e => setCertificationFields(prev => prev.map((item, i) => i === idx ? { ...item, issueYear: e.target.value } : item))} placeholder="Year (e.g. 2024)" className="w-1/2 px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-white text-xs focus:outline-none focus:border-amber-500" />
                       </div>
                     </div>
                   ))}
@@ -1115,26 +1534,26 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div>
                       <label className="block text-xs font-medium text-slate-300 mb-1">Program / Degree</label>
-                      <input type="text" value={programOrDegree} onChange={e => setProgramOrDegree(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-indigo-500" placeholder="e.g. MSc Global Health" />
+                      <input type="text" value={programOrDegree} onChange={e => setProgramOrDegree(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-amber-500" placeholder="e.g. MSc Global Health" />
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-slate-300 mb-1">University</label>
-                      <input type="text" value={university} onChange={e => setUniversity(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-indigo-500" placeholder="e.g. University of Leeds" />
+                      <input type="text" value={university} onChange={e => setUniversity(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-amber-500" placeholder="e.g. University of Leeds" />
                     </div>
                   </div>
                 )}
                 <label className="block text-xs font-medium text-slate-300 mb-1">Key Skills (Comma Separated)</label>
-                <input type="text" value={skills} onChange={e => setSkills(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-indigo-500" placeholder="Data Analysis, SQL, Agile, Stakeholder Management" />
+                <input type="text" value={skills} onChange={e => setSkills(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-amber-500" placeholder="Data Analysis, SQL, Agile, Stakeholder Management" />
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-300 mb-1">Background / Profile Summary</label>
-                <textarea rows={3} value={details} onChange={e => setDetails(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-indigo-500 resize-none" placeholder="Short profile summary about your background, NYSC, achievements..." />
+                <textarea rows={3} value={details} onChange={e => setDetails(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-amber-500 resize-none" placeholder="Short profile summary about your background, NYSC, achievements..." />
               </div>
 
-              <button onClick={handleGenerateWithForm} disabled={isGenerating} className="w-full py-3.5 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-indigo-600 via-indigo-500 to-sky-500 shadow-xl shadow-indigo-500/30 hover:shadow-indigo-500/50 hover:brightness-110 active:scale-[0.99] transition-all flex items-center justify-center gap-2 border border-indigo-400/40 disabled:opacity-70">
+              <button onClick={handleGenerateWithForm} disabled={isGenerating} className="w-full py-3.5 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-amber-600 via-amber-500 to-amber-500 shadow-xl shadow-amber-500/30 hover:shadow-amber-500/50 hover:brightness-110 active:scale-[0.99] transition-all flex items-center justify-center gap-2 border border-amber-400/40 disabled:opacity-70">
                 {isGenerating ? (
                   <>
-                    <RefreshCw className="w-4 h-4 animate-spin text-indigo-200" />
+                    <RefreshCw className="w-4 h-4 animate-spin text-amber-200" />
                     <span>
                       {generationStep === 1 && "Analyzing Nigerian & Global Job Criteria..."}
                       {generationStep === 2 && "Synthesizing ATS Action Verbs & Metrics..."}
@@ -1144,7 +1563,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
                   </>
                 ) : (
                   <>
-                    <Sparkles className="w-4 h-4 text-indigo-200" />
+                    <Sparkles className="w-4 h-4 text-amber-200" />
                     <span>
                       {documentType === "cover_letter"
                         ? "Generate Cover Letter"
@@ -1161,12 +1580,12 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
             <div className="lg:col-span-7 space-y-4">
               <div className="glass-panel rounded-2xl p-4 border border-white/10 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <div className="relative w-12 h-12 flex items-center justify-center rounded-xl bg-indigo-500/20 border border-indigo-400/30">
-                    <span className="text-base font-black text-indigo-300">{atsScore}%</span>
+                  <div className="relative w-12 h-12 flex items-center justify-center rounded-xl bg-amber-500/20 border border-amber-400/30">
+                    <span className="text-base font-black text-amber-300">{atsScore}%</span>
                   </div>
                   <div>
-                    <div className="text-xs font-bold text-white flex items-center gap-1.5">ATS Readiness Score <span className="text-[10px] px-1.5 py-0.2 rounded bg-indigo-500/30 text-indigo-200">EXCELLENT</span></div>
-                    <div className="text-[11px] text-slate-400">Form Filled • Profile: {selectedProfile.label}</div>
+                    <div className="text-xs font-bold text-white flex items-center gap-1.5">ATS Readiness Score <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/30 text-amber-800">EXCELLENT</span></div>
+                    <div className="text-[11px] text-slate-400">Form Filled • Level: {CAREER_LEVEL_LABELS[experienceLevel] || "Entry level"}</div>
                   </div>
                 </div>
                 {documentType === "cv" && (
@@ -1180,14 +1599,14 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
                       title={`${t.name} — ${t.description}`}
                       className={`px-2 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1.5 transition-all border ${
                         cvTemplate === t.id
-                          ? "bg-indigo-600 text-white border-indigo-400 shadow-md shadow-indigo-600/30"
-                          : "text-slate-400 hover:text-white bg-white/5 border-white/10 hover:border-indigo-500/40"
+                          ? "bg-amber-600 text-white border-amber-400 shadow-md shadow-amber-600/30"
+                          : "text-slate-400 hover:text-white bg-white/5 border-white/10 hover:border-amber-500/40"
                       }`}
                     >
                       <TemplateGlyph id={t.id} active={cvTemplate === t.id} />
                       <span>{t.name}</span>
                       {t.twoColumn && (
-                        <span className={`text-[8px] px-1 py-px rounded ${cvTemplate === t.id ? "bg-white/20 text-indigo-50" : "bg-white/10 text-slate-400"}`}>
+                        <span className={`text-[8px] px-1 py-px rounded ${cvTemplate === t.id ? "bg-white/20 text-amber-50" : "bg-white/10 text-slate-400"}`}>
                           2-COL
                         </span>
                       )}
@@ -1197,17 +1616,17 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
                 )}
                 <div className="flex items-center gap-2">
                   <button onClick={handleCopy} className="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition-colors">
-                    {isCopied ? <Check className="w-3.5 h-3.5 text-indigo-400" /> : <Copy className="w-3.5 h-3.5" />}
+                    {isCopied ? <Check className="w-3.5 h-3.5 text-amber-400" /> : <Copy className="w-3.5 h-3.5" />}
                     <span>{isCopied ? "Copied" : "Copy"}</span>
                   </button>
                 </div>
               </div>
 
-              <div className="rounded-2xl bg-white text-slate-900 border border-white/20 shadow-2xl relative min-h-[520px] max-h-[720px] overflow-y-auto">
+              <div className="document-preview rounded-2xl bg-white text-slate-900 border border-white/20 shadow-2xl relative min-h-[520px] max-h-[720px] overflow-y-auto">
                 <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 sm:px-7 pt-3.5 pb-2.5">
                     <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
-                      <Edit3 className="w-3.5 h-3.5 text-indigo-600" />
+                      <Edit3 className="w-3.5 h-3.5 text-amber-600" />
                       <span>
                         {documentType !== "cv"
                           ? `Live Preview • ${documentTypeLabel}`
@@ -1220,7 +1639,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
                       <button
                         type="button"
                         onClick={() => setViewMode(viewMode === "layout" ? "raw" : "layout")}
-                        className="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-md border border-indigo-200 hover:bg-indigo-100 flex items-center gap-1.5 transition-colors"
+                        className="text-[11px] font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-md border border-amber-200 hover:bg-amber-100 flex items-center gap-1.5 transition-colors"
                       >
                         {viewMode === "layout" ? (
                           <>
@@ -1234,7 +1653,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
                           </>
                         )}
                       </button>
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
                         {documentType === "cv" ? "CV • NO REFERENCES" : documentTypeLabel}
                       </span>
                     </div>
@@ -1249,18 +1668,18 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
                       value={outputContent}
                       onChange={e => setOutputContent(e.target.value)}
                       rows={20}
-                      className="w-full bg-transparent font-sans text-xs sm:text-sm leading-relaxed text-slate-800 focus:outline-none resize-none selection:bg-indigo-100"
+                      className="w-full bg-transparent font-sans text-xs sm:text-sm leading-relaxed text-slate-800 focus:outline-none resize-none selection:bg-amber-100"
                     />
                   </div>
                 )}
               </div>
 
-              <div className="p-4 sm:p-5 rounded-2xl glass-panel-elevated border border-indigo-500/30 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div className="p-4 sm:p-5 rounded-2xl glass-panel-elevated border border-amber-500/30 flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div className="flex flex-col">
-                  <span className="text-xs font-bold uppercase tracking-wide text-indigo-400 flex items-center gap-1.5"><FileCheck className="w-4 h-4" /> Ready for Recruiters & Visa Boards</span>
+                  <span className="text-xs font-bold uppercase tracking-wide text-amber-400 flex items-center gap-1.5"><FileCheck className="w-4 h-4" /> Ready for Recruiters & Visa Boards</span>
                   {isPaid ? (
                     <span className="text-xs text-slate-300 flex items-center gap-1">
-                      <Unlock className="w-3 h-3 text-indigo-400" />
+                      <Unlock className="w-3 h-3 text-amber-400" />
                       <span>Downloads unlocked — 6 formats in PDF & MS Word.</span>
                     </span>
                   ) : (
@@ -1274,9 +1693,9 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
                   <button
                     onClick={() => requestDownload("pdf")}
                     disabled={downloading === "pdf"}
-                    className="flex-1 sm:flex-none px-4 py-3 rounded-xl font-bold text-xs sm:text-sm text-white bg-gradient-to-r from-indigo-600 to-sky-600 hover:from-indigo-500 hover:to-sky-500 shadow-lg shadow-indigo-600/30 active:scale-95 transition-all flex items-center justify-center gap-2 border border-indigo-400/30 disabled:opacity-60"
+                    className="flex-1 sm:flex-none px-4 py-3 rounded-xl font-bold text-xs sm:text-sm text-white bg-gradient-to-r from-amber-600 to-amber-600 hover:from-amber-500 hover:to-amber-500 shadow-lg shadow-amber-600/30 active:scale-95 transition-all flex items-center justify-center gap-2 border border-amber-400/30 disabled:opacity-60"
                   >
-                    {downloading === "pdf" ? <RefreshCw className="w-4 h-4 animate-spin text-indigo-100" /> : isPaid ? <Download className="w-4 h-4 text-indigo-200" /> : <Lock className="w-4 h-4 text-indigo-200" />}
+                    {downloading === "pdf" ? <RefreshCw className="w-4 h-4 animate-spin text-amber-100" /> : isPaid ? <Download className="w-4 h-4 text-amber-200" /> : <Lock className="w-4 h-4 text-amber-200" />}
                     <span>{downloading === "pdf" ? "Preparing..." : "Download PDF"}</span>
                   </button>
                   <button
@@ -1293,18 +1712,20 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
               <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/5 flex flex-wrap items-center gap-2">
                 <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mr-1">ATS Keywords Detected:</span>
                 {keywords.map((kw, i) => (
-                  <span key={i} className="text-xs font-semibold px-2.5 py-1 rounded-md bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">✓ {kw}</span>
+                  <span key={i} className="text-xs font-semibold px-2.5 py-1 rounded-md bg-amber-500/10 text-amber-300 border border-amber-500/20">✓ {kw}</span>
                 ))}
               </div>
             </div>
           </div>
         )}
+        </>
+        )}
       </div>
 
       {/* Payment Modal — download unlock */}
       {paymentModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md">
-          <div className="w-full max-w-md glass-panel-elevated rounded-2xl p-6 sm:p-8 border border-indigo-500/40 relative shadow-2xl max-h-[92vh] overflow-y-auto">
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 pt-20 bg-black/85 backdrop-blur-md">
+          <div className="w-full max-w-md glass-panel-elevated rounded-2xl p-6 sm:p-8 border border-amber-500/40 relative shadow-2xl max-h-[92vh] overflow-y-auto">
             <button
               onClick={() => setPaymentModalOpen(false)}
               className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-lg bg-white/5"
@@ -1314,13 +1735,13 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
             </button>
 
             <div className="text-center mb-5">
-              <div className="w-14 h-14 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center mx-auto text-indigo-400">
+              <div className="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center mx-auto text-amber-400">
                 <Lock className="w-7 h-7" />
               </div>
               <h3 className="text-xl font-black text-white mt-3">Your Download Is Locked</h3>
               <p className="text-xs text-slate-300 mt-2 leading-relaxed">
                 Your document is ready and looks great. Complete a subscription payment to instantly
-                unlock <strong className="text-indigo-300">PDF & MS Word downloads</strong> in all 6 formats.
+                unlock <strong className="text-amber-300">PDF & MS Word downloads</strong> in all 6 formats.
               </p>
             </div>
 
@@ -1331,8 +1752,8 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
                 onClick={() => setPayPlan("weekly")}
                 className={`p-3.5 rounded-xl text-left border transition-all ${
                   payPlan === "weekly"
-                    ? "bg-indigo-500/15 border-indigo-400/60 shadow-lg"
-                    : "bg-white/[0.04] border-white/10 hover:border-indigo-500/30"
+                    ? "bg-amber-500/15 border-amber-400/60 shadow-lg"
+                    : "bg-white/[0.04] border-white/10 hover:border-amber-500/30"
                 }`}
               >
                 <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Weekly Pass</div>
@@ -1344,48 +1765,57 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
                 onClick={() => setPayPlan("monthly")}
                 className={`p-3.5 rounded-xl text-left border transition-all relative ${
                   payPlan === "monthly"
-                    ? "bg-indigo-500/15 border-indigo-400/60 shadow-lg"
-                    : "bg-white/[0.04] border-white/10 hover:border-indigo-500/30"
+                    ? "bg-amber-500/15 border-amber-400/60 shadow-lg"
+                    : "bg-white/[0.04] border-white/10 hover:border-amber-500/30"
                 }`}
               >
-                <span className="absolute -top-2 right-2 text-[8px] font-black uppercase tracking-wider bg-indigo-500 text-white px-1.5 py-0.5 rounded">
+                <span className="absolute -top-2 right-2 text-[8px] font-black uppercase tracking-wider bg-amber-500 text-white px-1.5 py-0.5 rounded">
                   Best Value
                 </span>
-                <div className="text-[10px] font-bold uppercase tracking-wider text-indigo-300">Monthly Pro</div>
+                <div className="text-[10px] font-bold uppercase tracking-wider text-amber-300">Monthly Pro</div>
                 <div className="text-lg font-extrabold text-white mt-1">₦20,000</div>
                 <div className="text-[10px] text-slate-400">30 days • save ₦8,000</div>
               </button>
             </div>
 
             {/* Step 1: Pay via Paystack */}
-            <button
-              type="button"
-              onClick={() => window.open(PAYSTACK_LINKS[payPlan], "_blank")}
-              className="w-full py-3.5 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-indigo-600 via-indigo-500 to-sky-500 shadow-xl shadow-indigo-500/30 hover:brightness-110 active:scale-[0.99] transition-all flex items-center justify-center gap-2 border border-indigo-300/40"
-            >
-              <ExternalLink className="w-4 h-4 text-indigo-200" />
-              <span>
-                Pay {payPlan === "monthly" ? "₦20,000" : "₦7,000"} with Paystack (opens payment page)
-              </span>
-            </button>
-
-            <div className="mt-4 space-y-2.5">
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                After paying, confirm with the email or Paystack reference
+            <div className="mb-3">
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                Email for the Paystack receipt
               </label>
               <input
                 type="email"
                 value={payEmail}
                 onChange={(e) => setPayEmail(e.target.value)}
                 placeholder="Email used on the Paystack page"
-                className="w-full px-3 py-2.5 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-indigo-500"
+                className="w-full px-3 py-2.5 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-amber-500"
               />
+            </div>
+
+            <button
+              type="button"
+              onClick={startPaystackCheckout}
+              disabled={startingCheckout}
+              className="w-full py-3.5 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-amber-600 via-amber-500 to-amber-500 shadow-xl shadow-amber-500/30 hover:brightness-110 active:scale-[0.99] transition-all flex items-center justify-center gap-2 border border-amber-300/40 disabled:opacity-60"
+            >
+              {startingCheckout ? <RefreshCw className="w-4 h-4 animate-spin text-amber-200" /> : <ExternalLink className="w-4 h-4 text-amber-200" />}
+              <span>
+                {startingCheckout
+                  ? "Opening Paystack..."
+                  : `Pay ${payPlan === "monthly" ? "₦20,000" : "₦7,000"} with Paystack`}
+              </span>
+            </button>
+
+            <div className="mt-4 space-y-2.5">
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Already paid? Confirm with the email or Paystack reference
+              </label>
               <input
                 type="text"
                 value={payReference}
                 onChange={(e) => setPayReference(e.target.value)}
                 placeholder="Paystack transaction reference (from receipt)"
-                className="w-full px-3 py-2.5 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-indigo-500"
+                className="w-full px-3 py-2.5 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-amber-500"
               />
             </div>
 
@@ -1399,16 +1829,16 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
               type="button"
               onClick={confirmPaid}
               disabled={verifyingPayment || (!payEmail.trim() && !payReference.trim())}
-              className="w-full mt-2.5 py-3.5 rounded-xl font-bold text-sm text-indigo-300 bg-indigo-500/15 border border-indigo-500/40 hover:bg-indigo-500/25 active:scale-[0.99] transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+              className="w-full mt-2.5 py-3.5 rounded-xl font-bold text-sm text-amber-300 bg-amber-500/15 border border-amber-500/40 hover:bg-amber-500/25 active:scale-[0.99] transition-all flex items-center justify-center gap-2 disabled:opacity-50"
             >
-              {verifyingPayment ? <RefreshCw className="w-4 h-4 animate-spin text-indigo-400" /> : <BadgeCheck className="w-4 h-4 text-indigo-400" />}
+              {verifyingPayment ? <RefreshCw className="w-4 h-4 animate-spin text-amber-400" /> : <BadgeCheck className="w-4 h-4 text-amber-400" />}
               <span>{verifyingPayment ? "Checking Paystack..." : "Verify payment & start download"}</span>
             </button>
 
             <p className="text-[10px] text-slate-400 text-center mt-3 leading-relaxed">
               Payments are processed securely by <strong className="text-slate-300">Paystack</strong> (card, transfer, USSD).
-              Your {pendingDownload === "docx" ? "MS Word (.docx)" : "PDF"} download starts only after Paystack confirms the payment.
-              Use the email from checkout, or the reference on your Paystack receipt.
+              After Paystack confirms payment you return here and the {pendingDownload === "docx" ? "MS Word (.docx)" : "PDF"} download starts automatically.
+              If you already paid in another tab, use the email from checkout or the reference on your Paystack receipt.
             </p>
           </div>
         </div>

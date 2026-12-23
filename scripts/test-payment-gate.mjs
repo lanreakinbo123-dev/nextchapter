@@ -34,8 +34,18 @@ const failedTx = {
   customer: { id: 12, email: "failed@example.com" },
 };
 
+const initialized = new Map();
+
+function readBody(req) {
+  return new Promise((resolve) => {
+    const chunks = [];
+    req.on("data", (chunk) => chunks.push(chunk));
+    req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+  });
+}
+
 function startMockPaystack() {
-  const server = createServer((req, res) => {
+  const server = createServer(async (req, res) => {
     const auth = req.headers.authorization || "";
     if (auth !== `Bearer ${SECRET}`) {
       res.writeHead(401, { "Content-Type": "application/json" });
@@ -44,6 +54,22 @@ function startMockPaystack() {
     }
     const url = new URL(req.url || "/", `http://127.0.0.1:${MOCK_PORT}`);
     const pathname = decodeURIComponent(url.pathname);
+    if (req.method === "POST" && pathname === "/transaction/initialize") {
+      const parsed = JSON.parse((await readBody(req)) || "{}");
+      initialized.set(parsed.reference, parsed);
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(
+        JSON.stringify({
+          status: true,
+          data: {
+            authorization_url: `https://checkout.paystack.com/${parsed.reference}`,
+            access_code: `acc_${parsed.reference}`,
+            reference: parsed.reference,
+          },
+        })
+      );
+      return;
+    }
     if (pathname === "/transaction/verify/nc_weekly_ok") {
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ status: true, data: successfulWeekly }));
@@ -53,6 +79,29 @@ function startMockPaystack() {
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ status: true, data: failedTx }));
       return;
+    }
+    if (pathname.startsWith("/transaction/verify/")) {
+      const reference = pathname.slice("/transaction/verify/".length);
+      const started = initialized.get(reference);
+      if (started) {
+        const failed = String(started.email || "").includes("fail");
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(
+          JSON.stringify({
+            status: true,
+            data: {
+              status: failed ? "failed" : "success",
+              reference,
+              amount: started.amount,
+              requested_amount: started.amount,
+              currency: "NGN",
+              paid_at: new Date().toISOString(),
+              customer: { id: 21, email: started.email },
+            },
+          })
+        );
+        return;
+      }
     }
     if (pathname === "/customer/paid.weekly@example.com") {
       res.writeHead(200, { "Content-Type": "application/json" });
@@ -126,6 +175,69 @@ async function main() {
 
   const unpaidGet = await jsonFetch("/api/export?token=anything");
   assert(unpaidGet.res.status === 402, `unpaid GET /api/export is 402 (got ${unpaidGet.res.status})`);
+
+  const started = await jsonFetch("/api/payments/initialize", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      plan: "weekly",
+      email: "return.weekly@example.com",
+      format: "docx",
+      documentType: "cover_letter",
+      payload: {
+        format: "docx",
+        documentType: "cover_letter",
+        outputTitle: "Return Cover Letter",
+        outputContent: "Dear Hiring Team",
+        exportPayload: { title: "Return Cover Letter", content: "Dear Hiring Team", format: "docx" },
+      },
+    }),
+  });
+  assert(started.res.status === 200 && started.body.authorizationUrl, "initialize returns a Paystack checkout URL");
+  assert(started.body.amountKobo === 700000, "weekly initialize charges 700000 kobo");
+  assert(String(started.body.callbackUrl || "").endsWith("/"), "initialize sets a site callback URL");
+  const startedTx = initialized.get(started.body.reference);
+  assert(startedTx?.callback_url === started.body.callbackUrl, "Paystack initialize receives the callback URL");
+  assert(startedTx?.amount === 700000, "Paystack initialize receives the weekly amount");
+
+  const monthly = await jsonFetch("/api/payments/initialize", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ plan: "monthly", email: "return.monthly@example.com", format: "pdf", documentType: "cv", payload: { format: "pdf" } }),
+  });
+  assert(monthly.res.status === 200 && monthly.body.amountKobo === 2000000, "monthly initialize charges 2000000 kobo");
+
+  const unpaidAfterInit = await jsonFetch("/api/export-docx", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title: "Unpaid", content: "Still locked" }),
+  });
+  assert(unpaidAfterInit.res.status === 402, "starting checkout does not unlock downloads");
+
+  const failedReturn = await jsonFetch("/api/payments/initialize", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ plan: "weekly", email: "fail.return@example.com", format: "pdf", payload: { format: "pdf" } }),
+  });
+  const failedReturnClaim = await jsonFetch("/api/payments/verify", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ reference: failedReturn.body.reference }),
+  });
+  assert(failedReturnClaim.res.status === 402, "failed Paystack return does not unlock downloads");
+
+  const paidReturn = await fetch(`${APP}/api/payments/verify`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ reference: started.body.reference }),
+  });
+  const paidReturnBody = await paidReturn.json();
+  const returnCookie = cookieFrom(paidReturn);
+  assert(paidReturn.status === 200 && paidReturnBody.paid === true, "successful Paystack return verifies payment");
+  assert(Boolean(returnCookie), "successful Paystack return sets the download cookie");
+  assert(paidReturnBody.pending?.format === "docx", "successful return restores the pending Word format");
+  assert(paidReturnBody.pending?.documentType === "cover_letter", "successful return restores the pending document type");
+  assert(paidReturnBody.pending?.payload?.outputContent === "Dear Hiring Team", "successful return restores the pending document");
 
   const fakeClaim = await jsonFetch("/api/payments/verify", {
     method: "POST",

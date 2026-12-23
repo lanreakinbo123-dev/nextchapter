@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Sparkles, Menu, X, ArrowRight, ShieldCheck, Download, ChevronRight } from "lucide-react";
+import { Menu, X, ArrowRight, ChevronRight } from "lucide-react";
+import SiteLogo from "@/components/SiteLogo";
 
 interface NavbarProps {
   onOpenPricingModal?: () => void;
@@ -21,11 +22,8 @@ export default function Navbar({ onOpenPricingModal, onOpenStudio }: NavbarProps
   }, []);
 
   const navLinks = [
-    { name: "AI Studio", href: "#studio" },
-    { name: "Document Types", href: "#documents" },
-    { name: "How It Works", href: "#how-it-works" },
-    { name: "Benefits", href: "#benefits" },
-    { name: "Success Stories", href: "#testimonials" },
+    { name: "Builder", href: "#studio" },
+    { name: "How it works", href: "#how-it-works" },
     { name: "Pricing", href: "#pricing" },
     { name: "FAQ", href: "#faq" },
   ];
@@ -33,41 +31,17 @@ export default function Navbar({ onOpenPricingModal, onOpenStudio }: NavbarProps
   return (
     <>
       <header
-        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+        className={`site-header fixed top-[52px] left-0 right-0 z-50 transition-all duration-300 ${
           scrolled
             ? "bg-[#070b18]/85 backdrop-blur-md border-b border-white/10 shadow-2xl py-3"
             : "bg-transparent py-5"
         }`}
       >
-        {/* Top notification banner for Nigerian youth */}
-        <div className="hidden sm:flex items-center justify-center gap-2 text-xs font-medium text-indigo-400 bg-indigo-950/40 border-b border-indigo-500/20 py-1.5 px-4 mb-2">
-          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-            🇳🇬 NIGERIA 2025/2026 COHORT
-          </span>
-          <span>
-            Graduate Trainee, Tech & UK/Canada Master&apos;s admissions are open. Build your documents today!
-          </span>
-          <span className="text-indigo-300 font-semibold underline cursor-pointer" onClick={onOpenStudio}>
-            Try AI Free &rarr;
-          </span>
-        </div>
-
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between">
             {/* Logo */}
-            <a href="#" className="flex items-center gap-2.5 group">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 via-indigo-600 to-sky-700 flex items-center justify-center text-white shadow-lg shadow-indigo-500/30 group-hover:scale-105 transition-transform duration-300">
-                <Sparkles className="w-5 h-5 text-indigo-100" />
-              </div>
-              <div className="flex flex-col">
-                <span className="text-xl font-black tracking-tight text-white flex items-center gap-1.5">
-                  Next Chapter
-                  <span className="w-2 h-2 rounded-full bg-indigo-400 animate-pulse" />
-                </span>
-                <span className="text-[10px] font-medium tracking-wider text-indigo-400 uppercase">
-                  AI Career Studio • NG
-                </span>
-              </div>
+            <a href="#" className="flex items-center group">
+              <SiteLogo className="group-hover:opacity-90 transition-opacity duration-300" />
             </a>
 
             {/* Desktop Navigation */}
@@ -79,7 +53,7 @@ export default function Navbar({ onOpenPricingModal, onOpenStudio }: NavbarProps
                   className="text-sm font-medium text-slate-300 hover:text-white transition-colors duration-200 relative group py-1"
                 >
                   {link.name}
-                  <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-indigo-400 transition-all duration-300 group-hover:w-full rounded-full" />
+                  <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-amber-400 transition-all duration-300 group-hover:w-full rounded-full" />
                 </a>
               ))}
             </nav>
@@ -87,21 +61,11 @@ export default function Navbar({ onOpenPricingModal, onOpenStudio }: NavbarProps
             {/* CTA action buttons */}
             <div className="hidden sm:flex items-center gap-3">
               <a
-                href="#pricing"
-                className="px-3.5 py-2 text-xs font-semibold text-slate-300 hover:text-white transition-colors flex items-center gap-1.5"
-              >
-                <span>₦7,000/wk</span>
-                <span className="text-slate-500">•</span>
-                <span className="text-indigo-400">₦20k/mo</span>
-              </a>
-
-              <a
                 href="#studio"
                 onClick={onOpenStudio}
-                className="relative inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-xs sm:text-sm text-white bg-gradient-to-r from-indigo-600 via-indigo-500 to-sky-500 shadow-lg shadow-indigo-600/30 hover:shadow-indigo-500/50 hover:brightness-110 active:scale-[0.98] transition-all duration-200 border border-indigo-400/30"
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm text-white bg-amber-600 hover:bg-amber-500 transition-colors"
               >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Create Document</span>
+                <span>Start building</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </a>
             </div>
@@ -122,14 +86,14 @@ export default function Navbar({ onOpenPricingModal, onOpenStudio }: NavbarProps
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-40 bg-black/80 backdrop-blur-xl pt-24 px-6 flex flex-col gap-6 sm:hidden animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-40 bg-black/80 backdrop-blur-xl pt-36 px-6 flex flex-col gap-6 sm:hidden animate-in fade-in duration-200">
           <nav className="flex flex-col gap-4">
             {navLinks.map((link) => (
               <a
                 key={link.name}
                 href={link.href}
                 onClick={() => setMobileMenuOpen(false)}
-                className="text-lg font-semibold text-slate-200 hover:text-indigo-400 flex items-center justify-between py-2 border-b border-white/5"
+                className="text-lg font-semibold text-slate-200 hover:text-amber-400 flex items-center justify-between py-2 border-b border-white/5"
               >
                 <span>{link.name}</span>
                 <ChevronRight className="w-4 h-4 text-slate-500" />
@@ -138,17 +102,16 @@ export default function Navbar({ onOpenPricingModal, onOpenStudio }: NavbarProps
           </nav>
 
           <div className="mt-4 flex flex-col gap-3">
-            <div className="p-3.5 rounded-xl bg-indigo-950/40 border border-indigo-500/20 text-xs text-indigo-300 flex items-center justify-between">
+            <div className="p-3.5 rounded-xl bg-amber-950/40 border border-amber-500/20 text-xs text-amber-300 flex items-center justify-between">
               <span>Weekly Pass: ₦7,000</span>
               <span className="font-bold text-white">Monthly: ₦20,000</span>
             </div>
             <a
               href="#studio"
               onClick={() => setMobileMenuOpen(false)}
-              className="w-full py-3.5 rounded-xl font-bold text-center text-white bg-gradient-to-r from-indigo-600 to-sky-500 shadow-xl shadow-indigo-500/30 flex items-center justify-center gap-2"
+              className="w-full py-3.5 rounded-xl font-bold text-center text-white bg-gradient-to-r from-amber-600 to-amber-500 shadow-xl shadow-amber-500/30 flex items-center justify-center gap-2"
             >
-              <Sparkles className="w-4 h-4" />
-              <span>Launch AI Studio (PDF / Word)</span>
+              <span>Start building</span>
             </a>
           </div>
         </div>
