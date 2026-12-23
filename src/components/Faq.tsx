@@ -41,7 +41,7 @@ export default function Faq() {
     <section id="faq" className="py-20 sm:py-28 relative scroll-mt-20">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-2xl mx-auto mb-16">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold uppercase tracking-wider mb-3">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 text-xs font-bold uppercase tracking-wider mb-3">
             <HelpCircle className="w-3.5 h-3.5" />
             Frequently Asked Questions
           </div>
@@ -70,7 +70,7 @@ export default function Faq() {
                     {faq.q}
                   </span>
                   <ChevronDown
-                    className={`w-5 h-5 text-emerald-400 shrink-0 transition-transform duration-300 ${
+                    className={`w-5 h-5 text-indigo-400 shrink-0 transition-transform duration-300 ${
                       isOpen ? "rotate-180" : ""
                     }`}
                   />

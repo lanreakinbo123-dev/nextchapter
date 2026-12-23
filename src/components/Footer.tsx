@@ -14,8 +14,8 @@ export default function Footer() {
           {/* Brand Info */}
           <div className="lg:col-span-2 space-y-4">
             <a href="#" className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center text-white shadow-lg shadow-emerald-500/20">
-                <Sparkles className="w-5 h-5 text-emerald-100" />
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-sky-700 flex items-center justify-center text-white shadow-lg shadow-indigo-500/20">
+                <Sparkles className="w-5 h-5 text-indigo-100" />
               </div>
               <span className="text-xl font-black tracking-tight text-white">Next Chapter</span>
             </a>
@@ -24,7 +24,7 @@ export default function Footer() {
               The AI career copilot built specifically for Nigerian youths, NYSC corps members, and global scholarship applicants. Create ATS-beating CVs, Cover Letters, and Personal Statements ready to download in PDF and Microsoft Word (.docx).
             </p>
 
-            <div className="p-3 rounded-xl bg-emerald-950/30 border border-emerald-500/20 text-xs text-emerald-300 inline-flex items-center gap-2">
+            <div className="p-3 rounded-xl bg-indigo-950/30 border border-indigo-500/20 text-xs text-indigo-300 inline-flex items-center gap-2">
               <span className="text-sm">🇳🇬</span>
               <span>Made with pride in Lagos & Abuja for Nigerian youth everywhere.</span>
             </div>
@@ -37,27 +37,27 @@ export default function Footer() {
             </h4>
             <ul className="space-y-2.5 text-xs">
               <li>
-                <a href="#studio" className="hover:text-emerald-400 transition-colors">
+                <a href="#studio" className="hover:text-indigo-400 transition-colors">
                   ATS CV / Resume Builder
                 </a>
               </li>
               <li>
-                <a href="#studio" className="hover:text-emerald-400 transition-colors">
+                <a href="#studio" className="hover:text-indigo-400 transition-colors">
                   Targeted Cover Letter Maker
                 </a>
               </li>
               <li>
-                <a href="#studio" className="hover:text-emerald-400 transition-colors">
+                <a href="#studio" className="hover:text-indigo-400 transition-colors">
                   Chevening & MSc Statement
                 </a>
               </li>
               <li>
-                <a href="#studio" className="hover:text-emerald-400 transition-colors">
+                <a href="#studio" className="hover:text-indigo-400 transition-colors">
                   Download as MS Word (.docx)
                 </a>
               </li>
               <li>
-                <a href="#studio" className="hover:text-emerald-400 transition-colors">
+                <a href="#studio" className="hover:text-indigo-400 transition-colors">
                   Download as Clean PDF
                 </a>
               </li>
@@ -71,27 +71,27 @@ export default function Footer() {
             </h4>
             <ul className="space-y-2.5 text-xs">
               <li>
-                <a href="#documents" className="hover:text-emerald-400 transition-colors">
+                <a href="#documents" className="hover:text-indigo-400 transition-colors">
                   NYSC Graduate Trainee
                 </a>
               </li>
               <li>
-                <a href="#documents" className="hover:text-emerald-400 transition-colors">
+                <a href="#documents" className="hover:text-indigo-400 transition-colors">
                   Lagos Fintech & Banking
                 </a>
               </li>
               <li>
-                <a href="#documents" className="hover:text-emerald-400 transition-colors">
+                <a href="#documents" className="hover:text-indigo-400 transition-colors">
                   Remote USD Tech Roles
                 </a>
               </li>
               <li>
-                <a href="#documents" className="hover:text-emerald-400 transition-colors">
+                <a href="#documents" className="hover:text-indigo-400 transition-colors">
                   UK Master&apos;s Admissions
                 </a>
               </li>
               <li>
-                <a href="#documents" className="hover:text-emerald-400 transition-colors">
+                <a href="#documents" className="hover:text-indigo-400 transition-colors">
                   Canada Study Permit Letters
                 </a>
               </li>
@@ -105,22 +105,22 @@ export default function Footer() {
             </h4>
             <ul className="space-y-2.5 text-xs">
               <li>
-                <a href="#pricing" className="hover:text-emerald-400 transition-colors">
+                <a href="#pricing" className="hover:text-indigo-400 transition-colors">
                   Weekly Pass: <strong>₦7,000</strong>
                 </a>
               </li>
               <li>
-                <a href="#pricing" className="hover:text-emerald-400 transition-colors">
+                <a href="#pricing" className="hover:text-indigo-400 transition-colors">
                   Monthly Pro: <strong>₦20,000</strong> (Save ₦8k)
                 </a>
               </li>
               <li>
-                <a href="#faq" className="hover:text-emerald-400 transition-colors">
+                <a href="#faq" className="hover:text-indigo-400 transition-colors">
                   Payment FAQs (Paystack/Transfer)
                 </a>
               </li>
               <li>
-                <a href="#faq" className="hover:text-emerald-400 transition-colors">
+                <a href="#faq" className="hover:text-indigo-400 transition-colors">
                   Money-Back Guarantee
                 </a>
               </li>
@@ -146,7 +146,7 @@ export default function Footer() {
             </a>
             <button
               onClick={scrollToTop}
-              className="p-2 rounded-lg bg-white/5 hover:bg-emerald-500/20 text-slate-400 hover:text-emerald-300 transition-all flex items-center gap-1"
+              className="p-2 rounded-lg bg-white/5 hover:bg-indigo-500/20 text-slate-400 hover:text-indigo-300 transition-all flex items-center gap-1"
             >
               <ArrowUp className="w-3.5 h-3.5" />
               <span>Back to Top</span>

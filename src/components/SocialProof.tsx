@@ -49,10 +49,10 @@ export default function SocialProof() {
           {employers.map((emp) => (
             <div
               key={emp.name}
-              className="px-4 py-2 rounded-xl bg-white/[0.03] border border-white/10 hover:border-emerald-500/40 hover:bg-white/[0.06] transition-all flex items-center gap-2 group"
+              className="px-4 py-2 rounded-xl bg-white/[0.03] border border-white/10 hover:border-indigo-500/40 hover:bg-white/[0.06] transition-all flex items-center gap-2 group"
             >
               <span className="text-sm">{emp.flag}</span>
-              <span className="text-xs sm:text-sm font-bold text-slate-200 group-hover:text-emerald-300 transition-colors">
+              <span className="text-xs sm:text-sm font-bold text-slate-200 group-hover:text-indigo-300 transition-colors">
                 {emp.name}
               </span>
               <span className="text-[10px] text-slate-500 hidden md:inline">({emp.role})</span>
@@ -65,11 +65,11 @@ export default function SocialProof() {
           {metrics.map((m, idx) => (
             <div
               key={idx}
-              className="p-5 sm:p-6 rounded-2xl glass-panel border border-white/10 hover:border-emerald-500/30 transition-all text-center relative overflow-hidden group"
+              className="p-5 sm:p-6 rounded-2xl glass-panel border border-white/10 hover:border-indigo-500/30 transition-all text-center relative overflow-hidden group"
             >
-              <div className="absolute top-0 right-0 w-20 h-20 bg-emerald-500/5 rounded-full blur-xl group-hover:bg-emerald-500/15 transition-all" />
+              <div className="absolute top-0 right-0 w-20 h-20 bg-indigo-500/5 rounded-full blur-xl group-hover:bg-indigo-500/15 transition-all" />
               <div className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight group-hover:scale-105 transition-transform duration-300">
-                <span className="emerald-gradient-text">{m.value}</span>
+                <span className="brand-gradient-text">{m.value}</span>
               </div>
               <div className="mt-2 text-sm sm:text-base font-bold text-slate-200">{m.label}</div>
               <div className="mt-1 text-xs text-slate-400">{m.sub}</div>

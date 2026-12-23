@@ -42,7 +42,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={inter.variable}>
-      <body className="min-h-screen bg-[#060a11] text-slate-100 antialiased selection:bg-emerald-500 selection:text-white">
+      <body className="min-h-screen bg-[#070b18] text-slate-100 antialiased selection:bg-indigo-500 selection:text-white">
         {children}
       </body>
     </html>

@@ -75,7 +75,7 @@ export const CV_TEMPLATES: CvTemplateMeta[] = [
   {
     id: "compact",
     name: "Accent Compact",
-    description: "Single-column with an emerald accent bar and tight spacing.",
+    description: "Single-column with an indigo accent bar and tight spacing.",
     twoColumn: false,
   },
 ];
