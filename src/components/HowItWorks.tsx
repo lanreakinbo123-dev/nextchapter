@@ -32,7 +32,7 @@ export default function HowItWorks({ onScrollToStudio }: HowItWorksProps) {
     <section id="how-it-works" className="py-20 sm:py-28 relative bg-[#090e17]/80 border-t border-white/5 scroll-mt-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-3xl mx-auto mb-16">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 text-xs font-bold uppercase tracking-wider mb-3">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-bold uppercase tracking-wider mb-3">
             <Sparkles className="w-3.5 h-3.5" />
             Simple 3-Step Process
           </div>
@@ -50,14 +50,14 @@ export default function HowItWorks({ onScrollToStudio }: HowItWorksProps) {
             return (
               <div
                 key={idx}
-                className="relative rounded-2xl glass-panel p-7 sm:p-8 border border-white/10 hover:border-indigo-500/30 transition-all group"
+                className="relative rounded-2xl glass-panel p-7 sm:p-8 border border-white/10 hover:border-amber-500/30 transition-all group"
               >
                 {/* Step number badge */}
                 <div className="flex items-center justify-between mb-6">
-                  <span className="text-3xl sm:text-4xl font-black text-indigo-500/40 group-hover:text-indigo-400 transition-colors">
+                  <span className="text-3xl sm:text-4xl font-black text-amber-500/40 group-hover:text-amber-400 transition-colors">
                     {step.num}
                   </span>
-                  <div className="w-12 h-12 rounded-xl bg-white/5 border border-white/10 group-hover:bg-indigo-500/20 group-hover:border-indigo-500/40 flex items-center justify-center text-slate-300 group-hover:text-indigo-300 transition-all">
+                  <div className="w-12 h-12 rounded-xl bg-white/5 border border-white/10 group-hover:bg-amber-500/20 group-hover:border-amber-500/40 flex items-center justify-center text-slate-300 group-hover:text-amber-300 transition-all">
                     <Icon className="w-6 h-6" />
                   </div>
                 </div>
@@ -73,7 +73,7 @@ export default function HowItWorks({ onScrollToStudio }: HowItWorksProps) {
         <div className="mt-12 text-center">
           <button
             onClick={onScrollToStudio}
-            className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl font-bold text-sm text-white bg-indigo-600 hover:bg-indigo-500 shadow-lg shadow-indigo-600/30 active:scale-95 transition-all"
+            className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl font-bold text-sm text-white bg-amber-600 hover:bg-amber-500 shadow-lg shadow-amber-600/30 active:scale-95 transition-all"
           >
             <span>Try It Live In The Studio</span>
             <ArrowRight className="w-4 h-4" />

@@ -53,13 +53,21 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
     setErrorMsg("");
 
     try {
-      const payUrl =
-        checkoutPlan === "monthly"
-          ? "https://paystack.shop/pay/sib3xbc6ly"
-          : "https://paystack.shop/pay/20knk7t8-x";
-      window.open(payUrl, "_blank", "noopener,noreferrer");
-      setIsProcessing(false);
-      setErrorMsg("Finish payment on Paystack, then return to the studio and verify with your email or receipt reference.");
+      const res = await fetch("/api/payments/initialize", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          plan: checkoutPlan,
+          email,
+          payload: { fullName: name, source: "pricing" },
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.authorizationUrl) {
+        throw new Error(data.error || "Paystack checkout could not be started.");
+      }
+      window.location.href = data.authorizationUrl;
     } catch (err: any) {
       setIsProcessing(false);
       setErrorMsg(err.message || "Failed to open Paystack. Please try again.");
@@ -71,7 +79,7 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="text-center max-w-3xl mx-auto mb-16">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 text-xs font-bold uppercase tracking-wider mb-3">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-bold uppercase tracking-wider mb-3">
             <CreditCard className="w-3.5 h-3.5" />
             Simple & Transparent Pricing
           </div>
@@ -86,7 +94,7 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
         {/* Pricing Cards Grid */}
         <div className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-8 items-stretch">
           {/* Weekly Pass Card */}
-          <div className="rounded-2xl glass-panel p-6 sm:p-8 border border-white/10 hover:border-indigo-500/30 transition-all flex flex-col justify-between relative group">
+          <div className="rounded-2xl glass-panel p-6 sm:p-8 border border-white/10 hover:border-amber-500/30 transition-all flex flex-col justify-between relative group">
             <div>
               <div className="flex items-center justify-between mb-4">
                 <span className="text-sm font-bold uppercase tracking-wider text-slate-400">
@@ -120,7 +128,7 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
                   "Cancel Anytime in 1 Click",
                 ].map((feat, idx) => (
                   <div key={idx} className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-200">
-                    <Check className="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />
+                    <Check className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
                     <span>{feat}</span>
                   </div>
                 ))}
@@ -128,32 +136,31 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
             </div>
 
             <div className="mt-8 pt-4">
-              <a
-                href="https://paystack.shop/pay/20knk7t8-x"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full py-3.5 rounded-xl font-bold text-sm text-slate-200 hover:text-white glass-panel hover:bg-white/10 border border-white/20 hover:border-indigo-500/50 transition-all flex items-center justify-center gap-2 active:scale-95 inline-flex"
+              <button
+                type="button"
+                onClick={() => handleOpenCheckout("weekly")}
+                className="w-full py-3.5 rounded-xl font-bold text-sm text-slate-200 hover:text-white glass-panel hover:bg-white/10 border border-white/20 hover:border-amber-500/50 transition-all flex items-center justify-center gap-2 active:scale-95"
               >
                 <span>Get Weekly Pass (₦7,000)</span>
                 <ArrowRight className="w-4 h-4" />
-              </a>
+              </button>
             </div>
           </div>
 
           {/* Monthly Pro Card (Best Value) */}
-          <div className="rounded-2xl glass-panel-elevated p-6 sm:p-8 border-2 border-indigo-500/60 shadow-2xl shadow-indigo-500/10 flex flex-col justify-between relative group">
+          <div className="rounded-2xl glass-panel-elevated p-6 sm:p-8 border-2 border-amber-500/60 shadow-2xl shadow-amber-500/10 flex flex-col justify-between relative group">
             {/* Best Value badge */}
-            <div className="absolute -top-3.5 right-6 px-3 py-1 rounded-full bg-gradient-to-r from-indigo-500 to-sky-500 text-white text-[11px] font-black uppercase tracking-wider shadow-lg flex items-center gap-1">
+            <div className="absolute -top-3.5 right-6 px-3 py-1 rounded-full bg-gradient-to-r from-amber-500 to-amber-500 text-white text-[11px] font-black uppercase tracking-wider shadow-lg flex items-center gap-1">
               <Zap className="w-3 h-3 fill-white" />
               <span>Most Popular • Save ₦8,000</span>
             </div>
 
             <div>
               <div className="flex items-center justify-between mb-4">
-                <span className="text-sm font-bold uppercase tracking-wider text-indigo-400">
+                <span className="text-sm font-bold uppercase tracking-wider text-amber-400">
                   Full Career Accelerator
                 </span>
-                <span className="text-xs px-2.5 py-1 rounded bg-indigo-500/20 text-indigo-300 font-bold border border-indigo-500/30">
+                <span className="text-xs px-2.5 py-1 rounded bg-amber-500/20 text-amber-300 font-bold border border-amber-500/30">
                   Save ~30%
                 </span>
               </div>
@@ -183,7 +190,7 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
                   "Money-Back Guarantee: First 48 Hours",
                 ].map((feat, idx) => (
                   <div key={idx} className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-100 font-medium">
-                    <CheckCircle2 className="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />
+                    <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
                     <span>{feat}</span>
                   </div>
                 ))}
@@ -191,16 +198,15 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
             </div>
 
             <div className="mt-8 pt-4">
-              <a
-                href="https://paystack.shop/pay/sib3xbc6ly"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full py-4 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-indigo-600 via-indigo-500 to-sky-500 shadow-xl shadow-indigo-500/40 hover:shadow-indigo-500/60 hover:brightness-110 transition-all flex items-center justify-center gap-2 border border-indigo-300/40 active:scale-95 inline-flex"
+              <button
+                type="button"
+                onClick={() => handleOpenCheckout("monthly")}
+                className="w-full py-4 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-amber-600 via-amber-500 to-amber-500 shadow-xl shadow-amber-500/40 hover:shadow-amber-500/60 hover:brightness-110 transition-all flex items-center justify-center gap-2 border border-amber-300/40 active:scale-95"
               >
-                <Sparkles className="w-4 h-4 text-indigo-200" />
+                <Sparkles className="w-4 h-4 text-amber-200" />
                 <span>Get Monthly Pro (₦20,000)</span>
                 <ArrowRight className="w-4 h-4" />
-              </a>
+              </button>
               <div className="text-center mt-2.5 text-[11px] text-slate-400">
                 Supported: Nigerian Debit Cards, Bank Transfer & USSD
               </div>
@@ -211,13 +217,13 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
         {/* Security / Payment method reassurance */}
         <div className="mt-12 text-center text-xs text-slate-400 flex flex-wrap items-center justify-center gap-6">
           <span className="flex items-center gap-1.5">
-            <Lock className="w-3.5 h-3.5 text-indigo-400" /> 256-Bit Bank-Grade Encryption
+            <Lock className="w-3.5 h-3.5 text-amber-400" /> 256-Bit Bank-Grade Encryption
           </span>
           <span className="flex items-center gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-indigo-400" /> Paystack & Flutterwave Verified
+            <ShieldCheck className="w-3.5 h-3.5 text-amber-400" /> Paystack & Flutterwave Verified
           </span>
           <span className="flex items-center gap-1.5">
-            <Building className="w-3.5 h-3.5 text-indigo-400" /> Instant Bank Transfer / USSD Supported
+            <Building className="w-3.5 h-3.5 text-amber-400" /> Instant Bank Transfer / USSD Supported
           </span>
         </div>
       </div>
@@ -225,7 +231,7 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
       {/* Checkout Modal Simulation */}
       {checkoutModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
-          <div className="w-full max-w-lg glass-panel-elevated rounded-2xl p-6 sm:p-8 border border-indigo-500/40 relative shadow-2xl">
+          <div className="w-full max-w-lg glass-panel-elevated rounded-2xl p-6 sm:p-8 border border-amber-500/40 relative shadow-2xl">
             {/* Close button */}
             <button
               onClick={() => setCheckoutModalOpen(false)}
@@ -237,7 +243,7 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
             {!isSuccess ? (
               <form onSubmit={handleProcessPayment} className="space-y-4">
                 <div className="flex items-center gap-2.5 mb-2">
-                  <div className="w-9 h-9 rounded-xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center">
+                  <div className="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center">
                     <Sparkles className="w-5 h-5" />
                   </div>
                   <div>
@@ -253,7 +259,7 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
                     onClick={() => setCheckoutPlan("weekly")}
                     className={`py-2 px-3 rounded-lg text-xs font-bold transition-all ${
                       checkoutPlan === "weekly"
-                        ? "bg-indigo-600 text-white shadow-md"
+                        ? "bg-amber-600 text-white shadow-md"
                         : "text-slate-400 hover:text-white"
                     }`}
                   >
@@ -264,7 +270,7 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
                     onClick={() => setCheckoutPlan("monthly")}
                     className={`py-2 px-3 rounded-lg text-xs font-bold transition-all ${
                       checkoutPlan === "monthly"
-                        ? "bg-indigo-600 text-white shadow-md"
+                        ? "bg-amber-600 text-white shadow-md"
                         : "text-slate-400 hover:text-white"
                     }`}
                   >
@@ -273,9 +279,9 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
                 </div>
 
                 {/* Order Summary box */}
-                <div className="p-3.5 rounded-xl bg-indigo-950/40 border border-indigo-500/20 flex items-center justify-between text-xs">
+                <div className="p-3.5 rounded-xl bg-amber-950/40 border border-amber-500/20 flex items-center justify-between text-xs">
                   <div>
-                    <div className="font-bold text-indigo-300">
+                    <div className="font-bold text-amber-300">
                       {checkoutPlan === "monthly" ? "Monthly Pro Subscription" : "Weekly Sprint Pass"}
                     </div>
                     <div className="text-[11px] text-slate-400">
@@ -286,7 +292,7 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
                     <div className="text-lg font-extrabold text-white">
                       {checkoutPlan === "monthly" ? "₦20,000" : "₦7,000"}
                     </div>
-                    <div className="text-[10px] text-indigo-400">NGN / Nigerian Naira</div>
+                    <div className="text-[10px] text-amber-400">NGN / Nigerian Naira</div>
                   </div>
                 </div>
 
@@ -299,7 +305,7 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="e.g. Babatunde Adekunle"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white text-sm focus:outline-none focus:border-indigo-500"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white text-sm focus:outline-none focus:border-amber-500"
                   />
                 </div>
 
@@ -311,7 +317,7 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="e.g. babatunde@email.com"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white text-sm focus:outline-none focus:border-indigo-500"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white text-sm focus:outline-none focus:border-amber-500"
                   />
                 </div>
 
@@ -326,11 +332,11 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
                       onClick={() => setPaymentMethod("paystack")}
                       className={`p-2 rounded-xl text-xs font-bold border transition-all text-center ${
                         paymentMethod === "paystack"
-                          ? "border-indigo-500 bg-indigo-500/20 text-white"
+                          ? "border-amber-500 bg-amber-500/20 text-white"
                           : "border-white/10 bg-white/5 text-slate-400"
                       }`}
                     >
-                      <CreditCard className="w-4 h-4 mx-auto mb-1 text-indigo-400" />
+                      <CreditCard className="w-4 h-4 mx-auto mb-1 text-amber-400" />
                       Paystack Card
                     </button>
                     <button
@@ -338,11 +344,11 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
                       onClick={() => setPaymentMethod("flutterwave")}
                       className={`p-2 rounded-xl text-xs font-bold border transition-all text-center ${
                         paymentMethod === "flutterwave"
-                          ? "border-indigo-500 bg-indigo-500/20 text-white"
+                          ? "border-amber-500 bg-amber-500/20 text-white"
                           : "border-white/10 bg-white/5 text-slate-400"
                       }`}
                     >
-                      <Smartphone className="w-4 h-4 mx-auto mb-1 text-indigo-400" />
+                      <Smartphone className="w-4 h-4 mx-auto mb-1 text-amber-400" />
                       Flutterwave
                     </button>
                     <button
@@ -350,11 +356,11 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
                       onClick={() => setPaymentMethod("transfer")}
                       className={`p-2 rounded-xl text-xs font-bold border transition-all text-center ${
                         paymentMethod === "transfer"
-                          ? "border-indigo-500 bg-indigo-500/20 text-white"
+                          ? "border-amber-500 bg-amber-500/20 text-white"
                           : "border-white/10 bg-white/5 text-slate-400"
                       }`}
                     >
-                      <Building className="w-4 h-4 mx-auto mb-1 text-indigo-400" />
+                      <Building className="w-4 h-4 mx-auto mb-1 text-amber-400" />
                       Bank Transfer
                     </button>
                   </div>
@@ -369,16 +375,16 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
                 <button
                   type="submit"
                   disabled={isProcessing}
-                  className="w-full py-3.5 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-indigo-600 via-indigo-500 to-sky-500 shadow-xl shadow-indigo-500/30 hover:brightness-110 active:scale-95 transition-all flex items-center justify-center gap-2 border border-indigo-400/40 disabled:opacity-60"
+                  className="w-full py-3.5 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-amber-600 via-amber-500 to-amber-500 shadow-xl shadow-amber-500/30 hover:brightness-110 active:scale-95 transition-all flex items-center justify-center gap-2 border border-amber-400/40 disabled:opacity-60"
                 >
                   {isProcessing ? (
                     <>
-                      <RefreshCw className="w-4 h-4 animate-spin text-indigo-200" />
+                      <RefreshCw className="w-4 h-4 animate-spin text-amber-200" />
                       <span>Connecting to Gateway...</span>
                     </>
                   ) : (
                     <>
-                      <Lock className="w-4 h-4 text-indigo-200" />
+                      <Lock className="w-4 h-4 text-amber-200" />
                       <span>
                         Pay {checkoutPlan === "monthly" ? "₦20,000" : "₦7,000"} with Paystack
                       </span>
@@ -392,7 +398,7 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
               </form>
             ) : (
               <div className="text-center py-6 space-y-4">
-                <div className="w-16 h-16 rounded-full bg-indigo-500/20 border-2 border-indigo-400 flex items-center justify-center mx-auto text-indigo-300">
+                <div className="w-16 h-16 rounded-full bg-amber-500/20 border-2 border-amber-400 flex items-center justify-center mx-auto text-amber-300">
                   <CheckCircle2 className="w-9 h-9" />
                 </div>
                 <h3 className="text-2xl font-black text-white">Subscription Activated!</h3>
@@ -405,7 +411,7 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
                       setCheckoutModalOpen(false);
                       onScrollToStudio();
                     }}
-                    className="w-full py-3.5 rounded-xl font-bold text-sm text-white bg-indigo-600 hover:bg-indigo-500 shadow-lg shadow-indigo-600/30 transition-all flex items-center justify-center gap-2"
+                    className="w-full py-3.5 rounded-xl font-bold text-sm text-white bg-amber-600 hover:bg-amber-500 shadow-lg shadow-amber-600/30 transition-all flex items-center justify-center gap-2"
                   >
                     <Sparkles className="w-4 h-4" />
                     <span>Launch AI Studio Now</span>

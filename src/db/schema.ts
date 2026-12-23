@@ -46,3 +46,16 @@ export const pendingExports = pgTable("pending_exports", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
   expiresAt: timestamp("expires_at").notNull(),
 });
+
+// Document + format saved before Paystack redirect, restored on return
+export const pendingCheckouts = pgTable("pending_checkouts", {
+  id: serial("id").primaryKey(),
+  reference: text("reference").unique().notNull(),
+  email: text("email").notNull(),
+  plan: text("plan").notNull(),
+  format: text("format"),
+  documentType: text("document_type"),
+  payload: text("payload").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  expiresAt: timestamp("expires_at").notNull(),
+});

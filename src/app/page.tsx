@@ -14,6 +14,7 @@ import LeadMagnet from "@/components/LeadMagnet";
 import Faq from "@/components/Faq";
 import CtaSection from "@/components/CtaSection";
 import Footer from "@/components/Footer";
+import LayoutThemeBar from "@/components/LayoutThemeBar";
 
 export default function Home() {
   const scrollToStudio = () => {
@@ -31,7 +32,10 @@ export default function Home() {
   };
 
   return (
-    <main className="min-h-screen bg-[#070b18] text-slate-100 flex flex-col selection:bg-indigo-500 selection:text-white">
+    <main className="min-h-screen bg-[#070b18] text-slate-100 flex flex-col selection:bg-amber-500 selection:text-white">
+      {/* First control on the page: Black or White layout background */}
+      <LayoutThemeBar />
+
       {/* Sticky Navbar */}
       <Navbar onOpenPricingModal={scrollToPricing} onOpenStudio={scrollToStudio} />
 

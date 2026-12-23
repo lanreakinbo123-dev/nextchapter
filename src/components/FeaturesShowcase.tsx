@@ -19,8 +19,8 @@ export default function FeaturesShowcase({ onScrollToStudio }: FeaturesShowcaseP
         "Dual download: Instant PDF & Editable MS Word (.docx)",
       ],
       icon: FileText,
-      gradient: "from-indigo-500/20 to-sky-500/10",
-      border: "border-indigo-500/30",
+      gradient: "from-amber-500/20 to-amber-500/10",
+      border: "border-amber-500/30",
     },
     {
       title: "Targeted Cover Letter Engine",
@@ -33,8 +33,8 @@ export default function FeaturesShowcase({ onScrollToStudio }: FeaturesShowcaseP
         "Formatted to standard 1-page business layout in PDF & Word",
       ],
       icon: Sparkles,
-      gradient: "from-sky-500/20 to-cyan-500/10",
-      border: "border-sky-500/30",
+      gradient: "from-amber-500/20 to-cyan-500/10",
+      border: "border-amber-500/30",
     },
     {
       title: "Scholarship & Visa Personal Statement",
@@ -47,8 +47,8 @@ export default function FeaturesShowcase({ onScrollToStudio }: FeaturesShowcaseP
         "Meets strict 500-word and 1,000-word academic thresholds",
       ],
       icon: Award,
-      gradient: "from-indigo-600/20 to-amber-500/10",
-      border: "border-indigo-500/30",
+      gradient: "from-amber-600/20 to-amber-500/10",
+      border: "border-amber-500/30",
     },
   ];
 
@@ -80,7 +80,7 @@ export default function FeaturesShowcase({ onScrollToStudio }: FeaturesShowcaseP
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section title */}
         <div className="text-center max-w-3xl mx-auto mb-16">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 text-xs font-bold uppercase tracking-wider mb-3">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-bold uppercase tracking-wider mb-3">
             <Award className="w-3.5 h-3.5" />
             3-in-1 Career Powerhouse
           </div>
@@ -105,10 +105,10 @@ export default function FeaturesShowcase({ onScrollToStudio }: FeaturesShowcaseP
 
                 <div>
                   <div className="flex items-center justify-between mb-4">
-                    <div className="w-12 h-12 rounded-xl bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center text-indigo-300">
+                    <div className="w-12 h-12 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-300">
                       <Icon className="w-6 h-6" />
                     </div>
-                    <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                    <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
                       {doc.badge}
                     </span>
                   </div>
@@ -119,7 +119,7 @@ export default function FeaturesShowcase({ onScrollToStudio }: FeaturesShowcaseP
                   <div className="space-y-3 pt-4 border-t border-white/10">
                     {doc.highlights.map((h, i) => (
                       <div key={i} className="flex items-start gap-2 text-xs sm:text-sm text-slate-200">
-                        <CheckCircle2 className="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />
+                        <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
                         <span>{h}</span>
                       </div>
                     ))}
@@ -129,7 +129,7 @@ export default function FeaturesShowcase({ onScrollToStudio }: FeaturesShowcaseP
                 <div className="mt-8 pt-4">
                   <button
                     onClick={onScrollToStudio}
-                    className="w-full py-2.5 rounded-xl text-xs font-bold text-indigo-300 hover:text-white bg-white/5 hover:bg-indigo-600 border border-indigo-500/30 hover:border-indigo-500 transition-all flex items-center justify-center gap-2"
+                    className="w-full py-2.5 rounded-xl text-xs font-bold text-amber-300 hover:text-white bg-white/5 hover:bg-amber-600 border border-amber-500/30 hover:border-amber-500 transition-all flex items-center justify-center gap-2"
                   >
                     <span>Generate this document</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -147,9 +147,9 @@ export default function FeaturesShowcase({ onScrollToStudio }: FeaturesShowcaseP
             return (
               <div
                 key={idx}
-                className="p-5 rounded-2xl glass-panel border border-white/5 hover:border-indigo-500/20 transition-all"
+                className="p-5 rounded-2xl glass-panel border border-white/5 hover:border-amber-500/20 transition-all"
               >
-                <div className="w-10 h-10 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 mb-3">
+                <div className="w-10 h-10 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 mb-3">
                   <FeatIcon className="w-5 h-5" />
                 </div>
                 <h4 className="text-base font-bold text-white mb-1.5">{feat.title}</h4>

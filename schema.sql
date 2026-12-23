@@ -53,3 +53,15 @@ CREATE TABLE IF NOT EXISTS pending_exports (
   created_at TIMESTAMP DEFAULT NOW() NOT NULL,
   expires_at TIMESTAMP NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS pending_checkouts (
+  id SERIAL PRIMARY KEY,
+  reference TEXT UNIQUE NOT NULL,
+  email TEXT NOT NULL,
+  plan TEXT NOT NULL,
+  format TEXT,
+  document_type TEXT,
+  payload TEXT NOT NULL,
+  created_at TIMESTAMP DEFAULT NOW() NOT NULL,
+  expires_at TIMESTAMP NOT NULL
+);

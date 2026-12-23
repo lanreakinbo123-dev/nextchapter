@@ -51,8 +51,8 @@ export default function Testimonials() {
     <section id="testimonials" className="py-20 sm:py-28 relative bg-[#070c14] border-t border-white/5 scroll-mt-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-3xl mx-auto mb-16">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 text-xs font-bold uppercase tracking-wider mb-3">
-            <Star className="w-3.5 h-3.5 fill-indigo-400" />
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-bold uppercase tracking-wider mb-3">
+            <Star className="w-3.5 h-3.5 fill-amber-400" />
             Verified Success Stories
           </div>
           <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tight">
@@ -67,9 +67,9 @@ export default function Testimonials() {
           {testimonials.map((t, idx) => (
             <div
               key={idx}
-              className="rounded-2xl glass-panel p-6 sm:p-8 border border-white/10 hover:border-indigo-500/40 transition-all flex flex-col justify-between group relative overflow-hidden"
+              className="rounded-2xl glass-panel p-6 sm:p-8 border border-white/10 hover:border-amber-500/40 transition-all flex flex-col justify-between group relative overflow-hidden"
             >
-              <div className="absolute top-4 right-4 text-slate-700 group-hover:text-indigo-500/20 transition-colors">
+              <div className="absolute top-4 right-4 text-slate-700 group-hover:text-amber-500/20 transition-colors">
                 <Quote className="w-10 h-10" />
               </div>
 
@@ -79,7 +79,7 @@ export default function Testimonials() {
                   {[...Array(5)].map((_, i) => (
                     <Star key={i} className="w-4 h-4 fill-amber-400 text-amber-400" />
                   ))}
-                  <span className="ml-2 text-xs font-bold text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded border border-indigo-500/20">
+                  <span className="ml-2 text-xs font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
                     {t.salary}
                   </span>
                 </div>
@@ -93,14 +93,14 @@ export default function Testimonials() {
                 <img
                   src={t.avatar}
                   alt={t.name}
-                  className="w-12 h-12 rounded-full object-cover border-2 border-indigo-400/50 shadow-md"
+                  className="w-12 h-12 rounded-full object-cover border-2 border-amber-400/50 shadow-md"
                 />
                 <div>
                   <h4 className="text-base font-bold text-white flex items-center gap-1.5">
                     {t.name}
-                    <CheckCircle className="w-4 h-4 text-indigo-400" />
+                    <CheckCircle className="w-4 h-4 text-amber-400" />
                   </h4>
-                  <p className="text-xs font-medium text-indigo-300">{t.role}</p>
+                  <p className="text-xs font-medium text-amber-300">{t.role}</p>
                   <p className="text-[11px] text-slate-400 flex items-center gap-1 mt-0.5">
                     <MapPin className="w-3 h-3 text-slate-500" /> {t.location}
                   </p>

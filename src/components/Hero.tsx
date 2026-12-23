@@ -57,18 +57,18 @@ export default function Hero({ onScrollToStudio, onOpenPricing }: HeroProps) {
   const currentPreview = previewSnippets[activeTab];
 
   return (
-    <section className="relative pt-28 sm:pt-36 pb-20 sm:pb-28 overflow-hidden bg-grid-pattern">
+    <section className="relative pt-40 sm:pt-48 pb-20 sm:pb-28 overflow-hidden bg-grid-pattern">
       {/* Radiant ambient glow blobs */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[350px] bg-indigo-600/15 rounded-full blur-[120px] pointer-events-none -z-10 animate-pulse-glow" />
-      <div className="absolute top-1/3 left-10 w-[300px] h-[300px] bg-sky-500/10 rounded-full blur-[100px] pointer-events-none -z-10" />
-      <div className="absolute top-1/2 right-5 w-[350px] h-[350px] bg-indigo-500/10 rounded-full blur-[110px] pointer-events-none -z-10" />
+      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[350px] bg-amber-600/15 rounded-full blur-[120px] pointer-events-none -z-10 animate-pulse-glow" />
+      <div className="absolute top-1/3 left-10 w-[300px] h-[300px] bg-amber-500/10 rounded-full blur-[100px] pointer-events-none -z-10" />
+      <div className="absolute top-1/2 right-5 w-[350px] h-[350px] bg-amber-500/10 rounded-full blur-[110px] pointer-events-none -z-10" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-4xl mx-auto">
           {/* Eyebrow badge */}
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-pill border border-indigo-500/30 text-indigo-300 text-xs sm:text-sm font-semibold mb-6 shadow-lg shadow-indigo-950/40 animate-fade-in">
-            <span className="flex h-2 w-2 rounded-full bg-indigo-400 animate-ping" />
-            <Sparkles className="w-4 h-4 text-indigo-400" />
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-pill border border-amber-500/30 text-amber-300 text-xs sm:text-sm font-semibold mb-6 shadow-lg shadow-amber-950/40 animate-fade-in">
+            <span className="flex h-2 w-2 rounded-full bg-amber-400 animate-ping" />
+            <Sparkles className="w-4 h-4 text-amber-400" />
             <span>Built for Nigerian Youths, NYSC Members & Global Aspirants</span>
           </div>
 
@@ -87,20 +87,20 @@ export default function Hero({ onScrollToStudio, onOpenPricing }: HeroProps) {
             <span className="text-white font-medium">ATS-beating CVs</span>, persuasive{" "}
             <span className="text-white font-medium">Cover Letters</span>, and winning{" "}
             <span className="text-white font-medium">Personal Statements</span>—instantly
-            downloadable in <strong className="text-indigo-400 font-bold">PDF</strong> and{" "}
-            <strong className="text-indigo-400 font-bold">Microsoft Word (.docx)</strong>.
+            downloadable in <strong className="text-amber-400 font-bold">PDF</strong> and{" "}
+            <strong className="text-amber-400 font-bold">Microsoft Word (.docx)</strong>.
           </p>
 
           {/* Pricing pills highlight */}
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3 text-xs sm:text-sm">
-            <div className="px-3.5 py-1.5 rounded-lg bg-indigo-950/60 border border-indigo-500/30 text-slate-200 flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-indigo-400" />
+            <div className="px-3.5 py-1.5 rounded-lg bg-amber-950/60 border border-amber-500/30 text-slate-200 flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-amber-400" />
               <span>Weekly Pass: <strong>₦7,000</strong> / week</span>
             </div>
-            <div className="px-3.5 py-1.5 rounded-lg bg-indigo-500/20 border border-indigo-400/40 text-indigo-300 font-semibold flex items-center gap-2">
-              <Zap className="w-3.5 h-3.5 text-indigo-400" />
+            <div className="px-3.5 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300 font-semibold flex items-center gap-2">
+              <Zap className="w-3.5 h-3.5 text-amber-400" />
               <span>Monthly Pro: <strong>₦20,000</strong> / month</span>
-              <span className="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/30 text-indigo-200 uppercase">Save ~30%</span>
+              <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-200 uppercase">Save ~30%</span>
             </div>
           </div>
 
@@ -108,9 +108,9 @@ export default function Hero({ onScrollToStudio, onOpenPricing }: HeroProps) {
           <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
             <button
               onClick={onScrollToStudio}
-              className="w-full sm:w-auto px-8 py-4 rounded-xl font-bold text-base text-white bg-gradient-to-r from-indigo-600 via-indigo-500 to-sky-500 shadow-xl shadow-indigo-500/30 hover:shadow-indigo-500/50 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-3 border border-indigo-300/30 group"
+              className="w-full sm:w-auto px-8 py-4 rounded-xl font-bold text-base text-white bg-gradient-to-r from-amber-600 via-amber-500 to-amber-500 shadow-xl shadow-amber-500/30 hover:shadow-amber-500/50 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-3 border border-amber-300/30 group"
             >
-              <Sparkles className="w-5 h-5 text-indigo-200 group-hover:rotate-12 transition-transform" />
+              <Sparkles className="w-5 h-5 text-amber-200 group-hover:rotate-12 transition-transform" />
               <span>Generate My Document in 60s</span>
               <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
             </button>
@@ -120,7 +120,7 @@ export default function Hero({ onScrollToStudio, onOpenPricing }: HeroProps) {
               onClick={onOpenPricing}
               className="w-full sm:w-auto px-7 py-4 rounded-xl font-semibold text-base text-slate-200 glass-panel hover:bg-white/10 hover:text-white transition-all duration-200 flex items-center justify-center gap-2 border border-white/15"
             >
-              <Download className="w-4 h-4 text-indigo-400" />
+              <Download className="w-4 h-4 text-amber-400" />
               <span>See Subscription Plans (₦7k / ₦20k)</span>
             </a>
           </div>
@@ -128,15 +128,15 @@ export default function Hero({ onScrollToStudio, onOpenPricing }: HeroProps) {
           {/* Trust badges */}
           <div className="mt-8 pt-6 border-t border-white/10 flex flex-wrap items-center justify-center gap-6 sm:gap-10 text-xs sm:text-sm text-slate-400">
             <div className="flex items-center gap-2">
-              <CheckCircle className="w-4 h-4 text-indigo-400" />
+              <CheckCircle className="w-4 h-4 text-amber-400" />
               <span>Dual Export: <strong>PDF & MS Word</strong></span>
             </div>
             <div className="flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-indigo-400" />
+              <ShieldCheck className="w-4 h-4 text-amber-400" />
               <span>98% ATS Pass on Taleo & Workday</span>
             </div>
             <div className="flex items-center gap-2">
-              <Globe className="w-4 h-4 text-indigo-400" />
+              <Globe className="w-4 h-4 text-amber-400" />
               <span>Tailored for Nigeria, UK, US & Canada</span>
             </div>
           </div>
@@ -144,7 +144,7 @@ export default function Hero({ onScrollToStudio, onOpenPricing }: HeroProps) {
 
         {/* Dynamic Interactive Hero Document Preview Deck */}
         <div className="mt-14 max-w-4xl mx-auto">
-          <div className="glass-panel-elevated rounded-2xl p-4 sm:p-6 shadow-2xl relative border border-indigo-500/30">
+          <div className="glass-panel-elevated rounded-2xl p-4 sm:p-6 shadow-2xl relative border border-amber-500/30">
             {/* Top switcher tabs */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-white/10 gap-3">
               <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
@@ -152,7 +152,7 @@ export default function Hero({ onScrollToStudio, onOpenPricing }: HeroProps) {
                   onClick={() => setActiveTab("cv")}
                   className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
                     activeTab === "cv"
-                      ? "bg-indigo-500 text-white shadow-md shadow-indigo-500/30"
+                      ? "bg-amber-500 text-white shadow-md shadow-amber-500/30"
                       : "text-slate-400 hover:text-white hover:bg-white/5"
                   }`}
                 >
@@ -162,7 +162,7 @@ export default function Hero({ onScrollToStudio, onOpenPricing }: HeroProps) {
                   onClick={() => setActiveTab("cover")}
                   className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
                     activeTab === "cover"
-                      ? "bg-indigo-500 text-white shadow-md shadow-indigo-500/30"
+                      ? "bg-amber-500 text-white shadow-md shadow-amber-500/30"
                       : "text-slate-400 hover:text-white hover:bg-white/5"
                   }`}
                 >
@@ -172,7 +172,7 @@ export default function Hero({ onScrollToStudio, onOpenPricing }: HeroProps) {
                   onClick={() => setActiveTab("statement")}
                   className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
                     activeTab === "statement"
-                      ? "bg-indigo-500 text-white shadow-md shadow-indigo-500/30"
+                      ? "bg-amber-500 text-white shadow-md shadow-amber-500/30"
                       : "text-slate-400 hover:text-white hover:bg-white/5"
                   }`}
                 >
@@ -181,7 +181,7 @@ export default function Hero({ onScrollToStudio, onOpenPricing }: HeroProps) {
               </div>
 
               <div className="flex items-center gap-2 text-xs">
-                <span className="px-2.5 py-1 rounded bg-indigo-500/20 text-indigo-300 font-semibold border border-indigo-500/30">
+                <span className="px-2.5 py-1 rounded bg-amber-500/20 text-amber-300 font-semibold border border-amber-500/30">
                   {currentPreview.tag}
                 </span>
               </div>
@@ -189,7 +189,7 @@ export default function Hero({ onScrollToStudio, onOpenPricing }: HeroProps) {
 
             {/* Document sheet mockup */}
             <div className="mt-5 rounded-xl bg-white text-slate-900 p-5 sm:p-8 shadow-inner font-sans relative overflow-hidden">
-              <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-indigo-600 via-sky-500 to-indigo-400" />
+              <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-amber-600 via-amber-500 to-amber-400" />
               
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
                 <div>
@@ -199,19 +199,19 @@ export default function Hero({ onScrollToStudio, onOpenPricing }: HeroProps) {
                   <p className="text-xs font-medium text-slate-500">{currentPreview.sub}</p>
                 </div>
                 <div className="flex items-center gap-1.5 bg-slate-100 px-3 py-1.5 rounded-md border border-slate-200 text-xs font-semibold text-slate-700">
-                  <span className="w-2 h-2 rounded-full bg-indigo-500" />
+                  <span className="w-2 h-2 rounded-full bg-amber-500" />
                   <span>{currentPreview.formats}</span>
                 </div>
               </div>
 
               <div className="mt-4">
-                <h4 className="text-sm font-bold text-indigo-800 uppercase tracking-wide">
+                <h4 className="text-sm font-bold text-amber-800 uppercase tracking-wide">
                   {currentPreview.headline}
                 </h4>
                 <div className="mt-2.5 space-y-2">
                   {currentPreview.bullets.map((b, i) => (
                     <div key={i} className="flex items-start gap-2 text-xs sm:text-sm text-slate-700 leading-relaxed">
-                      <span className="text-indigo-600 font-bold">•</span>
+                      <span className="text-amber-600 font-bold">•</span>
                       <span>{b}</span>
                     </div>
                   ))}
@@ -221,12 +221,12 @@ export default function Hero({ onScrollToStudio, onOpenPricing }: HeroProps) {
               {/* Bottom live indicator */}
               <div className="mt-5 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
                 <span className="flex items-center gap-1.5">
-                  <Award className="w-3.5 h-3.5 text-indigo-600" />
+                  <Award className="w-3.5 h-3.5 text-amber-600" />
                   Passed Nigerian Graduate Trainee & Remote screening standards
                 </span>
                 <button
                   onClick={onScrollToStudio}
-                  className="font-bold text-indigo-700 hover:text-indigo-800 underline flex items-center gap-1"
+                  className="font-bold text-amber-700 hover:text-amber-800 underline flex items-center gap-1"
                 >
                   Generate yours in Studio &rarr;
                 </button>
@@ -236,12 +236,12 @@ export default function Hero({ onScrollToStudio, onOpenPricing }: HeroProps) {
             {/* Quick action bar */}
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
               <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-indigo-400" />
+                <span className="w-2 h-2 rounded-full bg-amber-400" />
                 <span>AI API Engine: GPT-4o + Nigerian Career Benchmarks</span>
               </div>
               <button
                 onClick={onScrollToStudio}
-                className="text-xs font-bold text-indigo-400 hover:text-indigo-300 flex items-center gap-1"
+                className="text-xs font-bold text-amber-400 hover:text-amber-300 flex items-center gap-1"
               >
                 <span>Launch Interactive Studio</span>
                 <ArrowRight className="w-3.5 h-3.5" />
