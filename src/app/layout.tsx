@@ -25,8 +25,8 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: "Next Chapter Career Technologies" }],
   icons: {
-    icon: "/next-chapter-career-agency-logo.png",
-    apple: "/next-chapter-career-agency-logo.png",
+    icon: "/next-chapter-mark.png",
+    apple: "/next-chapter-mark.png",
   },
   openGraph: {
     title: "Next Chapter - Your Next Career Breakthrough Starts Here",

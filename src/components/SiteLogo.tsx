@@ -4,22 +4,16 @@ export default function SiteLogo({
   className?: string;
 }) {
   return (
-    <span className={`site-logo-frame ${className}`}>
+    <span className={`site-brand ${className}`}>
       <img
-        src="/next-chapter-career-agency-logo.png"
-        alt="Next Chapter Career Agency"
-        className="site-logo"
-        style={{
-          position: "absolute",
-          display: "block",
-          maxWidth: "none",
-          width: "calc(100% * 1254 / 772)",
-          height: "auto",
-          left: "calc(-100% * 319 / 772)",
-          top: "calc(-100% * 372 / 339)",
-          background: "#ffffff",
-        }}
+        src="/next-chapter-mark.png"
+        alt=""
+        className="site-logo-mark"
       />
+      <span className="site-brand-text">
+        <span className="site-brand-name">Next Chapter</span>
+        <span className="site-brand-sub">Career Agency</span>
+      </span>
     </span>
   );
 }

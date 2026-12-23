@@ -41,7 +41,7 @@ export default function Navbar({ onOpenPricingModal, onOpenStudio }: NavbarProps
           <div className="flex items-center justify-between">
             {/* Logo */}
             <a href="#" className="flex items-center group">
-              <SiteLogo className="site-logo-header max-w-[46vw] group-hover:scale-[1.02] transition-transform duration-300" />
+              <SiteLogo className="group-hover:opacity-90 transition-opacity duration-300" />
             </a>
 
             {/* Desktop Navigation */}

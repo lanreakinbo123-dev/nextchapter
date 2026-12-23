@@ -116,37 +116,55 @@
   animation: pulseGlow 4s ease-in-out infinite;
 }
 
-.site-logo-frame {
+.site-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  background: transparent;
+}
+
+.site-logo-mark {
   display: block;
-  position: relative;
-  overflow: hidden;
-  background: #ffffff;
-  border-radius: 0.75rem;
-  border: 1px solid rgba(217, 119, 6, 0.4);
+  width: 42px;
+  height: 52px;
+  object-fit: contain;
+  background: transparent;
 }
 
-.site-logo-header {
-  width: 168px;
-  height: 74px;
-  margin-right: 0.5rem;
+.site-brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.05;
 }
 
-.site-logo-footer {
-  width: 220px;
-  height: 96px;
+.site-brand-name {
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #ffffff;
 }
 
-.site-logo {
-  position: absolute;
-  display: block;
-  max-width: none;
-  background: #ffffff;
-  /* Show the exact attached lockup. The source file has white margin, so the
-     frame scales that same image until the bulb, tie, and words are readable. */
-  width: calc(100% * 1254 / 772);
-  height: auto;
-  left: calc(-100% * 319 / 772);
-  top: calc(-100% * 372 / 339);
+.site-brand-sub {
+  margin-top: 0.15rem;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #fbbf24;
+}
+
+html[data-layout="white"] .site-brand-name {
+  color: #0f172a;
+}
+
+html[data-layout="white"] .site-brand-sub {
+  color: #b45309;
+}
+
+/* Keep the black tie readable on the dark header without a white logo box. */
+html[data-layout="black"] .site-logo-mark,
+html:not([data-layout="white"]) .site-logo-mark {
+  filter: drop-shadow(0 0 0.6px #ffffff) drop-shadow(0 0 1.4px rgba(255, 255, 255, 0.85));
 }
 
 /* White layout background: keep amber accents, keep document previews unchanged */
