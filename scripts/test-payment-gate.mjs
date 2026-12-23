@@ -1,0 +1,186 @@
+#!/usr/bin/env node
+/**
+ * Local payment-gate checks.
+ * Starts a mock Paystack API, then expects a running Next Chapter server.
+ *
+ * Usage:
+ *   node scripts/test-payment-gate.mjs
+ */
+import { createServer } from "node:http";
+import { spawn } from "node:child_process";
+import { setTimeout as delay } from "node:timers/promises";
+
+const APP = process.env.APP_URL || "http://127.0.0.1:3000";
+const MOCK_PORT = Number(process.env.MOCK_PAYSTACK_PORT || 4010);
+const SECRET = process.env.PAYSTACK_SECRET_KEY || "sk_test_local_mock_only";
+
+const successfulWeekly = {
+  status: "success",
+  reference: "nc_weekly_ok",
+  amount: 700000,
+  requested_amount: 700000,
+  currency: "NGN",
+  paid_at: new Date().toISOString(),
+  customer: { id: 11, email: "paid.weekly@example.com", customer_code: "CUS_weekly" },
+};
+
+const failedTx = {
+  status: "failed",
+  reference: "nc_failed",
+  amount: 700000,
+  requested_amount: 700000,
+  currency: "NGN",
+  paid_at: new Date().toISOString(),
+  customer: { id: 12, email: "failed@example.com" },
+};
+
+function startMockPaystack() {
+  const server = createServer((req, res) => {
+    const auth = req.headers.authorization || "";
+    if (auth !== `Bearer ${SECRET}`) {
+      res.writeHead(401, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ status: false, message: "Invalid key" }));
+      return;
+    }
+    const url = new URL(req.url || "/", `http://127.0.0.1:${MOCK_PORT}`);
+    const pathname = decodeURIComponent(url.pathname);
+    if (pathname === "/transaction/verify/nc_weekly_ok") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ status: true, data: successfulWeekly }));
+      return;
+    }
+    if (pathname === "/transaction/verify/nc_failed") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ status: true, data: failedTx }));
+      return;
+    }
+    if (pathname === "/customer/paid.weekly@example.com") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(
+        JSON.stringify({
+          status: true,
+          data: { id: 11, email: "paid.weekly@example.com", transactions: [successfulWeekly], subscriptions: [] },
+        })
+      );
+      return;
+    }
+    res.writeHead(404, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ status: false, message: "Not found" }));
+  });
+  return new Promise((resolve) => server.listen(MOCK_PORT, "127.0.0.1", () => resolve(server)));
+}
+
+async function waitForApp() {
+  for (let i = 0; i < 60; i++) {
+    try {
+      const res = await fetch(`${APP}/api/payments/status`);
+      if (res.ok) return;
+    } catch {
+      /* retry */
+    }
+    await delay(1000);
+  }
+  throw new Error(`App did not become ready at ${APP}`);
+}
+
+function cookieFrom(res) {
+  const raw = res.headers.getSetCookie?.() || [];
+  const match = raw.find((c) => c.startsWith("nc_download_access="));
+  return match ? match.split(";")[0] : "";
+}
+
+async function jsonFetch(path, options = {}) {
+  const res = await fetch(`${APP}${path}`, options);
+  const text = await res.text();
+  let body = text;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    /* binary or plain */
+  }
+  return { res, body, text };
+}
+
+function assert(condition, message) {
+  if (!condition) throw new Error(message);
+  console.log(`PASS  ${message}`);
+}
+
+async function main() {
+  const mock = await startMockPaystack();
+  await waitForApp();
+
+  const unpaidExport = await jsonFetch("/api/export", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title: "Unpaid", content: "Should not download", format: "pdf" }),
+  });
+  assert(unpaidExport.res.status === 402, `unpaid POST /api/export is 402 (got ${unpaidExport.res.status})`);
+
+  const unpaidDocx = await jsonFetch("/api/export-docx", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title: "Unpaid", content: "Should not download" }),
+  });
+  assert(unpaidDocx.res.status === 402, `unpaid POST /api/export-docx is 402 (got ${unpaidDocx.res.status})`);
+
+  const unpaidGet = await jsonFetch("/api/export?token=anything");
+  assert(unpaidGet.res.status === 402, `unpaid GET /api/export is 402 (got ${unpaidGet.res.status})`);
+
+  const fakeClaim = await jsonFetch("/api/payments/verify", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ reference: "not-a-real-payment" }),
+  });
+  assert(fakeClaim.res.status === 402, `unknown reference is rejected (got ${fakeClaim.res.status})`);
+
+  const failedClaim = await jsonFetch("/api/payments/verify", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ reference: "nc_failed" }),
+  });
+  assert(failedClaim.res.status === 402, `failed Paystack status is rejected (got ${failedClaim.res.status})`);
+
+  const paidClaim = await fetch(`${APP}/api/payments/verify`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ reference: "nc_weekly_ok" }),
+  });
+  const paidBody = await paidClaim.json();
+  const cookie = cookieFrom(paidClaim);
+  assert(paidClaim.status === 200 && paidBody.paid === true, "verified weekly reference unlocks access");
+  assert(Boolean(cookie), "verified payment sets the download cookie");
+
+  const paidExport = await jsonFetch("/api/export", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Cookie: cookie },
+    body: JSON.stringify({ title: "Paid", content: "Paid download", format: "pdf" }),
+  });
+  assert(paidExport.res.status === 200 && paidExport.body.token, "paid POST /api/export returns a token");
+
+  const paidFile = await fetch(`${APP}/api/export?token=${encodeURIComponent(paidExport.body.token)}`, {
+    headers: { Cookie: cookie },
+  });
+  assert(paidFile.status === 200, `paid GET /api/export returns the file (got ${paidFile.status})`);
+  const bytes = Buffer.from(await paidFile.arrayBuffer());
+  assert(bytes.subarray(0, 4).toString() === "%PDF", "paid download is a PDF");
+
+  const stolenToken = await jsonFetch(`/api/export?token=${encodeURIComponent(paidExport.body.token)}`);
+  assert(stolenToken.res.status === 402, "download token without payment cookie is rejected");
+
+  const emailClaim = await fetch(`${APP}/api/payments/verify`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: "paid.weekly@example.com" }),
+  });
+  const emailBody = await emailClaim.json();
+  assert(emailClaim.status === 200 && emailBody.paid === true, "paid email lookup unlocks access");
+
+  mock.close();
+  console.log("\nAll payment-gate checks passed.");
+}
+
+main().catch((err) => {
+  console.error("FAIL ", err.message || err);
+  process.exit(1);
+});

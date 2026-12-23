@@ -1,0 +1,333 @@
+import { createHmac, timingSafeEqual, randomBytes } from "crypto";
+import { NextRequest, NextResponse } from "next/server";
+
+export const PAYSTACK_LINKS = {
+  weekly: "https://paystack.shop/pay/20knk7t8-x",
+  monthly: "https://paystack.shop/pay/sib3xbc6ly",
+} as const;
+
+export const PLANS = {
+  weekly: {
+    id: "weekly" as const,
+    amountKobo: 700_000,
+    amountNaira: 7_000,
+    durationMs: 7 * 24 * 60 * 60 * 1000,
+    label: "Weekly Pass",
+  },
+  monthly: {
+    id: "monthly" as const,
+    amountKobo: 2_000_000,
+    amountNaira: 20_000,
+    durationMs: 30 * 24 * 60 * 60 * 1000,
+    label: "Monthly Pro",
+  },
+};
+
+export type PlanId = keyof typeof PLANS;
+
+export const ACCESS_COOKIE = "nc_download_access";
+
+export type PaidAccess = {
+  email: string;
+  plan: PlanId;
+  reference: string;
+  paidAt: number;
+  exp: number;
+};
+
+type PaystackTransaction = {
+  status?: string;
+  reference?: string;
+  amount?: number;
+  requested_amount?: number;
+  currency?: string;
+  paid_at?: string;
+  paidAt?: string;
+  created_at?: string;
+  customer?: { email?: string; id?: number; customer_code?: string };
+  plan?: { amount?: number; interval?: string; name?: string } | string | null;
+  plan_object?: { amount?: number; interval?: string; name?: string };
+};
+
+export function getPaystackSecret(): string {
+  return (process.env.PAYSTACK_SECRET_KEY || "").trim();
+}
+
+export function paystackApiBase(): string {
+  return (process.env.PAYSTACK_API_BASE || "https://api.paystack.co").replace(/\/$/, "");
+}
+
+export function isPaystackConfigured(): boolean {
+  return getPaystackSecret().length > 0;
+}
+
+function sessionSecret(): string {
+  return (process.env.PAYMENT_SESSION_SECRET || "").trim() || getPaystackSecret();
+}
+
+export function planFromAmounts(amount?: number | null, requestedAmount?: number | null): PlanId | null {
+  const candidates = [requestedAmount, amount].filter((n): n is number => typeof n === "number" && n > 0);
+  for (const value of candidates) {
+    if (value === PLANS.monthly.amountKobo) return "monthly";
+    if (value === PLANS.weekly.amountKobo) return "weekly";
+  }
+  // Customer-paid Paystack fees can make `amount` slightly higher than the plan price.
+  const basis = candidates[0];
+  if (!basis) return null;
+  if (basis >= PLANS.monthly.amountKobo && basis < Math.round(PLANS.monthly.amountKobo * 1.15)) {
+    return "monthly";
+  }
+  if (basis >= PLANS.weekly.amountKobo && basis < PLANS.monthly.amountKobo) {
+    return "weekly";
+  }
+  return null;
+}
+
+function paidAtMs(tx: PaystackTransaction): number {
+  const raw = tx.paid_at || tx.paidAt || tx.created_at;
+  const parsed = raw ? Date.parse(raw) : NaN;
+  return Number.isFinite(parsed) ? parsed : Date.now();
+}
+
+export function accessFromTransaction(tx: PaystackTransaction): PaidAccess | { error: string } {
+  if ((tx.status || "").toLowerCase() !== "success") {
+    return { error: "Paystack has not confirmed this payment as successful." };
+  }
+  if ((tx.currency || "NGN").toUpperCase() !== "NGN") {
+    return { error: "This payment is not in Nigerian Naira." };
+  }
+  const plan = planFromAmounts(tx.amount, tx.requested_amount);
+  if (!plan) {
+    return { error: "This payment does not match the ₦7,000 weekly or ₦20,000 monthly pass." };
+  }
+  const paidAt = paidAtMs(tx);
+  const exp = paidAt + PLANS[plan].durationMs;
+  if (Date.now() > exp) {
+    return { error: `This ${PLANS[plan].label} has expired. Please pay again to download.` };
+  }
+  const reference = (tx.reference || "").trim();
+  if (!reference) {
+    return { error: "Paystack did not return a transaction reference." };
+  }
+  return {
+    email: (tx.customer?.email || "").trim().toLowerCase(),
+    plan,
+    reference,
+    paidAt,
+    exp,
+  };
+}
+
+async function paystackGet(path: string): Promise<{ ok: boolean; status: number; json: any }> {
+  const secret = getPaystackSecret();
+  const res = await fetch(`${paystackApiBase()}${path}`, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${secret}`,
+      Accept: "application/json",
+    },
+    cache: "no-store",
+  });
+  let json: any = null;
+  try {
+    json = await res.json();
+  } catch {
+    json = null;
+  }
+  return { ok: res.ok, status: res.status, json };
+}
+
+export async function verifyPaystackReference(reference: string): Promise<PaidAccess | { error: string; retryable?: boolean }> {
+  if (!isPaystackConfigured()) {
+    return {
+      error: "Payment verification is not configured on the server yet.",
+      retryable: true,
+    };
+  }
+  const cleaned = reference.trim();
+  if (!cleaned || cleaned.length > 120) {
+    return { error: "Enter the transaction reference from your Paystack receipt." };
+  }
+
+  try {
+    const { ok, status, json } = await paystackGet(`/transaction/verify/${encodeURIComponent(cleaned)}`);
+    if (status === 401 || status === 403) {
+      return { error: "Paystack rejected the server secret key.", retryable: true };
+    }
+    if (!ok || !json?.status || !json?.data) {
+      if (status >= 500 || status === 0) {
+        return { error: "Paystack could not be reached. Please try again shortly.", retryable: true };
+      }
+      return { error: "Paystack could not find that transaction reference." };
+    }
+    return accessFromTransaction(json.data as PaystackTransaction);
+  } catch {
+    return { error: "Paystack could not be reached. Please try again shortly.", retryable: true };
+  }
+}
+
+function newestValidAccess(transactions: PaystackTransaction[]): PaidAccess | null {
+  const ranked = [...transactions].sort((a, b) => paidAtMs(b) - paidAtMs(a));
+  for (const tx of ranked) {
+    const access = accessFromTransaction(tx);
+    if (!("error" in access)) return access;
+  }
+  return null;
+}
+
+export async function findPaidAccessByEmail(email: string): Promise<PaidAccess | { error: string; retryable?: boolean }> {
+  if (!isPaystackConfigured()) {
+    return {
+      error: "Payment verification is not configured on the server yet.",
+      retryable: true,
+    };
+  }
+  const cleaned = email.trim().toLowerCase();
+  if (!cleaned || !cleaned.includes("@")) {
+    return { error: "Enter the email address you used on the Paystack payment page." };
+  }
+
+  try {
+    const customerRes = await paystackGet(`/customer/${encodeURIComponent(cleaned)}`);
+    if (customerRes.status === 401 || customerRes.status === 403) {
+      return { error: "Paystack rejected the server secret key.", retryable: true };
+    }
+    if (customerRes.status === 404 || !customerRes.json?.data) {
+      return { error: "No Paystack customer was found for that email." };
+    }
+    if (!customerRes.ok) {
+      return { error: "Paystack could not be reached. Please try again shortly.", retryable: true };
+    }
+
+    const customer = customerRes.json.data;
+    const embedded: PaystackTransaction[] = Array.isArray(customer.transactions) ? customer.transactions : [];
+    const fromEmbedded = newestValidAccess(embedded);
+    if (fromEmbedded) return fromEmbedded;
+
+    const customerId = customer.id;
+    if (customerId) {
+      const listRes = await paystackGet(
+        `/transaction?customer=${encodeURIComponent(String(customerId))}&status=success&perPage=50`
+      );
+      if (listRes.ok && Array.isArray(listRes.json?.data)) {
+        const fromList = newestValidAccess(listRes.json.data as PaystackTransaction[]);
+        if (fromList) return fromList;
+      }
+    }
+
+    const subscriptions = Array.isArray(customer.subscriptions) ? customer.subscriptions : [];
+    for (const sub of subscriptions) {
+      const status = String(sub?.status || "").toLowerCase();
+      if (status && status !== "active" && status !== "non-renewing") continue;
+      const amount = Number(sub?.amount || sub?.plan?.amount || 0);
+      const plan = planFromAmounts(amount, amount);
+      if (!plan) continue;
+      const created = Date.parse(sub?.createdAt || sub?.created_at || "") || Date.now();
+      const exp = created + PLANS[plan].durationMs;
+      // Active Paystack subscriptions stay valid while Paystack still marks them active.
+      if (status === "active" || Date.now() <= exp) {
+        return {
+          email: cleaned,
+          plan,
+          reference: String(sub?.subscription_code || sub?.email_token || `sub_${cleaned}`),
+          paidAt: created,
+          exp: status === "active" ? Date.now() + PLANS[plan].durationMs : exp,
+        };
+      }
+    }
+
+    return { error: "No successful Next Chapter payment was found for that email in the current pass window." };
+  } catch {
+    return { error: "Paystack could not be reached. Please try again shortly.", retryable: true };
+  }
+}
+
+function sign(payload: string): string {
+  return createHmac("sha256", sessionSecret()).update(payload).digest("base64url");
+}
+
+export function encodeAccessCookie(access: PaidAccess): string {
+  const payload = Buffer.from(JSON.stringify(access), "utf8").toString("base64url");
+  return `${payload}.${sign(payload)}`;
+}
+
+export function decodeAccessCookie(value: string | undefined | null): PaidAccess | null {
+  if (!value || !sessionSecret()) return null;
+  const [payload, signature] = value.split(".");
+  if (!payload || !signature) return null;
+  const expected = sign(payload);
+  const a = Buffer.from(signature);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as PaidAccess;
+    if (!parsed?.plan || !PLANS[parsed.plan] || !parsed.exp || Date.now() > parsed.exp) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function readPaidAccess(req: NextRequest): PaidAccess | null {
+  return decodeAccessCookie(req.cookies.get(ACCESS_COOKIE)?.value);
+}
+
+export function applyAccessCookie(res: NextResponse, access: PaidAccess): void {
+  const maxAge = Math.max(60, Math.floor((access.exp - Date.now()) / 1000));
+  res.cookies.set({
+    name: ACCESS_COOKIE,
+    value: encodeAccessCookie(access),
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge,
+  });
+}
+
+export function paymentRequiredResponse(message = "Payment is required before this file can be downloaded.") {
+  return NextResponse.json({ error: message, code: "payment_required" }, { status: 402 });
+}
+
+export function newExportToken(): string {
+  return randomBytes(24).toString("hex");
+}
+
+export function verifyPaystackWebhookSignature(rawBody: string, headers: Headers): boolean {
+  const secret = getPaystackSecret();
+  if (!secret) return false;
+
+  const legacy = headers.get("x-paystack-signature") || "";
+  if (legacy) {
+    const hash = createHmac("sha512", secret).update(rawBody).digest("hex");
+    const a = Buffer.from(hash, "utf8");
+    const b = Buffer.from(legacy, "utf8");
+    if (a.length === b.length && timingSafeEqual(a, b)) return true;
+  }
+
+  const modern = headers.get("paystack-signature") || "";
+  const webhookSecret = (process.env.PAYSTACK_WEBHOOK_SECRET || "").trim();
+  if (modern && webhookSecret) {
+    const parts = Object.fromEntries(
+      modern.split(",").map((part) => {
+        const idx = part.indexOf("=");
+        return idx === -1 ? [part, ""] : [part.slice(0, idx), part.slice(idx + 1)];
+      })
+    ) as Record<string, string>;
+    const timestamp = parts.t;
+    if (!timestamp || Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) return false;
+    const signed = `${timestamp}.${rawBody}`;
+    const expected = createHmac("sha512", webhookSecret).update(signed).digest("hex");
+    const signatures = modern
+      .split(",")
+      .filter((part) => part.startsWith("v1="))
+      .map((part) => part.slice(3).split(":").pop() || "");
+    return signatures.some((sig) => {
+      const a = Buffer.from(expected, "utf8");
+      const b = Buffer.from(sig, "utf8");
+      return a.length === b.length && timingSafeEqual(a, b);
+    });
+  }
+
+  return false;
+}

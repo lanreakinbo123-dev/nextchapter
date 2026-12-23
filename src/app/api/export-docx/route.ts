@@ -1,8 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createCvDocx, createDocxBuffer } from "@/lib/docx-builder";
 import { CvData, CvTemplateId } from "@/lib/cv-templates";
+import { paymentRequiredResponse, readPaidAccess } from "@/lib/payment";
 
 export async function POST(req: NextRequest) {
+  if (!readPaidAccess(req)) {
+    return paymentRequiredResponse();
+  }
+
   try {
     const body = await req.json();
 

@@ -53,30 +53,16 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
     setErrorMsg("");
 
     try {
-      const res = await fetch("/api/subscribe", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          plan: checkoutPlan,
-          fullName: name,
-          email,
-          paymentMethod,
-        }),
-      });
-
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Payment simulation failed");
-
+      const payUrl =
+        checkoutPlan === "monthly"
+          ? "https://paystack.shop/pay/sib3xbc6ly"
+          : "https://paystack.shop/pay/20knk7t8-x";
+      window.open(payUrl, "_blank", "noopener,noreferrer");
       setIsProcessing(false);
-      setIsSuccess(true);
-      confetti({
-        particleCount: 80,
-        spread: 80,
-        origin: { y: 0.6 },
-      });
+      setErrorMsg("Finish payment on Paystack, then return to the studio and verify with your email or receipt reference.");
     } catch (err: any) {
       setIsProcessing(false);
-      setErrorMsg(err.message || "Failed to process transaction. Please try again.");
+      setErrorMsg(err.message || "Failed to open Paystack. Please try again.");
     }
   };
 
@@ -394,7 +380,7 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
                     <>
                       <Lock className="w-4 h-4 text-emerald-200" />
                       <span>
-                        Pay {checkoutPlan === "monthly" ? "₦20,000" : "₦7,000"} & Activate
+                        Pay {checkoutPlan === "monthly" ? "₦20,000" : "₦7,000"} with Paystack
                       </span>
                     </>
                   )}

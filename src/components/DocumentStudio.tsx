@@ -268,13 +268,74 @@ export default function DocumentStudio() {
   const [payPlan, setPayPlan] = useState<"weekly" | "monthly">("monthly");
   const [pendingDownload, setPendingDownload] = useState<"pdf" | "docx" | null>(null);
   const [downloading, setDownloading] = useState<"pdf" | "docx" | null>(null);
+  const [payEmail, setPayEmail] = useState("");
+  const [payReference, setPayReference] = useState("");
+  const [verifyingPayment, setVerifyingPayment] = useState(false);
+  const [paymentError, setPaymentError] = useState("");
+
+  const refreshPaidStatus = async () => {
+    try {
+      const res = await fetch("/api/payments/status", { credentials: "include" });
+      const data = await res.json();
+      setIsPaid(Boolean(data.paid));
+      return Boolean(data.paid);
+    } catch {
+      setIsPaid(false);
+      return false;
+    }
+  };
 
   useEffect(() => {
+    let cancelled = false;
     try {
-      if (localStorage.getItem("nextchapter_paid") === "1") setIsPaid(true);
+      localStorage.removeItem("nextchapter_paid");
+      localStorage.removeItem("nextchapter_plan");
     } catch {
       /* storage unavailable */
     }
+
+    const params = new URLSearchParams(window.location.search);
+    const returnedRef = params.get("reference") || params.get("trxref");
+
+    void (async () => {
+      try {
+        const res = await fetch("/api/payments/status", { credentials: "include" });
+        const data = await res.json();
+        if (!cancelled) setIsPaid(Boolean(data.paid));
+      } catch {
+        if (!cancelled) setIsPaid(false);
+      }
+
+      if (!returnedRef || cancelled) return;
+      setPayReference(returnedRef);
+      setPaymentModalOpen(true);
+      setVerifyingPayment(true);
+      try {
+        const res = await fetch("/api/payments/verify", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reference: returnedRef }),
+        });
+        const data = await res.json();
+        if (cancelled) return;
+        if (res.ok && data.paid) {
+          setIsPaid(true);
+          setPaymentModalOpen(false);
+          setPaymentError("");
+        } else {
+          setPaymentError(data.error || "Payment could not be confirmed.");
+        }
+      } catch {
+        if (!cancelled) setPaymentError("Payment could not be confirmed. Please try again.");
+      } finally {
+        if (!cancelled) setVerifyingPayment(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Initialize sample content
@@ -474,6 +535,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
       setDownloading(kind);
       const res = await fetch("/api/export", {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
           mode === "fill_form"
@@ -482,10 +544,16 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
         ),
       });
       const data = await res.json();
+      if (res.status === 402) {
+        setIsPaid(false);
+        setPendingDownload(kind);
+        setPaymentModalOpen(true);
+        throw new Error(data.error || "Payment required");
+      }
       if (!res.ok || !data.token) throw new Error(data.error || "Export failed");
       const url = `/api/export?token=${encodeURIComponent(data.token)}`;
       try {
-        const fileRes = await fetch(url);
+        const fileRes = await fetch(url, { credentials: "include" });
         if (!fileRes.ok) throw new Error("Fetch blocked");
         const blob = await fileRes.blob();
         const objUrl = URL.createObjectURL(blob);
@@ -503,37 +571,55 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
       confetti({ particleCount: 45, spread: 60, origin: { y: 0.6 } });
     } catch (err) {
       console.error(err);
-      alert("Download failed. Please try again.");
+      if (!(err instanceof Error && err.message === "Payment required")) {
+        alert("Download failed. Please try again.");
+      }
     } finally {
       setDownloading(null);
     }
   };
 
   // ---- Payment gate: create freely, pay to download ----
-  const requestDownload = (kind: "pdf" | "docx") => {
-    if (isPaid) {
+  const requestDownload = async (kind: "pdf" | "docx") => {
+    const paid = isPaid || (await refreshPaidStatus());
+    if (paid) {
       doDownload(kind);
       return;
     }
     setPendingDownload(kind);
+    setPaymentError("");
     setPaymentModalOpen(true);
-    // Take the customer straight to the payment page
     window.open(PAYSTACK_LINKS[payPlan], "_blank");
   };
 
-  const confirmPaid = () => {
-    setIsPaid(true);
+  const confirmPaid = async () => {
+    setVerifyingPayment(true);
+    setPaymentError("");
     try {
-      localStorage.setItem("nextchapter_paid", "1");
-      localStorage.setItem("nextchapter_plan", payPlan);
-    } catch {
-      /* storage unavailable */
+      const res = await fetch("/api/payments/verify", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          reference: payReference.trim() || undefined,
+          email: payEmail.trim() || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.paid) {
+        throw new Error(data.error || "Payment could not be confirmed.");
+      }
+      setIsPaid(true);
+      const kind = pendingDownload || "pdf";
+      setPendingDownload(null);
+      setPaymentModalOpen(false);
+      await doDownload(kind);
+    } catch (err) {
+      setIsPaid(false);
+      setPaymentError(err instanceof Error ? err.message : "Payment could not be confirmed.");
+    } finally {
+      setVerifyingPayment(false);
     }
-    const kind = pendingDownload || "pdf";
-    setPendingDownload(null);
-    setPaymentModalOpen(false);
-    // Download starts immediately after payment confirmation
-    doDownload(kind);
   };
 
   const handleCopy = () => {
@@ -1153,19 +1239,46 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
               </span>
             </button>
 
-            {/* Step 2: Confirm & immediate download */}
+            <div className="mt-4 space-y-2.5">
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                After paying, confirm with the email or Paystack reference
+              </label>
+              <input
+                type="email"
+                value={payEmail}
+                onChange={(e) => setPayEmail(e.target.value)}
+                placeholder="Email used on the Paystack page"
+                className="w-full px-3 py-2.5 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-emerald-500"
+              />
+              <input
+                type="text"
+                value={payReference}
+                onChange={(e) => setPayReference(e.target.value)}
+                placeholder="Paystack transaction reference (from receipt)"
+                className="w-full px-3 py-2.5 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-emerald-500"
+              />
+            </div>
+
+            {paymentError && (
+              <div className="mt-3 p-2.5 rounded-lg bg-red-900/40 border border-red-500/40 text-red-300 text-xs">
+                {paymentError}
+              </div>
+            )}
+
             <button
               type="button"
               onClick={confirmPaid}
-              className="w-full mt-2.5 py-3.5 rounded-xl font-bold text-sm text-emerald-300 bg-emerald-500/15 border border-emerald-500/40 hover:bg-emerald-500/25 active:scale-[0.99] transition-all flex items-center justify-center gap-2"
+              disabled={verifyingPayment || (!payEmail.trim() && !payReference.trim())}
+              className="w-full mt-2.5 py-3.5 rounded-xl font-bold text-sm text-emerald-300 bg-emerald-500/15 border border-emerald-500/40 hover:bg-emerald-500/25 active:scale-[0.99] transition-all flex items-center justify-center gap-2 disabled:opacity-50"
             >
-              <BadgeCheck className="w-4 h-4 text-emerald-400" />
-              <span>I&apos;ve Paid — Start My Download Now</span>
+              {verifyingPayment ? <RefreshCw className="w-4 h-4 animate-spin text-emerald-400" /> : <BadgeCheck className="w-4 h-4 text-emerald-400" />}
+              <span>{verifyingPayment ? "Checking Paystack..." : "Verify payment & start download"}</span>
             </button>
 
             <p className="text-[10px] text-slate-400 text-center mt-3 leading-relaxed">
               Payments are processed securely by <strong className="text-slate-300">Paystack</strong> (card, transfer, USSD).
-              Your {pendingDownload === "docx" ? "MS Word (.docx)" : "PDF"} download starts immediately after payment.
+              Your {pendingDownload === "docx" ? "MS Word (.docx)" : "PDF"} download starts only after Paystack confirms the payment.
+              Use the email from checkout, or the reference on your Paystack receipt.
             </p>
           </div>
         </div>
