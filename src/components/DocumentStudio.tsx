@@ -800,7 +800,8 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
               : localPayload;
           if (snapshot) applyStudioSnapshot(snapshot);
           const format = (data.pending?.format || snapshot?.format || null) as DownloadKind | null;
-          window.history.replaceState({}, "", window.location.pathname + window.location.hash);
+          window.history.replaceState({}, "", `${window.location.pathname}#studio`);
+          document.getElementById("studio")?.scrollIntoView({ behavior: "smooth" });
           if (format && !autoDownloadStarted.current) {
             autoDownloadStarted.current = true;
             await doDownload(format, snapshot || undefined);
@@ -836,13 +837,12 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
     }
     setPendingDownload(kind);
     setPaymentError("");
-    if (!payEmail && email.includes("@")) setPayEmail(email);
     setPaymentModalOpen(true);
   };
 
   const startPaystackCheckout = async () => {
     const kind = pendingDownload || "pdf";
-    const checkoutEmail = (payEmail || email).trim();
+    const checkoutEmail = payEmail.trim();
     if (!checkoutEmail.includes("@")) {
       setPaymentError("Enter the email address you want on the Paystack receipt.");
       return;
@@ -1368,7 +1368,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
                     <span className="text-base font-black text-amber-300">{atsScore}%</span>
                   </div>
                   <div>
-                    <div className="text-xs font-bold text-white flex items-center gap-1.5">ATS Readiness Score <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/30 text-amber-200">EXCELLENT</span></div>
+                    <div className="text-xs font-bold text-white flex items-center gap-1.5">ATS Readiness Score <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/30 text-amber-800">EXCELLENT</span></div>
                     <div className="text-[11px] text-slate-400">Form Filled • Level: {CAREER_LEVEL_LABELS[experienceLevel] || "Entry level"}</div>
                   </div>
                 </div>
@@ -1506,7 +1506,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
 
       {/* Payment Modal — download unlock */}
       {paymentModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md">
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 pt-20 bg-black/85 backdrop-blur-md">
           <div className="w-full max-w-md glass-panel-elevated rounded-2xl p-6 sm:p-8 border border-amber-500/40 relative shadow-2xl max-h-[92vh] overflow-y-auto">
             <button
               onClick={() => setPaymentModalOpen(false)}

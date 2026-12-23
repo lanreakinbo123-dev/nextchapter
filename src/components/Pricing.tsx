@@ -226,7 +226,7 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
 
       {/* Checkout Modal Simulation */}
       {checkoutModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 pt-20 bg-black/80 backdrop-blur-md animate-fade-in">
           <div className="w-full max-w-lg glass-panel-elevated rounded-2xl p-6 sm:p-8 border border-amber-500/40 relative shadow-2xl">
             {/* Close button */}
             <button
