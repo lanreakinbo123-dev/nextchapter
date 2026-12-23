@@ -24,9 +24,10 @@ export function ensureAccountTables(): Promise<void> {
         CREATE TABLE IF NOT EXISTS accounts (
           id SERIAL PRIMARY KEY,
           email TEXT UNIQUE NOT NULL,
-          password_hash TEXT NOT NULL,
+          password_hash TEXT,
           created_at TIMESTAMP DEFAULT NOW() NOT NULL
         );
+        ALTER TABLE accounts ALTER COLUMN password_hash DROP NOT NULL;
         CREATE TABLE IF NOT EXISTS saved_drafts (
           id SERIAL PRIMARY KEY,
           email TEXT NOT NULL,
@@ -38,6 +39,16 @@ export function ensureAccountTables(): Promise<void> {
           updated_at TIMESTAMP DEFAULT NOW() NOT NULL
         );
         CREATE INDEX IF NOT EXISTS saved_drafts_email_idx ON saved_drafts (email);
+        CREATE TABLE IF NOT EXISTS login_codes (
+          id SERIAL PRIMARY KEY,
+          email TEXT NOT NULL,
+          code_hash TEXT NOT NULL,
+          expires_at TIMESTAMP NOT NULL,
+          consumed_at TIMESTAMP,
+          verify_attempts INTEGER DEFAULT 0 NOT NULL,
+          created_at TIMESTAMP DEFAULT NOW() NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS login_codes_email_created_idx ON login_codes (email, created_at DESC);
       `)
       .then(() => undefined)
       .catch((err) => {

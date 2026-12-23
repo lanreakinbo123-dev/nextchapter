@@ -137,6 +137,22 @@ For a smoother return:
 4. The server verifies the payment with Paystack, then sets a secure cookie.
 5. PDF and Word downloads work for the pass window (7 days weekly, 30 days monthly).
 
+## Email login codes (Resend)
+
+Password login still works if email is not configured. To send one-time login codes:
+
+1. Create a free account at https://resend.com and add the sending domain `nextchaptercv.com`.
+2. Add the DNS records Resend shows (SPF, DKIM, and usually a return-path CNAME) at Namecheap.
+3. Wait until Resend marks the domain as verified.
+4. Create an API key and set these host environment variables:
+   - `RESEND_API_KEY` — the Resend API key. Do not commit it.
+   - `EMAIL_FROM` — for example `Next Chapter <login@nextchaptercv.com>`
+5. Redeploy after saving the variables.
+
+Until the domain is verified, Resend will reject mail from `nextchaptercv.com`. The free plan can send from `beth.t@example.com` only to the Resend account email, which is useful for a first test.
+
+If `RESEND_API_KEY` or `EMAIL_FROM` is missing, the site keeps running: people can still log in with email and password, and the one-time code option shows a clear error.
+
 ## After launch — check your data
 
 In your Neon/Railway/Render database console you can inspect:

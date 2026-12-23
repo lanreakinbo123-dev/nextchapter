@@ -332,8 +332,12 @@ export default function DocumentStudio() {
   const autoDownloadStarted = useRef(false);
   const [accountEmail, setAccountEmail] = useState<string | null>(null);
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
+  const [authMethod, setAuthMethod] = useState<"password" | "code">("password");
   const [authEmail, setAuthEmail] = useState("");
   const [authPassword, setAuthPassword] = useState("");
+  const [authCode, setAuthCode] = useState("");
+  const [codeSent, setCodeSent] = useState(false);
+  const [authNotice, setAuthNotice] = useState("");
   const [authError, setAuthError] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
   const [drafts, setDrafts] = useState<Array<{ id: number; documentType: string; title: string; template: string | null; updatedAt: string }>>([]);
@@ -369,6 +373,63 @@ export default function DocumentStudio() {
       setAccountEmail(data.email);
       setEmail(data.email);
       setAuthPassword("");
+      setAuthCode("");
+      setCodeSent(false);
+      setAuthNotice("");
+      setShowDraftList(true);
+      draftReady.current = false;
+      await refreshDrafts();
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : "Could not log in.");
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const requestLoginCode = async () => {
+    setAuthBusy(true);
+    setAuthError("");
+    setAuthNotice("");
+    try {
+      const res = await fetch("/api/auth/code/request", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: authEmail }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Could not send the login code.");
+      }
+      setCodeSent(true);
+      setAuthNotice(data.message || "We sent a 6-digit code to that email. It expires in 10 minutes.");
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : "Could not send the login code.");
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const verifyLoginCode = async () => {
+    setAuthBusy(true);
+    setAuthError("");
+    try {
+      const res = await fetch("/api/auth/code/verify", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: authEmail, code: authCode }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.email) {
+        throw new Error(data.error || "Could not log in.");
+      }
+      setAccountEmail(data.email);
+      setEmail(data.email);
+      setAuthPassword("");
+      setAuthCode("");
+      setCodeSent(false);
+      setAuthNotice("");
       setShowDraftList(true);
       draftReady.current = false;
       await refreshDrafts();
@@ -1082,25 +1143,54 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
           <div className="max-w-md mx-auto mb-8 glass-panel rounded-2xl p-6 border border-white/10">
             <h3 className="text-xl font-bold text-white">Log in to keep your work</h3>
             <p className="mt-2 text-sm text-slate-300">
-              Use your email and a password. When you come back, your saved CV, cover letter, and personal statement will be here.
+              Use your email and a password, or get a one-time code by email. When you come back, your saved CV, cover letter, and personal statement will be here.
             </p>
             <div className="mt-4 grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => setAuthMode("login")} className={`py-2 rounded-lg text-sm font-bold ${authMode === "login" ? "bg-amber-600 text-white" : "bg-white/5 text-slate-300"}`}>Log in</button>
-              <button type="button" onClick={() => setAuthMode("register")} className={`py-2 rounded-lg text-sm font-bold ${authMode === "register" ? "bg-amber-600 text-white" : "bg-white/5 text-slate-300"}`}>Create account</button>
+              <button type="button" onClick={() => { setAuthMode("login"); setAuthError(""); setAuthNotice(""); }} className={`py-2 rounded-lg text-sm font-bold ${authMode === "login" ? "bg-amber-600 text-white" : "bg-white/5 text-slate-300"}`}>Log in</button>
+              <button type="button" onClick={() => { setAuthMode("register"); setAuthMethod("password"); setCodeSent(false); setAuthError(""); setAuthNotice(""); }} className={`py-2 rounded-lg text-sm font-bold ${authMode === "register" ? "bg-amber-600 text-white" : "bg-white/5 text-slate-300"}`}>Create account</button>
             </div>
+            {authMode === "login" && (
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <button type="button" onClick={() => { setAuthMethod("password"); setAuthError(""); setAuthNotice(""); }} className={`py-2 rounded-lg text-xs font-bold ${authMethod === "password" ? "bg-white/15 text-white" : "bg-white/5 text-slate-300"}`}>Password</button>
+                <button type="button" onClick={() => { setAuthMethod("code"); setAuthError(""); setAuthNotice(""); }} className={`py-2 rounded-lg text-xs font-bold ${authMethod === "code" ? "bg-white/15 text-white" : "bg-white/5 text-slate-300"}`}>Email code</button>
+              </div>
+            )}
             <form
               className="mt-4 space-y-3"
               onSubmit={(e) => {
                 e.preventDefault();
+                if (authMode === "login" && authMethod === "code") {
+                  if (codeSent) void verifyLoginCode();
+                  else void requestLoginCode();
+                  return;
+                }
                 void submitAuth(authMode);
               }}
             >
               <input type="email" value={authEmail} onChange={(e) => setAuthEmail(e.target.value)} placeholder="Email" className="w-full px-3 py-2.5 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-amber-500" />
-              <input type="password" value={authPassword} onChange={(e) => setAuthPassword(e.target.value)} placeholder={authMode === "register" ? "Create a password, 8+ characters" : "Password"} className="w-full px-3 py-2.5 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-amber-500" />
+              {authMode === "register" || authMethod === "password" ? (
+                <input type="password" value={authPassword} onChange={(e) => setAuthPassword(e.target.value)} placeholder={authMode === "register" ? "Create a password, 8+ characters" : "Password"} className="w-full px-3 py-2.5 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-amber-500" />
+              ) : codeSent ? (
+                <input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={authCode} onChange={(e) => setAuthCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="6-digit code" className="w-full px-3 py-2.5 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-amber-500" />
+              ) : null}
+              {authNotice && <p className="text-xs text-emerald-300">{authNotice}</p>}
               {authError && <p className="text-xs text-red-300">{authError}</p>}
               <button type="submit" disabled={authBusy} className="w-full py-3 rounded-xl font-bold text-sm text-white bg-amber-600 hover:bg-amber-500 disabled:opacity-60">
-                {authBusy ? "Please wait..." : authMode === "register" ? "Create account" : "Log in"}
+                {authBusy
+                  ? "Please wait..."
+                  : authMode === "register"
+                    ? "Create account"
+                    : authMethod === "code"
+                      ? codeSent
+                        ? "Verify code"
+                        : "Email me a one-time code"
+                      : "Log in"}
               </button>
+              {authMode === "login" && authMethod === "code" && codeSent && (
+                <button type="button" disabled={authBusy} onClick={() => void requestLoginCode()} className="w-full py-2 rounded-xl text-xs font-bold text-slate-200 bg-white/5 border border-white/10 disabled:opacity-60">
+                  Send a new code
+                </button>
+              )}
             </form>
           </div>
         ) : (
