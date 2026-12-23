@@ -529,19 +529,78 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
     }
   };
 
+  const saveBlob = (blob: Blob, filename: string) => {
+    const objUrl = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = objUrl;
+    a.download = filename;
+    a.rel = "noopener";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(objUrl), 5000);
+  };
+
+  const filenameFromDisposition = (header: string | null, fallback: string) => {
+    const match = header?.match(/filename="([^"]+)"/i);
+    return match?.[1] || fallback;
+  };
+
   // ---- Server-generated file download (fixes silent failures in embedded previews) ----
   const doDownload = async (kind: "pdf" | "docx") => {
     try {
       setDownloading(kind);
+      const payload =
+        mode === "fill_form"
+          ? { cvData: buildCvData(), template: cvTemplate, format: kind }
+          : { title: outputTitle, content: outputContent, format: kind };
+
+      if (kind === "docx") {
+        // Word must come back as a real .docx in this response. The older token
+        // flow deleted the file after the first GET, so a retry opened JSON.
+        const res = await fetch("/api/export-docx", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (res.status === 402) {
+          const data = await res.json().catch(() => ({}));
+          setIsPaid(false);
+          setPendingDownload(kind);
+          setPaymentModalOpen(true);
+          throw new Error(data.error || "Payment required");
+        }
+        const contentType = res.headers.get("content-type") || "";
+        if (!res.ok || contentType.includes("application/json")) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.error || "Word export failed");
+        }
+        const buffer = await res.arrayBuffer();
+        const bytes = new Uint8Array(buffer);
+        if (bytes.length < 4 || bytes[0] !== 0x50 || bytes[1] !== 0x4b) {
+          throw new Error("Word export did not return a .docx file");
+        }
+        const fallbackName =
+          mode === "fill_form"
+            ? `${(fullName || "Next_Chapter_CV").replace(/\s+/g, "_")}_CV.docx`
+            : "Next_Chapter_CV.docx";
+        const filename = filenameFromDisposition(res.headers.get("content-disposition"), fallbackName);
+        saveBlob(
+          new Blob([buffer], {
+            type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          }),
+          filename.toLowerCase().endsWith(".docx") ? filename : `${filename}.docx`
+        );
+        confetti({ particleCount: 45, spread: 60, origin: { y: 0.6 } });
+        return;
+      }
+
       const res = await fetch("/api/export", {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(
-          mode === "fill_form"
-            ? { cvData: buildCvData(), template: cvTemplate, format: kind }
-            : { title: outputTitle, content: outputContent, format: kind }
-        ),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
       if (res.status === 402) {
@@ -552,22 +611,13 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
       }
       if (!res.ok || !data.token) throw new Error(data.error || "Export failed");
       const url = `/api/export?token=${encodeURIComponent(data.token)}`;
-      try {
-        const fileRes = await fetch(url, { credentials: "include" });
-        if (!fileRes.ok) throw new Error("Fetch blocked");
-        const blob = await fileRes.blob();
-        const objUrl = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = objUrl;
-        a.download = data.filename || (kind === "pdf" ? "Next_Chapter_CV.pdf" : "Next_Chapter_CV.docx");
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(objUrl), 5000);
-      } catch {
-        // Fallback: open the file in a new tab so the browser handles the save
-        window.open(url, "_blank");
-      }
+      const fileRes = await fetch(url, { credentials: "include" });
+      if (!fileRes.ok) throw new Error("Fetch blocked");
+      const buffer = await fileRes.arrayBuffer();
+      const bytes = new Uint8Array(buffer);
+      const isPdf = bytes.length >= 4 && bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46;
+      if (!isPdf) throw new Error("PDF export did not return a PDF file");
+      saveBlob(new Blob([buffer], { type: "application/pdf" }), data.filename || "Next_Chapter_CV.pdf");
       confetti({ particleCount: 45, spread: 60, origin: { y: 0.6 } });
     } catch (err) {
       console.error(err);

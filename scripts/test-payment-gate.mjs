@@ -176,6 +176,20 @@ async function main() {
   const emailBody = await emailClaim.json();
   assert(emailClaim.status === 200 && emailBody.paid === true, "paid email lookup unlocks access");
 
+  const paidDocx = await fetch(`${APP}/api/export-docx`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Cookie: cookie },
+    body: JSON.stringify({ title: "Paid Word", content: "Paid Word download" }),
+  });
+  const docxBytes = Buffer.from(await paidDocx.arrayBuffer());
+  assert(paidDocx.status === 200, `paid POST /api/export-docx returns 200 (got ${paidDocx.status})`);
+  assert(
+    (paidDocx.headers.get("content-type") || "").includes("wordprocessingml.document"),
+    "paid Word export uses the .docx content type"
+  );
+  assert(docxBytes.subarray(0, 2).toString() === "PK", "paid Word export is a real .docx zip, not a PDF or JSON error");
+  assert(!docxBytes.subarray(0, 4).toString().startsWith("%PDF"), "paid Word export is not a PDF");
+
   mock.close();
   console.log("\nAll payment-gate checks passed.");
 }
