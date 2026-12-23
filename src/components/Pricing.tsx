@@ -78,16 +78,12 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
     <section id="pricing" className="py-20 sm:py-28 relative scroll-mt-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
-        <div className="text-center max-w-3xl mx-auto mb-16">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-bold uppercase tracking-wider mb-3">
-            <CreditCard className="w-3.5 h-3.5" />
-            Simple & Transparent Pricing
-          </div>
-          <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tight">
-            Invest in Your Next Career Leap
+        <div className="text-center max-w-2xl mx-auto mb-10">
+          <h2 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
+            Simple pricing
           </h2>
-          <p className="mt-4 text-base sm:text-lg text-slate-300">
-            No hidden fees. Instant access to AI document generation, ATS optimizations, and dual PDF & MS Word (.docx) downloads. Cancel anytime.
+          <p className="mt-3 text-base text-slate-300">
+            Weekly pass ₦7,000. Monthly pass ₦20,000. Both unlock PDF and Word downloads.
           </p>
         </div>
 

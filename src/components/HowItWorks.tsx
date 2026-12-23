@@ -1,7 +1,5 @@
 "use client";
 
-import { Sparkles, ArrowRight, UploadCloud, Cpu, Download, CheckCircle } from "lucide-react";
-
 interface HowItWorksProps {
   onScrollToStudio: () => void;
 }
@@ -9,74 +7,53 @@ interface HowItWorksProps {
 export default function HowItWorks({ onScrollToStudio }: HowItWorksProps) {
   const steps = [
     {
-      num: "01",
-      title: "Choose Document & Share Your Target",
-      desc: "Pick CV, Cover Letter, or Personal Statement. Enter your target company (e.g. Moniepoint, KPMG, Univ of Leeds) and paste your raw experience or NYSC background.",
-      icon: UploadCloud,
+      num: "1",
+      title: "Choose a document",
+      desc: "Pick a CV, cover letter, or personal statement.",
     },
     {
-      num: "02",
-      title: "AI Optimizes for ATS & Human Eyes",
-      desc: "Our specialized model injects top-percentile action verbs, translates raw tasks into quantifiable business results, and embeds high-match recruiter keywords.",
-      icon: Cpu,
+      num: "2",
+      title: "Add your details",
+      desc: "Choose your experience level, then fill in the form.",
     },
     {
-      num: "03",
-      title: "Download in PDF & MS Word (.docx)",
-      desc: "Export instantly in the exact file format required by your recruiter. Edit freely, apply immediately, and track multiple job submissions.",
-      icon: Download,
+      num: "3",
+      title: "Pick a template",
+      desc: "Select one of the six CV templates, or keep the letter layout.",
+    },
+    {
+      num: "4",
+      title: "Download",
+      desc: "Pay once, then download PDF or Word. After Paystack you return here and the file starts automatically.",
     },
   ];
 
   return (
-    <section id="how-it-works" className="py-20 sm:py-28 relative bg-[#090e17]/80 border-t border-white/5 scroll-mt-20">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center max-w-3xl mx-auto mb-16">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-bold uppercase tracking-wider mb-3">
-            <Sparkles className="w-3.5 h-3.5" />
-            Simple 3-Step Process
-          </div>
-          <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tight">
-            From Blank Page to Job Offer in 60 Seconds
+    <section id="how-it-works" className="py-16 sm:py-20 relative border-t border-white/5 scroll-mt-20">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="text-center max-w-2xl mx-auto mb-10">
+          <h2 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
+            Four simple steps
           </h2>
-          <p className="mt-4 text-base sm:text-lg text-slate-300">
-            No design skills needed. No spending hours tweaking margins in Google Docs or paying ₦35,000 to unreliable resume writers.
-          </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 relative">
-          {steps.map((step, idx) => {
-            const Icon = step.icon;
-            return (
-              <div
-                key={idx}
-                className="relative rounded-2xl glass-panel p-7 sm:p-8 border border-white/10 hover:border-amber-500/30 transition-all group"
-              >
-                {/* Step number badge */}
-                <div className="flex items-center justify-between mb-6">
-                  <span className="text-3xl sm:text-4xl font-black text-amber-500/40 group-hover:text-amber-400 transition-colors">
-                    {step.num}
-                  </span>
-                  <div className="w-12 h-12 rounded-xl bg-white/5 border border-white/10 group-hover:bg-amber-500/20 group-hover:border-amber-500/40 flex items-center justify-center text-slate-300 group-hover:text-amber-300 transition-all">
-                    <Icon className="w-6 h-6" />
-                  </div>
-                </div>
-
-                <h3 className="text-xl font-bold text-white mb-3">{step.title}</h3>
-                <p className="text-sm text-slate-300 leading-relaxed">{step.desc}</p>
-              </div>
-            );
-          })}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {steps.map((step) => (
+            <div key={step.num} className="rounded-2xl glass-panel p-5 border border-white/10">
+              <div className="text-sm font-black text-amber-400 mb-2">Step {step.num}</div>
+              <h3 className="text-lg font-bold text-white mb-2">{step.title}</h3>
+              <p className="text-sm text-slate-300 leading-relaxed">{step.desc}</p>
+            </div>
+          ))}
         </div>
 
-        {/* Quick action bar */}
-        <div className="mt-12 text-center">
+        <div className="mt-8 text-center">
           <button
+            type="button"
             onClick={onScrollToStudio}
-            className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl font-bold text-sm text-white bg-amber-600 hover:bg-amber-500 shadow-lg shadow-amber-600/30 active:scale-95 transition-all"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm text-white bg-amber-600 hover:bg-amber-500 transition-colors"
           >
-            <span>Try It Live In The Studio</span>
-            <ArrowRight className="w-4 h-4" />
+            Start building
           </button>
         </div>
       </div>

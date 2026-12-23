@@ -90,17 +90,29 @@ type StudioSnapshot = {
   exportPayload: Record<string, unknown>;
 };
 
-// Profile suggestions for Nigerian youth
-const PROFILE_SUGGESTIONS = [
-  { label: "Graduate Trainee / Banking Analyst", icon: "🏦", desc: "First role after NYSC. Focus on financial modeling, audit support, risk reporting." },
-  { label: "Software Engineer / Developer", icon: "💻", desc: "Full-stack, backend, mobile. Highlight GitHub repos, deployed apps, and tech stacks." },
-  { label: "Product / UX Designer", icon: "🎨", desc: "Figma, user research, design systems, conversion optimization." },
-  { label: "Data Analyst / BI Specialist", icon: "📊", desc: "SQL, Python, PowerBI, dashboards, forecasting, business intelligence." },
-  { label: "Marketing / Growth Associate", icon: "📈", desc: "Social campaigns, conversion funnels, content strategy, A/B testing." },
-  { label: "Operations / Supply Chain Lead", icon: "🚚", desc: "Process improvement, inventory, logistics, vendor management." },
-  { label: "HR / People Operations", icon: "👥", desc: "Recruitment, onboarding, NYSC coordination, employee engagement." },
-  { label: "Remote USD / Freelance Tech", icon: "🌍", desc: "International remote clients, contract work, timezone flexibility." },
-];
+// Career-level choices, in the same spirit as Zety's experience question.
+const CAREER_LEVELS = [
+  { id: "student", label: "No experience", hint: "Student, first job, or just starting" },
+  { id: "entry", label: "Entry level", hint: "Early career, about 0–2 years" },
+  { id: "mid", label: "Mid-level", hint: "About 3–5 years of work" },
+  { id: "senior", label: "Senior level", hint: "Experienced specialist or lead" },
+] as const;
+
+const CAREER_LEVEL_LABELS: Record<string, string> = {
+  student: "No experience",
+  entry: "Entry level",
+  graduate_trainee: "Entry level",
+  mid: "Mid-level",
+  career_change: "Mid-level",
+  senior: "Senior level",
+};
+
+function normalizeExperienceLevel(value: string): string {
+  if (value === "graduate_trainee") return "entry";
+  if (value === "career_change") return "mid";
+  if (value === "student" || value === "entry" || value === "mid" || value === "senior") return value;
+  return "entry";
+}
 
 // Job description suggestions for different roles
 const JOB_DESC_SUGGESTIONS: Record<string, string[]> = {
@@ -219,7 +231,7 @@ export default function DocumentStudio() {
   const [location, setLocation] = useState("Lagos, Nigeria");
   const [targetRole, setTargetRole] = useState("Graduate Trainee / Banking Analyst");
   const [targetCompany, setTargetCompany] = useState("Access Bank / PwC Nigeria");
-  const [experienceLevel, setExperienceLevel] = useState("graduate_trainee");
+  const [experienceLevel, setExperienceLevel] = useState("entry");
   const [skills, setSkills] = useState("Financial Modeling, Data Analysis, SQL, Agile, Stakeholder Management");
   const [details, setDetails] = useState("First Class Honours in Economics (UI), completed NYSC, led campus analytical research.");
 
@@ -247,8 +259,6 @@ export default function DocumentStudio() {
     { id: "1", title: "NYSC PPA Analyst", company: "Federal Ministry of Finance", entryMonth: "Aug", entryYear: "2023", exitMonth: "Jul", exitYear: "2024", descriptions: ["Processed daily financial records for government accounts.", "Supported audit documentation and reconciliation tasks."] },
   ]);
 
-  // Profile suggestions selection
-  const [selectedProfile, setSelectedProfile] = useState(PROFILE_SUGGESTIONS[0]);
 
   // Education fields (structured)
   const [educationFields, setEducationFields] = useState([
@@ -363,14 +373,34 @@ CORE COMPETENCIES
 Financial Modeling • SQL • Data Analysis • Agile • Stakeholder Management • Process Optimization`);
   }
 
-  const handleProfileSelect = (profile: typeof PROFILE_SUGGESTIONS[0]) => {
-    setSelectedProfile(profile);
-    setTargetRole(profile.label);
+  const suggestionsForJobTitle = (title: string) => {
+    const cleaned = title.trim().toLowerCase();
+    const fallback = JOB_DESC_SUGGESTIONS["Graduate Trainee / Banking Analyst"];
+    if (!cleaned) return fallback;
+    const direct = Object.entries(JOB_DESC_SUGGESTIONS).find(([label]) => {
+      const key = label.toLowerCase();
+      return cleaned.includes(key) || key.includes(cleaned);
+    });
+    if (direct) return direct[1];
+    const keywordMap: Array<[RegExp, string]> = [
+      [/bank|financ|account|audit|trainee|nysc|graduate/, "Graduate Trainee / Banking Analyst"],
+      [/software|developer|engineer|programmer|frontend|backend|full[\s-]?stack/, "Software Engineer / Developer"],
+      [/design|ux|ui|product/, "Product / UX Designer"],
+      [/data|analyst|sql|power\s?bi|dashboard/, "Data Analyst / BI Specialist"],
+      [/market|growth|social|brand/, "Marketing / Growth Associate"],
+      [/operation|supply|logistic|procurement/, "Operations / Supply Chain Lead"],
+      [/hr|people|recruit|talent/, "HR / People Operations"],
+      [/freelance|remote|contract/, "Remote USD / Freelance Tech"],
+    ];
+    for (const [pattern, key] of keywordMap) {
+      if (pattern.test(cleaned)) return JOB_DESC_SUGGESTIONS[key] || fallback;
+    }
+    return fallback;
   };
 
   const handleAddJobEntry = () => {
     const newId = String(Date.now());
-    const suggestions = JOB_DESC_SUGGESTIONS[selectedProfile.label] || JOB_DESC_SUGGESTIONS["Graduate Trainee / Banking Analyst"];
+    const suggestions = suggestionsForJobTitle(targetRole);
     setJobEntries([...jobEntries, {
       id: newId,
       title: "",
@@ -394,7 +424,7 @@ Financial Modeling • SQL • Data Analysis • Agile • Stakeholder Managemen
   const handleSuggestDescriptions = (id: string) => {
     const entry = jobEntries.find(j => j.id === id);
     if (!entry) return;
-    const suggestions = JOB_DESC_SUGGESTIONS[selectedProfile.label] || JOB_DESC_SUGGESTIONS["Graduate Trainee / Banking Analyst"] || [
+    const suggestions = suggestionsForJobTitle(entry.title || targetRole) || [
       "Streamlined a process that saved time or reduced errors.",
       "Collaborated with a team to deliver a project on time and under budget.",
       "Used data analysis to identify a problem and propose a solution.",
@@ -416,7 +446,7 @@ Financial Modeling • SQL • Data Analysis • Agile • Stakeholder Managemen
 ${location} | ${phone} | ${email} | linkedin.com/in/${fullName.toLowerCase().replace(/\s+/g, "")}
 
 PROFILE
-${details || "Results-driven professional targeting ${selectedProfile.label}. Ready to contribute to organizational success with proven Nigerian and international experience."}
+${details || `Results-driven professional targeting ${targetRole || "their next role"}. Ready to contribute to organizational success with proven Nigerian and international experience.`}
 
 CORE SKILLS
 • ${skills ? skills.split(",").map(s => s.trim()).join("\n• ") : "Data Analysis, Financial Modeling, SQL, Agile Methodology, Stakeholder Management, Process Optimization, ATS Keyword Optimization"}
@@ -531,7 +561,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
         setOutputContent(nextContent);
         setAtsScore(Math.max(data.atsScore || 0, 96));
         setKeywords([
-          selectedProfile.label,
+          CAREER_LEVEL_LABELS[experienceLevel] || targetRole,
           "ATS Compliant",
           "Quantified Metrics",
           "No References",
@@ -615,7 +645,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
     if (snapshot.location) setLocation(snapshot.location);
     if (snapshot.targetRole) setTargetRole(snapshot.targetRole);
     if (snapshot.targetCompany) setTargetCompany(snapshot.targetCompany);
-    if (snapshot.experienceLevel) setExperienceLevel(snapshot.experienceLevel);
+    if (snapshot.experienceLevel) setExperienceLevel(normalizeExperienceLevel(snapshot.experienceLevel));
     if (snapshot.skills) setSkills(snapshot.skills);
     if (snapshot.details) setDetails(snapshot.details);
     if (typeof snapshot.pastedCV === "string") setPastedCV(snapshot.pastedCV);
@@ -886,19 +916,15 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
   };
 
   return (
-    <section id="studio" className="py-20 sm:py-28 relative scroll-mt-20">
+    <section id="studio" className="py-12 sm:py-16 relative scroll-mt-24">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto mb-12">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-bold uppercase tracking-wider mb-3">
-            <Sparkles className="w-3.5 h-3.5" />
-            Interactive AI Generation Studio
-          </div>
-          <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tight">
-            Create Your Document in Seconds
+        <div className="text-center max-w-2xl mx-auto mb-8">
+          <h2 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
+            Build your document
           </h2>
-          <p className="mt-4 text-base sm:text-lg text-slate-300">
-            Pick how you want to work: <strong className="text-amber-400">paste or upload your existing CV</strong> for AI analysis and corrections, or <strong className="text-amber-400">fill the form</strong> from scratch. Choose from <strong className="text-amber-400">6 professional CV formats</strong> (including two-column executive designs) and download in <strong className="text-amber-400">PDF & MS Word (.docx)</strong>.
+          <p className="mt-3 text-base text-slate-300">
+            Choose a document, pick your experience level, fill in your details, select a template, then download.
           </p>
         </div>
 
@@ -1152,25 +1178,27 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             {/* Left: Form */}
             <div className="lg:col-span-5 glass-panel rounded-2xl p-5 sm:p-7 border border-white/10 space-y-5 shadow-2xl">
-              {/* Profile Suggestions */}
+              {/* Career level, replacing the old job-type profile grid */}
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2 flex items-center gap-1.5">
                   <Lightbulb className="w-3.5 h-3.5 text-amber-400" />
-                  Pick A Profile (Click To Select)
+                  How long have you been working?
                 </label>
+                <p className="text-[11px] text-slate-400 mb-2">Choose the career level that matches your experience.</p>
                 <div className="grid grid-cols-2 gap-2">
-                  {PROFILE_SUGGESTIONS.map((p) => (
+                  {CAREER_LEVELS.map((level) => (
                     <button
-                      key={p.label}
+                      key={level.id}
                       type="button"
-                      onClick={() => handleProfileSelect(p)}
+                      onClick={() => setExperienceLevel(level.id)}
                       className={`text-left p-2.5 rounded-xl border transition-all ${
-                        selectedProfile.label === p.label ? "bg-amber-500/20 border-amber-400/60 text-amber-300 shadow-md" : "bg-white/[0.03] border-white/10 text-slate-300 hover:border-amber-500/30 hover:text-white"
+                        normalizeExperienceLevel(experienceLevel) === level.id
+                          ? "bg-amber-500/20 border-amber-400/60 text-amber-300 shadow-md"
+                          : "bg-white/[0.03] border-white/10 text-slate-300 hover:border-amber-500/30 hover:text-white"
                       }`}
                     >
-                      <span className="text-sm">{p.icon}</span>
-                      <div className="text-[11px] font-bold leading-tight mt-0.5">{p.label}</div>
-                      <div className="text-[10px] text-slate-500 mt-0.5 truncate">{p.desc}</div>
+                      <div className="text-[12px] font-bold leading-tight">{level.label}</div>
+                      <div className="text-[10px] text-slate-500 mt-0.5">{level.hint}</div>
                     </button>
                   ))}
                 </div>
@@ -1200,14 +1228,8 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">Career Stage</label>
-                <select value={experienceLevel} onChange={e => setExperienceLevel(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-amber-500">
-                  <option value="graduate_trainee">NYSC / Graduate Trainee (0-1 yr)</option>
-                  <option value="entry">Entry Level (1-2 yrs)</option>
-                  <option value="mid">Mid-Level (3-5 yrs)</option>
-                  <option value="career_change">Career Switcher</option>
-                  <option value="student">Final Year / Scholar</option>
-                </select>
+                <label className="block text-xs font-medium text-slate-300 mb-1">Target Role</label>
+                <input type="text" value={targetRole} onChange={e => setTargetRole(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-amber-500" placeholder="e.g. Graduate Trainee / Banking Analyst" />
               </div>
 
               {/* Job Experience Entries */}
@@ -1347,7 +1369,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
                   </div>
                   <div>
                     <div className="text-xs font-bold text-white flex items-center gap-1.5">ATS Readiness Score <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/30 text-amber-200">EXCELLENT</span></div>
-                    <div className="text-[11px] text-slate-400">Form Filled • Profile: {selectedProfile.label}</div>
+                    <div className="text-[11px] text-slate-400">Form Filled • Level: {CAREER_LEVEL_LABELS[experienceLevel] || "Entry level"}</div>
                   </div>
                 </div>
                 {documentType === "cv" && (
