@@ -50,7 +50,18 @@ type PaystackTransaction = {
 };
 
 export function getPaystackSecret(): string {
-  return (process.env.PAYSTACK_SECRET_KEY || "").trim();
+  // Use whichever Paystack secret the host already provides. Do not require a rename.
+  const candidates = [
+    process.env.PAYSTACK_SECRET_KEY,
+    process.env.PAYSTACK_SECRET,
+    process.env.PAYSTACK_LIVE_SECRET_KEY,
+    process.env.PAYSTACK_SK,
+  ];
+  for (const value of candidates) {
+    const trimmed = (value || "").trim();
+    if (trimmed) return trimmed;
+  }
+  return "";
 }
 
 export function paystackApiBase(): string {

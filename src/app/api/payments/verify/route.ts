@@ -58,7 +58,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         error:
-          "Payment verification is not configured on the server yet. If you already paid, keep your Paystack receipt and try again after the site owner adds PAYSTACK_SECRET_KEY.",
+          "Payment could not be confirmed yet. If you already paid, keep your Paystack receipt and try again shortly.",
         code: "verification_unavailable",
       },
       { status: 503 }

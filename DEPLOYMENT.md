@@ -114,15 +114,8 @@ They live in `src/components/DocumentStudio.tsx` (search `PAYSTACK_LINKS`).
 Downloads stay locked until the server confirms a successful Paystack payment. The old
 **I've Paid** button is no longer enough.
 
-### Required before this payment lock can go live
-
-1. In Railway (or your host) add **`PAYSTACK_SECRET_KEY`** = the Secret Key from
-   Paystack Dashboard → **Settings → API Keys & Webhooks**. Use the live secret key
-   for production. Do not put this key in git.
-2. Redeploy after the variable is saved.
-
-Without `PAYSTACK_SECRET_KEY`, the site cannot ask Paystack whether someone paid, so
-downloads stay locked for everyone, including genuine customers.
+The app uses the Paystack secret already available in the host environment. Do not
+rename or replace that existing value.
 
 ### Recommended Paystack dashboard settings
 
@@ -135,10 +128,6 @@ For a smoother return:
 - On each payment page, set the success **redirect / callback URL** to
   `https://nextchaptercv.com/`
 - Optionally set the webhook URL to `https://nextchaptercv.com/api/paystack/webhook`
-
-If Paystack later sends the newer `Paystack-Signature` header, also add
-`PAYSTACK_WEBHOOK_SECRET` (the `whsec_...` signing secret). The older
-`x-paystack-signature` header is verified with `PAYSTACK_SECRET_KEY`.
 
 ### How a paid customer unlocks a download
 
@@ -157,7 +146,7 @@ In your Neon/Railway/Render database console you can inspect:
 
 ## Production notes (worth doing later)
 
-- Download unlock is enforced on `/api/export` and `/api/export-docx`. Keep
-  `PAYSTACK_SECRET_KEY` set in production so verification can succeed.
+- Download unlock is enforced on `/api/export` and `/api/export-docx`. Verification
+  uses the Paystack secret already present on the host.
 - Set the optional `OPENAI_API_KEY` env var on your host for smarter AI generation.
 - Backups: Railway/Neon/Render all have one-click backup options on their dashboards.

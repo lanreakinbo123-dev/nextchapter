@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   if (!isPaystackConfigured()) {
-    return NextResponse.json({ error: "PAYSTACK_SECRET_KEY is not configured" }, { status: 503 });
+    return NextResponse.json({ error: "Payment verification is unavailable" }, { status: 503 });
   }
 
   const rawBody = await req.text();
