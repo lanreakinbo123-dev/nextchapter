@@ -22,6 +22,9 @@ export const subscriptions = pgTable("subscriptions", {
   fullName: text("full_name").notNull(),
   paymentMethod: text("payment_method").default("paystack").notNull(),
   status: text("status").default("active").notNull(),
+  paystackReference: text("paystack_reference"),
+  paidAt: timestamp("paid_at"),
+  expiresAt: timestamp("expires_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

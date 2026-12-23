@@ -27,7 +27,7 @@ export default function Benefits({ onScrollToStudio }: BenefitsProps) {
     <section id="benefits" className="py-20 sm:py-28 relative scroll-mt-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-3xl mx-auto mb-16">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold uppercase tracking-wider mb-3">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 text-xs font-bold uppercase tracking-wider mb-3">
             <Zap className="w-3.5 h-3.5" />
             The Next Chapter Difference
           </div>
@@ -72,15 +72,15 @@ export default function Benefits({ onScrollToStudio }: BenefitsProps) {
           </div>
 
           {/* Next Chapter Way */}
-          <div className="rounded-2xl glass-panel-elevated border border-emerald-500/40 p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none" />
+          <div className="rounded-2xl glass-panel-elevated border border-indigo-500/40 p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden">
+            <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/10 rounded-full blur-2xl pointer-events-none" />
 
             <div>
               <div className="flex items-center justify-between mb-4">
-                <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider">
+                <span className="text-xs font-bold text-indigo-400 uppercase tracking-wider">
                   The Next Chapter Edge
                 </span>
-                <span className="text-xs px-2.5 py-1 rounded bg-emerald-500/30 text-emerald-200 font-semibold border border-emerald-400/40">
+                <span className="text-xs px-2.5 py-1 rounded bg-indigo-500/30 text-indigo-200 font-semibold border border-indigo-400/40">
                   98% ATS Pass Rate
                 </span>
               </div>
@@ -91,7 +91,7 @@ export default function Benefits({ onScrollToStudio }: BenefitsProps) {
               <div className="space-y-4">
                 {advantages.map((item, idx) => (
                   <div key={idx} className="flex items-start gap-3">
-                    <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
+                    <CheckCircle2 className="w-5 h-5 text-indigo-400 shrink-0 mt-0.5" />
                     <span className="text-xs sm:text-sm text-slate-100 font-medium leading-relaxed">
                       {item}
                     </span>
@@ -100,13 +100,13 @@ export default function Benefits({ onScrollToStudio }: BenefitsProps) {
               </div>
             </div>
 
-            <div className="mt-8 pt-4 border-t border-emerald-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <span className="text-xs text-emerald-300 font-semibold">
+            <div className="mt-8 pt-4 border-t border-indigo-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <span className="text-xs text-indigo-300 font-semibold">
                 Result: 3.9x more interviews within 14 days
               </span>
               <button
                 onClick={onScrollToStudio}
-                className="text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 px-4 py-2 rounded-lg flex items-center justify-center gap-1.5 transition-colors"
+                className="text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-500 px-4 py-2 rounded-lg flex items-center justify-center gap-1.5 transition-colors"
               >
                 <span>Build Yours Now</span>
                 <ArrowRight className="w-3.5 h-3.5" />

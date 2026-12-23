@@ -5,6 +5,7 @@ import { pendingExports } from "@/db/schema";
 import { createCvDocx, createDocxBuffer } from "@/lib/docx-builder";
 import { buildCvPdfBuffer, buildPlainPdfBuffer } from "@/lib/pdf-generator";
 import { CvData, CvTemplateId } from "@/lib/cv-templates";
+import { newExportToken, paymentRequiredResponse, readPaidAccess } from "@/lib/payment";
 
 interface PendingExport {
   buffer: Buffer;
@@ -24,7 +25,7 @@ const MIME: Record<string, string> = {
 const TTL_MS = 10 * 60 * 1000; // 10 minutes
 
 function newToken() {
-  return Math.random().toString(36).slice(2) + Date.now().toString(36);
+  return newExportToken();
 }
 
 async function storeInDb(token: string, item: PendingExport): Promise<void> {
@@ -63,6 +64,10 @@ async function fetchFromDb(
 }
 
 export async function POST(req: NextRequest) {
+  if (!readPaidAccess(req)) {
+    return paymentRequiredResponse();
+  }
+
   try {
     const body = await req.json();
     const format = body.format === "docx" ? "docx" : "pdf";
@@ -117,6 +122,10 @@ export async function POST(req: NextRequest) {
 }
 
 export async function GET(req: NextRequest) {
+  if (!readPaidAccess(req)) {
+    return paymentRequiredResponse();
+  }
+
   const token = req.nextUrl.searchParams.get("token");
 
   let item: { buffer: Buffer; filename: string; contentType: string } | null = null;

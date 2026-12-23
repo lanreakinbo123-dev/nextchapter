@@ -26,8 +26,15 @@ CREATE TABLE IF NOT EXISTS subscriptions (
   full_name TEXT NOT NULL,
   payment_method TEXT DEFAULT 'paystack' NOT NULL,
   status TEXT DEFAULT 'active' NOT NULL,
+  paystack_reference TEXT,
+  paid_at TIMESTAMP,
+  expires_at TIMESTAMP,
   created_at TIMESTAMP DEFAULT NOW() NOT NULL
 );
+
+ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS paystack_reference TEXT;
+ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS paid_at TIMESTAMP;
+ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS expires_at TIMESTAMP;
 
 CREATE TABLE IF NOT EXISTS leads (
   id SERIAL PRIMARY KEY,

@@ -104,14 +104,38 @@ To keep it at **~$5/mo**, use a **free** Postgres instead: create a project at
 
 ## Paystack (your payments)
 
-Your existing Paystack links already work on any domain — no code change needed:
+Keep the existing hosted Paystack links:
 
 - Weekly ₦7,000 → `https://paystack.shop/pay/20knk7t8-x`
 - Monthly ₦20,000 → `https://paystack.shop/pay/sib3xbc6ly`
 
 They live in `src/components/DocumentStudio.tsx` (search `PAYSTACK_LINKS`).
-Optional upgrade: create branded payment pages in the Paystack dashboard (they'll show
-nextchaptercv.com as the merchant) and swap the two links.
+
+Downloads stay locked until the server confirms a successful Paystack payment. The old
+**I've Paid** button is no longer enough.
+
+The app uses the Paystack secret already available in the host environment. Do not
+rename or replace that existing value.
+
+### Recommended Paystack dashboard settings
+
+These hosted payment pages do not currently send customers back to nextchaptercv.com.
+Customers can still unlock by entering the email they paid with, or the transaction
+reference from the Paystack receipt.
+
+For a smoother return:
+
+- On each payment page, set the success **redirect / callback URL** to
+  `https://nextchaptercv.com/`
+- Optionally set the webhook URL to `https://nextchaptercv.com/api/paystack/webhook`
+
+### How a paid customer unlocks a download
+
+1. Pay with the weekly or monthly Paystack link.
+2. Return to Next Chapter.
+3. Enter the email used at checkout, or the Paystack transaction reference.
+4. The server verifies the payment with Paystack, then sets a secure cookie.
+5. PDF and Word downloads work for the pass window (7 days weekly, 30 days monthly).
 
 ## After launch — check your data
 
@@ -122,9 +146,7 @@ In your Neon/Railway/Render database console you can inspect:
 
 ## Production notes (worth doing later)
 
-- The **"I've Paid — Start My Download"** button trusts the customer's confirmation.
-  For bulletproof verification, integrate Paystack Inline JS and verify the `reference`
-  server-side with your Paystack Secret Key, then mark the user paid in the
-  `subscriptions` table.
+- Download unlock is enforced on `/api/export` and `/api/export-docx`. Verification
+  uses the Paystack secret already present on the host.
 - Set the optional `OPENAI_API_KEY` env var on your host for smarter AI generation.
 - Backups: Railway/Neon/Render all have one-click backup options on their dashboards.

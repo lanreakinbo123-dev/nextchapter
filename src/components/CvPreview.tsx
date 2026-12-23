@@ -33,13 +33,13 @@ const Band = ({ children }: { children: React.ReactNode }) => (
 const CleanSection = ({ children }: { children: React.ReactNode }) => (
   <div className="mt-4 mb-2">
     <h3 className="text-[10px] font-bold tracking-[0.24em] text-slate-700 uppercase">{children}</h3>
-    <div className="h-0.5 w-9 bg-emerald-600 mt-1" />
+    <div className="h-0.5 w-9 bg-indigo-600 mt-1" />
   </div>
 );
 
 const CompactHead = ({ children }: { children: React.ReactNode }) => (
   <div className="flex items-center gap-1.5 mt-3 mb-1.5">
-    <span className="h-1.5 w-1.5 bg-emerald-500" />
+    <span className="h-1.5 w-1.5 bg-indigo-500" />
     <h3 className="text-[9.5px] font-bold tracking-[0.2em] text-slate-700 uppercase">{children}</h3>
   </div>
 );
@@ -308,7 +308,7 @@ function CleanT({ d }: { d: CvData }) {
       <div className="flex items-end justify-between flex-wrap gap-2">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">{d.fullName}</h1>
-          <p className="text-[11px] font-semibold text-emerald-700 tracking-wide uppercase mt-0.5">{d.title}</p>
+          <p className="text-[11px] font-semibold text-indigo-700 tracking-wide uppercase mt-0.5">{d.title}</p>
         </div>
         <div className="text-[10px] text-slate-500 text-right leading-relaxed">
           <div>{d.phone}</div>
@@ -365,10 +365,10 @@ function CleanT({ d }: { d: CvData }) {
 function CompactT({ d }: { d: CvData }) {
   return (
     <div className="font-sans text-slate-800">
-      <div className="h-1.5 bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600" />
+      <div className="h-1.5 bg-gradient-to-r from-indigo-500 via-sky-500 to-indigo-600" />
       <div className="px-6 py-4">
         <h1 className="text-xl font-extrabold tracking-tight text-slate-900">{d.fullName}</h1>
-        <p className="text-[10px] font-bold text-emerald-700 uppercase tracking-[0.22em]">{d.title}</p>
+        <p className="text-[10px] font-bold text-indigo-700 uppercase tracking-[0.22em]">{d.title}</p>
         <div className="flex flex-wrap gap-1.5 mt-2.5">
           {contactRows(d).map((r, i) => (
             <span key={i} className="inline-flex items-center gap-1 bg-slate-100 rounded px-2 py-0.5 text-[9.5px] text-slate-600">
@@ -385,7 +385,7 @@ function CompactT({ d }: { d: CvData }) {
         <ul className="text-[10px] grid grid-cols-2 gap-x-4 gap-y-0.5">
           {d.skills.map((s, i) => (
             <li key={i} className="flex gap-1.5">
-              <span className="text-emerald-600">▪</span>
+              <span className="text-indigo-600">▪</span>
               <span>{s}</span>
             </li>
           ))}

@@ -31,7 +31,7 @@ export default function Home() {
   };
 
   return (
-    <main className="min-h-screen bg-[#060a11] text-slate-100 flex flex-col selection:bg-emerald-500 selection:text-white">
+    <main className="min-h-screen bg-[#070b18] text-slate-100 flex flex-col selection:bg-indigo-500 selection:text-white">
       {/* Sticky Navbar */}
       <Navbar onOpenPricingModal={scrollToPricing} onOpenStudio={scrollToStudio} />
 
