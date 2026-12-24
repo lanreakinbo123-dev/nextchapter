@@ -894,10 +894,245 @@ function renderCompact(doc: jsPDF, d: CvData) {
   });
 }
 
+function renderNavySidebar(doc: jsPDF, d: CvData) {
+  const NAVY: RGB = [29, 57, 93];
+  const GOLD: RGB = [200, 163, 94];
+  const SIDE: RGB = [239, 243, 247];
+  const MUTED: RGB = [110, 116, 124];
+  const BODY: RGB = [47, 51, 58];
+  const TITLE: RGB = [197, 212, 230];
+  const CONTACT: RGB = [183, 198, 216];
+
+  const contacts = [d.email, d.phone, d.location, d.website].map(clean).filter(Boolean);
+  const headerPadX = 40;
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(22);
+  const nameLines = wrap(doc, d.fullName || "Your Name", PAGE_W - headerPadX * 2);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(11);
+  const titleLines = d.title ? wrap(doc, d.title, PAGE_W - headerPadX * 2) : [];
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.5);
+  const contactLines: string[] = [];
+  if (contacts.length) {
+    let current = "";
+    contacts.forEach((item) => {
+      const next = current ? `${current}    ${item}` : item;
+      if (current && doc.getTextWidth(next) > PAGE_W - headerPadX * 2) {
+        contactLines.push(current);
+        current = item;
+      } else {
+        current = next;
+      }
+    });
+    if (current) contactLines.push(current);
+  }
+
+  const headerH =
+    28 +
+    nameLines.length * 22 +
+    (titleLines.length ? 8 + titleLines.length * 13 : 0) +
+    12 +
+    (contactLines.length ? 10 + contactLines.length * 11 : 8) +
+    16;
+
+  const paintHeader = () => {
+    doc.setFillColor(...NAVY);
+    doc.rect(0, 0, PAGE_W, headerH, "F");
+    let y = 36;
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(22);
+    doc.setTextColor(255, 255, 255);
+    nameLines.forEach((ln) => {
+      doc.text(ln, headerPadX, y);
+      y += 22;
+    });
+    if (titleLines.length) {
+      y += 2;
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(11);
+      doc.setTextColor(...TITLE);
+      titleLines.forEach((ln) => {
+        doc.text(ln, headerPadX, y);
+        y += 13;
+      });
+    }
+    y += 6;
+    doc.setFillColor(...GOLD);
+    doc.rect(headerPadX, y, 28, 2.2, "F");
+    y += 16;
+    if (contactLines.length) {
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8.5);
+      doc.setTextColor(...CONTACT);
+      contactLines.forEach((ln) => {
+        doc.text(ln, headerPadX, y);
+        y += 11;
+      });
+    }
+  };
+
+  const SIDE_W = 214;
+  const LX = 30;
+  const LW = SIDE_W - 50;
+  const RX = SIDE_W + 20;
+  const RW = PAGE_W - RX - 30;
+
+  const paintSidebar = (top: number) => {
+    doc.setFillColor(...SIDE);
+    doc.rect(0, top, SIDE_W, PAGE_H - top, "F");
+  };
+
+  paintHeader();
+  paintSidebar(headerH);
+
+  let yL = headerH + 28;
+  let yR = headerH + 28;
+
+  const ensureL = (n: number) => {
+    if (yL + n > PAGE_H - 36) {
+      doc.addPage();
+      paintSidebar(0);
+      yL = 36;
+    }
+  };
+  const ensureR = (n: number) => {
+    if (yR + n > PAGE_H - 36) {
+      doc.addPage();
+      paintSidebar(0);
+      yR = 36;
+    }
+  };
+
+  const goldRule = (x: number, y: number) => {
+    doc.setFillColor(...GOLD);
+    doc.rect(x, y, 26, 1.8, "F");
+  };
+
+  const headL = (t: string) => {
+    ensureL(28);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8);
+    doc.setTextColor(...NAVY);
+    doc.text(clean(t.toUpperCase()), LX, yL, { charSpace: 1.1 });
+    yL += 6;
+    goldRule(LX, yL);
+    yL += 12;
+  };
+  const headR = (t: string) => {
+    ensureR(28);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8);
+    doc.setTextColor(...NAVY);
+    doc.text(clean(t.toUpperCase()), RX, yR, { charSpace: 1.1 });
+    yR += 6;
+    goldRule(RX, yR);
+    yR += 12;
+  };
+  const textL = (
+    t: string,
+    o: { bold?: boolean; size?: number; color?: RGB; gap?: number } = {}
+  ) => {
+    if (!t) return;
+    const size = o.size || 8;
+    const lines = wrap(doc, t, LW);
+    ensureL(lines.length * (size + 2) + 4);
+    doc.setFont("helvetica", o.bold ? "bold" : "normal");
+    doc.setFontSize(size);
+    doc.setTextColor(...(o.color || BODY));
+    lines.forEach((ln, i) => doc.text(ln, LX, yL + i * (size + 2)));
+    yL += lines.length * (size + 2) + (o.gap ?? 3);
+  };
+  const bulletL = (t: string) => {
+    const lines = wrap(doc, t, LW - 10);
+    ensureL(lines.length * 11 + 4);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8.5);
+    doc.setTextColor(...NAVY);
+    doc.text("•", LX, yL);
+    doc.setTextColor(...BODY);
+    lines.forEach((ln, i) => doc.text(ln, LX + 10, yL + i * 11));
+    yL += lines.length * 11 + 3;
+  };
+  const bulletR = (t: string) => {
+    const lines = wrap(doc, t, RW - 12);
+    ensureR(lines.length * 11 + 4);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.setTextColor(...BODY);
+    doc.text("•", RX, yR);
+    lines.forEach((ln, i) => doc.text(ln, RX + 10, yR + i * 11));
+    yR += lines.length * 11 + 2.5;
+  };
+
+  headL("Education");
+  d.education.forEach((e) => {
+    textL(e.course || e.qualification, { bold: true, size: 9, gap: 1.5 });
+    const meta = [e.institution, e.period, e.course ? e.qualification : ""].filter(Boolean).join(" · ");
+    if (meta) textL(meta, { size: 7.5, color: MUTED, gap: 8 });
+    else yL += 6;
+  });
+  yL += 4;
+  headL("Skills");
+  d.skills.forEach((s) => bulletL(s));
+  yL += 6;
+  headL("Certifications");
+  d.certifications.forEach((c) => {
+    textL(c.name, { bold: true, size: 8.5, gap: 1 });
+    const meta = [c.org, c.period].filter(Boolean).join(" · ");
+    if (meta) textL(meta, { size: 7.5, color: MUTED, gap: 7 });
+  });
+
+  headR("Profile");
+  const profLines = wrap(doc, d.profile, RW);
+  ensureR(profLines.length * 12 + 8);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(...BODY);
+  profLines.forEach((ln, i) => doc.text(ln, RX, yR + i * 12));
+  yR += profLines.length * 12 + 10;
+
+  headR("Experience");
+  d.experience.forEach((j) => {
+    const period = clean(j.period);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    const periodW = period ? doc.getTextWidth(period) + 10 : 0;
+    const titleLinesJob = wrap(doc, j.title, Math.max(80, RW - periodW));
+    ensureR(titleLinesJob.length * 12 + 28);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10);
+    doc.setTextColor(31, 41, 51);
+    titleLinesJob.forEach((ln, i) => doc.text(ln, RX, yR + i * 12));
+    if (period) {
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8);
+      doc.setTextColor(148, 154, 162);
+      doc.text(period, RX + RW, yR, { align: "right" });
+    }
+    yR += titleLinesJob.length * 12 + 1;
+    if (j.company) {
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8.5);
+      doc.setTextColor(...MUTED);
+      const companyLines = wrap(doc, j.company, RW);
+      ensureR(companyLines.length * 11 + 6);
+      companyLines.forEach((ln, i) => doc.text(ln, RX, yR + i * 11));
+      yR += companyLines.length * 11 + 4;
+    }
+    j.bullets.forEach((b) => bulletR(b));
+    yR += 8;
+  });
+}
+
 function buildCvDoc(data: CvData, template: CvTemplateId) {
   const doc = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4" });
 
   switch (template) {
+    case "navysidebar":
+      renderNavySidebar(doc, data);
+      break;
     case "sidebar":
       renderSidebar(doc, data);
       break;

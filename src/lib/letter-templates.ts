@@ -1,6 +1,4 @@
-import { CV_TEMPLATES, CvTemplateId } from "./cv-templates";
-
-export type LetterTemplateId = CvTemplateId;
+export type LetterTemplateId = "sidebar" | "navy" | "serif" | "banded" | "clean" | "compact";
 export type LetterDocumentType = "cover_letter" | "personal_statement";
 
 export interface LetterData {
@@ -18,31 +16,41 @@ export interface LetterTemplateMeta {
   description: string;
 }
 
-export const LETTER_TEMPLATES: LetterTemplateMeta[] = CV_TEMPLATES.map((template) => ({
-  id: template.id,
-  name: template.name,
-  description: letterDescription(template.id),
-}));
-
-function letterDescription(id: LetterTemplateId): string {
-  switch (id) {
-    case "sidebar":
-      return "Letter layout with a light gray contact column and the letter body beside it.";
-    case "navy":
-      return "Letter layout with a deep navy header band and gold contact accents.";
-    case "serif":
-      return "Letter layout with an elegant centered serif name and classic type.";
-    case "banded":
-      return "Letter layout with full-width gray bands around the contact block and body.";
-    case "clean":
-      return "Classic single-column letter with generous whitespace.";
-    case "compact":
-      return "Single-column letter with an emerald accent bar and tight spacing.";
-  }
-}
+export const LETTER_TEMPLATES: LetterTemplateMeta[] = [
+  {
+    id: "sidebar",
+    name: "Executive Sidebar",
+    description: "Letter layout with a light gray contact column and the letter body beside it.",
+  },
+  {
+    id: "navy",
+    name: "Navy Header",
+    description: "Letter layout with a deep navy header band and gold contact accents.",
+  },
+  {
+    id: "serif",
+    name: "Modern Serif",
+    description: "Letter layout with an elegant centered serif name and classic type.",
+  },
+  {
+    id: "banded",
+    name: "Banded Sections",
+    description: "Letter layout with full-width gray bands around the contact block and body.",
+  },
+  {
+    id: "clean",
+    name: "Clean One-Page",
+    description: "Classic single-column letter with generous whitespace.",
+  },
+  {
+    id: "compact",
+    name: "Accent Compact",
+    description: "Single-column letter with an emerald accent bar and tight spacing.",
+  },
+];
 
 export function isLetterTemplateId(value: unknown): value is LetterTemplateId {
-  return CV_TEMPLATES.some((template) => template.id === value);
+  return LETTER_TEMPLATES.some((template) => template.id === value);
 }
 
 export function letterTemplateName(id: LetterTemplateId): string {

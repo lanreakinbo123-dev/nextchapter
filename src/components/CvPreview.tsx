@@ -44,6 +44,19 @@ const CompactHead = ({ children }: { children: React.ReactNode }) => (
   </div>
 );
 
+const NavySidebarHead = ({ children, first }: { children: React.ReactNode; first?: boolean }) => (
+  <div className={first ? "mt-0" : "mt-5"}>
+    <div className="text-[10px] font-bold tracking-[0.18em] text-[#1D395D] uppercase">{children}</div>
+    <div className="h-[2px] w-8 bg-[#C8A35E] mt-1.5 mb-2.5" />
+  </div>
+);
+
+const SerifHead = ({ children }: { children: React.ReactNode }) => (
+  <div className="font-serif text-[11px] font-bold tracking-[0.3em] text-slate-700 uppercase mb-2 mt-4 first:mt-0">
+    {children}
+  </div>
+);
+
 function SidebarT({ d }: { d: CvData }) {
   return (
     <div className="font-sans text-slate-800">
@@ -98,6 +111,75 @@ function SidebarT({ d }: { d: CvData }) {
               </div>
               <ul className="space-y-1 pl-4 list-disc text-slate-700">
                 {j.bullets.map((b, bi) => <li key={bi}>{b}</li>)}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function NavySidebarT({ d }: { d: CvData }) {
+  const contacts = [d.email, d.phone, d.location, d.website].filter(Boolean);
+  const eduMeta = (e: CvData["education"][number]) =>
+    [e.institution, e.period, e.course ? e.qualification : ""].filter(Boolean).join(" · ");
+
+  return (
+    <div className="font-sans text-[#2F333A]">
+      <div className="bg-[#1D395D] px-7 sm:px-9 pt-8 pb-6">
+        <h1 className="text-[28px] sm:text-[32px] font-bold leading-tight text-white">{d.fullName}</h1>
+        {d.title && <p className="mt-1.5 text-[13px] text-[#C5D4E6]">{d.title}</p>}
+        <div className="h-[2.5px] w-9 bg-[#C8A35E] mt-3" />
+        {contacts.length > 0 && (
+          <div className="mt-3.5 flex flex-wrap gap-x-5 gap-y-1 text-[10.5px] text-[#B7C6D8]">
+            {contacts.map((c, i) => (
+              <span key={i}>{c}</span>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="grid grid-cols-[36%_64%] min-h-[480px]">
+        <div className="bg-[#EFF3F7] px-5 py-6 text-[10.5px] leading-relaxed">
+          <NavySidebarHead first>Education</NavySidebarHead>
+          {d.education.map((e, i) => (
+            <div key={i} className="mb-3.5">
+              <div className="font-bold text-[11.5px] text-[#1F2933] leading-snug">{e.course || e.qualification}</div>
+              {eduMeta(e) && <div className="text-slate-500 mt-0.5">{eduMeta(e)}</div>}
+            </div>
+          ))}
+          <NavySidebarHead>Skills</NavySidebarHead>
+          <ul className="space-y-1.5">
+            {d.skills.map((s, i) => (
+              <li key={i} className="flex gap-2">
+                <span className="text-[#1D395D] leading-none mt-[3px]">•</span>
+                <span>{s}</span>
+              </li>
+            ))}
+          </ul>
+          <NavySidebarHead>Certifications</NavySidebarHead>
+          {d.certifications.map((c, i) => (
+            <div key={i} className="mb-3">
+              <div className="font-bold text-[11px] text-[#1F2933]">{c.name}</div>
+              <div className="text-slate-500">{[c.org, c.period].filter(Boolean).join(" · ")}</div>
+            </div>
+          ))}
+        </div>
+        <div className="px-6 py-6 text-[11px] leading-relaxed">
+          <NavySidebarHead first>Profile</NavySidebarHead>
+          <p className="text-slate-700">{d.profile}</p>
+          <NavySidebarHead>Experience</NavySidebarHead>
+          {d.experience.map((j, i) => (
+            <div key={i} className="mb-4">
+              <div className="flex items-start justify-between gap-3">
+                <h4 className="font-bold text-[#1F2933] text-[12px]">{j.title}</h4>
+                <span className="text-[10px] text-slate-400 shrink-0 pt-0.5">{j.period}</span>
+              </div>
+              <div className="text-[10.5px] text-slate-500 mb-1.5">{j.company}</div>
+              <ul className="space-y-1 pl-4 list-disc text-slate-700">
+                {j.bullets.map((b, bi) => (
+                  <li key={bi}>{b}</li>
+                ))}
               </ul>
             </div>
           ))}
@@ -170,11 +252,6 @@ function NavyT({ d }: { d: CvData }) {
 }
 
 function SerifT({ d }: { d: CvData }) {
-  const SerifHead = ({ children }: { children: React.ReactNode }) => (
-    <div className="font-serif text-[11px] font-bold tracking-[0.3em] text-slate-700 uppercase mb-2 mt-4 first:mt-0">
-      {children}
-    </div>
-  );
   return (
     <div className="text-slate-800">
       <div className="pt-8 pb-4 text-center px-6">
@@ -427,6 +504,8 @@ function CompactT({ d }: { d: CvData }) {
 
 export default function CvPreview({ data, template }: Props) {
   switch (template) {
+    case "navysidebar":
+      return <NavySidebarT d={data} />;
     case "sidebar":
       return <SidebarT d={data} />;
     case "navy":

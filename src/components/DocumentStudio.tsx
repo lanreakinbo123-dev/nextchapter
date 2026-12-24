@@ -204,9 +204,21 @@ const JOB_DESC_SUGGESTIONS: Record<string, string[]> = {
   ],
 };
 
-// Mini layout glyphs for the 6 CV template picker
+// Mini layout glyphs for the CV template picker
 const TemplateGlyph = ({ id, active }: { id: CvTemplateId; active: boolean }) => {
   switch (id) {
+    case "navysidebar":
+      return (
+        <div className="w-5 h-4 rounded-sm overflow-hidden flex flex-col">
+          <div className="h-1.5 bg-[#1D395D] shrink-0 relative">
+            <div className="absolute left-0.5 bottom-0 h-px w-1.5 bg-[#C8A35E]" />
+          </div>
+          <div className="flex-1 flex">
+            <div className="w-[38%] bg-[#D5DEE8]" />
+            <div className="flex-1 bg-slate-100" />
+          </div>
+        </div>
+      );
     case "sidebar":
       return (
         <div className="flex gap-0.5 items-start">
