@@ -46,18 +46,36 @@ export function googleUserinfoUrl(): string {
   return (process.env.GOOGLE_USERINFO_URL || "https://openidconnect.googleapis.com/v1/userinfo").replace(/\/$/, "");
 }
 
+function firstHeaderValue(value: string | null): string {
+  return (value || "").split(",")[0].trim();
+}
+
+export function requestProto(req: NextRequest): string {
+  return (
+    firstHeaderValue(req.headers.get("x-forwarded-proto")) ||
+    req.nextUrl.protocol.replace(":", "") ||
+    "http"
+  );
+}
+
+export function requestHost(req: NextRequest): string {
+  return (
+    firstHeaderValue(req.headers.get("x-forwarded-host")) ||
+    firstHeaderValue(req.headers.get("host")) ||
+    req.nextUrl.host
+  );
+}
+
+export function requestOrigin(req: NextRequest): string {
+  return `${requestProto(req)}://${requestHost(req)}`;
+}
+
 export function googleRedirectUri(req: NextRequest): string {
   const override = (process.env.GOOGLE_REDIRECT_URI || "").trim();
   if (override) return override;
   const appUrl = (process.env.APP_URL || "").trim().replace(/\/$/, "");
   if (appUrl) return `${appUrl}/api/auth/google/callback`;
-  const proto = (req.headers.get("x-forwarded-proto") || req.nextUrl.protocol.replace(":", "") || "http")
-    .split(",")[0]
-    .trim();
-  const host = (req.headers.get("x-forwarded-host") || req.headers.get("host") || req.nextUrl.host)
-    .split(",")[0]
-    .trim();
-  return `${proto}://${host}/api/auth/google/callback`;
+  return `${requestOrigin(req)}/api/auth/google/callback`;
 }
 
 export function createPkcePair(): { verifier: string; challenge: string } {
@@ -97,10 +115,7 @@ export function decodeGoogleOAuthCookie(value: string | undefined | null): Googl
 }
 
 export function requestIsHttps(req: NextRequest): boolean {
-  const proto = (req.headers.get("x-forwarded-proto") || req.nextUrl.protocol.replace(":", "") || "http")
-    .split(",")[0]
-    .trim();
-  return proto === "https";
+  return requestProto(req) === "https";
 }
 
 export function applyGoogleOAuthCookie(res: NextResponse, value: GoogleOAuthState, secure: boolean): void {
@@ -132,7 +147,7 @@ export function googleOAuthExpiry(): number {
 }
 
 export function studioRedirect(req: NextRequest, errorCode?: string): URL {
-  const url = new URL("/", req.nextUrl.origin);
+  const url = new URL("/", requestOrigin(req));
   if (errorCode) url.searchParams.set("auth_error", errorCode);
   url.hash = "studio";
   return url;
