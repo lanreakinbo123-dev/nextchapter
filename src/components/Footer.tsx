@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { ArrowUp } from "lucide-react";
 import SiteLogo from "@/components/SiteLogo";
 
@@ -12,13 +13,14 @@ export default function Footer() {
     <footer className="border-t border-white/10 bg-[#05080e] text-slate-400 text-sm">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
-          <a href="#" className="inline-flex items-center">
+          <Link href="/" className="inline-flex items-center">
             <SiteLogo className="site-logo-footer" />
-          </a>
+          </Link>
           <div className="flex flex-wrap items-center gap-5 text-sm">
-            <a href="#studio" className="hover:text-amber-400 transition-colors">Builder</a>
-            <a href="#pricing" className="hover:text-amber-400 transition-colors">₦7,000 / ₦20,000</a>
-            <a href="#faq" className="hover:text-amber-400 transition-colors">FAQ</a>
+            <Link href="/#studio" className="hover:text-amber-400 transition-colors">Builder</Link>
+            <Link href="/#pricing" className="hover:text-amber-400 transition-colors">₦7,000 / ₦20,000</Link>
+            <Link href="/#faq" className="hover:text-amber-400 transition-colors">FAQ</Link>
+            <Link href="/privacy" className="hover:text-amber-400 transition-colors">Privacy</Link>
             <button
               type="button"
               onClick={scrollToTop}
