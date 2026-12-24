@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import confetti from "canvas-confetti";
 import {
   Sparkles,
@@ -40,6 +40,48 @@ import { CV_TEMPLATES, CvData, CvTemplateId } from "@/lib/cv-templates";
 import { LETTER_TEMPLATES, LetterData, LetterTemplateId } from "@/lib/letter-templates";
 
 type DocType = "cv" | "cover_letter" | "personal_statement";
+
+function googleAuthErrorMessage(code: string | null): string {
+  if (code === "google_unavailable") {
+    return "Gmail sign-in is not available right now. Log in with your email and password, or use a one-time email code.";
+  }
+  if (code === "google_denied") {
+    return "Gmail sign-in was cancelled. You can still log in with your email.";
+  }
+  if (code === "google_unverified") {
+    return "Google did not confirm that email address. Log in with your email and password, or use a one-time email code.";
+  }
+  if (code === "google_state" || code === "google_failed") {
+    return "Could not sign in with Gmail. Log in with your email and password, or use a one-time email code.";
+  }
+  return "";
+}
+
+const googleAuthErrorListeners = new Set<() => void>();
+
+function subscribeToGoogleAuthError(listener: () => void) {
+  googleAuthErrorListeners.add(listener);
+  return () => {
+    googleAuthErrorListeners.delete(listener);
+  };
+}
+
+function getGoogleAuthErrorSnapshot() {
+  return googleAuthErrorMessage(new URLSearchParams(window.location.search).get("auth_error"));
+}
+
+function getGoogleAuthErrorServerSnapshot() {
+  return "";
+}
+
+function clearGoogleAuthErrorFromUrl() {
+  const params = new URLSearchParams(window.location.search);
+  if (!params.has("auth_error")) return;
+  params.delete("auth_error");
+  const next = `${window.location.pathname}${params.toString() ? `?${params}` : ""}${window.location.hash || "#studio"}`;
+  window.history.replaceState({}, "", next);
+  googleAuthErrorListeners.forEach((listener) => listener());
+}
 type ThemeMode = "amber" | "classic" | "minimal";
 type DownloadKind = "pdf" | "docx";
 
@@ -346,6 +388,13 @@ export default function DocumentStudio() {
   const [authNotice, setAuthNotice] = useState("");
   const [authError, setAuthError] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
+  const [googleEnabled, setGoogleEnabled] = useState(false);
+  const googleAuthError = useSyncExternalStore(
+    subscribeToGoogleAuthError,
+    getGoogleAuthErrorSnapshot,
+    getGoogleAuthErrorServerSnapshot
+  );
+  const visibleAuthError = authError || googleAuthError;
   const [drafts, setDrafts] = useState<Array<{ id: number; documentType: string; title: string; template: string | null; updatedAt: string }>>([]);
   const [activeDraftId, setActiveDraftId] = useState<number | null>(null);
   const [showDraftList, setShowDraftList] = useState(true);
@@ -365,6 +414,7 @@ export default function DocumentStudio() {
   const submitAuth = async (mode: "login" | "register") => {
     setAuthBusy(true);
     setAuthError("");
+    clearGoogleAuthErrorFromUrl();
     try {
       const res = await fetch(`/api/auth/${mode}`, {
         method: "POST",
@@ -396,6 +446,7 @@ export default function DocumentStudio() {
     setAuthBusy(true);
     setAuthError("");
     setAuthNotice("");
+    clearGoogleAuthErrorFromUrl();
     try {
       const res = await fetch("/api/auth/code/request", {
         method: "POST",
@@ -419,6 +470,7 @@ export default function DocumentStudio() {
   const verifyLoginCode = async () => {
     setAuthBusy(true);
     setAuthError("");
+    clearGoogleAuthErrorFromUrl();
     try {
       const res = await fetch("/api/auth/code/verify", {
         method: "POST",
@@ -947,6 +999,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
       try {
         const res = await fetch("/api/auth/me", { credentials: "include" });
         const data = await res.json();
+        setGoogleEnabled(Boolean(data.googleEnabled));
         if (data.loggedIn && data.email) {
           setAccountEmail(data.email);
           await refreshDrafts();
@@ -1205,16 +1258,35 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
           <div className="max-w-md mx-auto mb-8 glass-panel rounded-2xl p-6 border border-white/10">
             <h3 className="text-xl font-bold text-white">Log in to keep your work</h3>
             <p className="mt-2 text-sm text-slate-300">
-              Use your email and a password, or get a one-time code by email. When you come back, your saved CV, cover letter, and personal statement will be here.
+              {googleEnabled
+                ? "Use your email and a password, get a one-time code by email, or continue with Gmail. When you come back, your saved CV, cover letter, and personal statement will be here."
+                : "Use your email and a password, or get a one-time code by email. When you come back, your saved CV, cover letter, and personal statement will be here."}
             </p>
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => { setAuthMode("login"); setAuthError(""); setAuthNotice(""); }} className={`py-2 rounded-lg text-sm font-bold ${authMode === "login" ? "bg-amber-600 text-white" : "bg-white/5 text-slate-300"}`}>Log in</button>
-              <button type="button" onClick={() => { setAuthMode("register"); setAuthMethod("password"); setCodeSent(false); setAuthError(""); setAuthNotice(""); }} className={`py-2 rounded-lg text-sm font-bold ${authMode === "register" ? "bg-amber-600 text-white" : "bg-white/5 text-slate-300"}`}>Create account</button>
+            {googleEnabled && (
+              <a
+                href="/api/auth/google"
+                className="mt-4 w-full py-3 rounded-xl font-bold text-sm text-slate-900 bg-white hover:bg-slate-100 border border-white/20 flex items-center justify-center gap-2"
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="w-4 h-4">
+                  <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.46a5.52 5.52 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.55-5.17 3.55-8.65z" />
+                  <path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.95-2.91l-3.88-3c-1.08.72-2.47 1.15-4.07 1.15-3.13 0-5.78-2.11-6.73-4.96H1.27v3.09A12 12 0 0 0 12 24z" />
+                  <path fill="#FBBC05" d="M5.27 14.28A7.2 7.2 0 0 1 4.89 12c0-.79.14-1.56.38-2.28V6.63H1.27A12 12 0 0 0 0 12c0 1.94.46 3.77 1.27 5.37l4-3.09z" />
+                  <path fill="#EA4335" d="M12 4.75c1.76 0 3.34.6 4.59 1.79l3.44-3.44C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.69 1.27 6.63l4 3.09C6.22 6.86 8.87 4.75 12 4.75z" />
+                </svg>
+                Continue with Gmail
+              </a>
+            )}
+            {googleEnabled && (
+              <p className="mt-3 text-center text-[11px] uppercase tracking-wider text-slate-400">or use email</p>
+            )}
+            <div className={`${googleEnabled ? "mt-3" : "mt-4"} grid grid-cols-2 gap-2`}>
+              <button type="button" onClick={() => { setAuthMode("login"); setAuthError(""); setAuthNotice(""); clearGoogleAuthErrorFromUrl(); }} className={`py-2 rounded-lg text-sm font-bold ${authMode === "login" ? "bg-amber-600 text-white" : "bg-white/5 text-slate-300"}`}>Log in</button>
+              <button type="button" onClick={() => { setAuthMode("register"); setAuthMethod("password"); setCodeSent(false); setAuthError(""); setAuthNotice(""); clearGoogleAuthErrorFromUrl(); }} className={`py-2 rounded-lg text-sm font-bold ${authMode === "register" ? "bg-amber-600 text-white" : "bg-white/5 text-slate-300"}`}>Create account</button>
             </div>
             {authMode === "login" && (
               <div className="mt-3 grid grid-cols-2 gap-2">
-                <button type="button" onClick={() => { setAuthMethod("password"); setAuthError(""); setAuthNotice(""); }} className={`py-2 rounded-lg text-xs font-bold ${authMethod === "password" ? "bg-white/15 text-white" : "bg-white/5 text-slate-300"}`}>Password</button>
-                <button type="button" onClick={() => { setAuthMethod("code"); setAuthError(""); setAuthNotice(""); }} className={`py-2 rounded-lg text-xs font-bold ${authMethod === "code" ? "bg-white/15 text-white" : "bg-white/5 text-slate-300"}`}>Email code</button>
+                <button type="button" onClick={() => { setAuthMethod("password"); setAuthError(""); setAuthNotice(""); clearGoogleAuthErrorFromUrl(); }} className={`py-2 rounded-lg text-xs font-bold ${authMethod === "password" ? "bg-white/15 text-white" : "bg-white/5 text-slate-300"}`}>Password</button>
+                <button type="button" onClick={() => { setAuthMethod("code"); setAuthError(""); setAuthNotice(""); clearGoogleAuthErrorFromUrl(); }} className={`py-2 rounded-lg text-xs font-bold ${authMethod === "code" ? "bg-white/15 text-white" : "bg-white/5 text-slate-300"}`}>Email code</button>
               </div>
             )}
             <form
@@ -1236,7 +1308,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
                 <input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={authCode} onChange={(e) => setAuthCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="6-digit code" className="w-full px-3 py-2.5 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-amber-500" />
               ) : null}
               {authNotice && <p className="text-xs text-emerald-300">{authNotice}</p>}
-              {authError && <p className="text-xs text-red-300">{authError}</p>}
+              {visibleAuthError && <p className="text-xs text-red-300">{visibleAuthError}</p>}
               <button type="submit" disabled={authBusy} className="w-full py-3 rounded-xl font-bold text-sm text-white bg-amber-600 hover:bg-amber-500 disabled:opacity-60">
                 {authBusy
                   ? "Please wait..."

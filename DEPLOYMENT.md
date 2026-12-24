@@ -153,6 +153,31 @@ Until the domain is verified, Resend will reject mail from `nextchaptercv.com`. 
 
 If `RESEND_API_KEY` or `EMAIL_FROM` is missing, the site keeps running: people can still log in with email and password, and the one-time code option shows a clear error.
 
+## Gmail / Google sign-in
+
+Password login and emailed login codes still work if Google is not configured. To let people continue with Gmail:
+
+1. Open [Google Cloud Console](https://console.cloud.google.com/) and create or select a project.
+2. Configure the OAuth consent screen. Add the scopes `openid`, `email`, and `profile`.
+3. Create an OAuth client of type **Web application**.
+4. Add these **Authorized JavaScript origins**:
+   - `https://nextchaptercv.com`
+   - `https://www.nextchaptercv.com`
+   - `http://localhost:3000` for local testing
+5. Add these **Authorized redirect URIs** (scheme, host, and path must match exactly):
+   - `https://nextchaptercv.com/api/auth/google/callback`
+   - `https://www.nextchaptercv.com/api/auth/google/callback`
+   - `http://localhost:3000/api/auth/google/callback` for local testing
+6. Set these host environment variables. Do not commit the real values:
+   - `GOOGLE_CLIENT_ID` — the OAuth client ID
+   - `GOOGLE_CLIENT_SECRET` — the OAuth client secret
+7. Optional: set `GOOGLE_REDIRECT_URI` if the public callback must be a fixed URL, or `APP_URL` such as `https://nextchaptercv.com`.
+8. Redeploy after saving the variables.
+
+A Google sign-in creates the account when that verified email is new, and it opens the existing account when the email already belongs to a password or email-code login. Saved drafts stay attached to that email. The same `nc_account` session cookie is used.
+
+If `GOOGLE_CLIENT_ID` or `GOOGLE_CLIENT_SECRET` is missing, the Gmail button stays hidden, `/api/auth/google` returns people to the studio with a clear message, and email login still works. The button cannot complete a real Google sign-in until those credentials exist and the callback URL is allowed in Google Cloud.
+
 ## After launch — check your data
 
 In your Neon/Railway/Render database console you can inspect:
