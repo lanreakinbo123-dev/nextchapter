@@ -5,6 +5,9 @@ import { pendingExports } from "@/db/schema";
 import { createCvDocx, createDocxBuffer } from "@/lib/docx-builder";
 import { buildCvPdfBuffer, buildPlainPdfBuffer } from "@/lib/pdf-generator";
 import { CvData, CvTemplateId } from "@/lib/cv-templates";
+import { createLetterDocx } from "@/lib/letter-docx";
+import { buildLetterPdfBuffer } from "@/lib/letter-pdf";
+import { isLetterTemplateId, LetterData, LetterTemplateId } from "@/lib/letter-templates";
 import { newExportToken, paymentRequiredResponse, readPaidAccess } from "@/lib/payment";
 
 interface PendingExport {
@@ -85,6 +88,17 @@ export async function POST(req: NextRequest) {
       }
       const safeName = (data.fullName || "CV").replace(/[^a-zA-Z0-9_\-\s]/g, "").replace(/\s+/g, "_");
       filename = `${safeName}_CV_${template}.${format}`;
+    } else if (body.letterData) {
+      const data = body.letterData as LetterData;
+      const template: LetterTemplateId = isLetterTemplateId(body.template) ? body.template : "clean";
+      if (format === "pdf") {
+        buffer = buildLetterPdfBuffer(data, template);
+      } else {
+        buffer = await createLetterDocx(data, template);
+      }
+      const kind = data.documentType === "personal_statement" ? "Personal_Statement" : "Cover_Letter";
+      const safeName = (data.fullName || kind).replace(/[^a-zA-Z0-9_\-\s]/g, "").replace(/\s+/g, "_");
+      filename = `${safeName}_${kind}_${template}.${format}`;
     } else if (body.content) {
       const title = body.title || "Next_Chapter_Document";
       const safeTitle = title.replace(/[^a-zA-Z0-9_\-\s]/g, "").replace(/\s+/g, "_");

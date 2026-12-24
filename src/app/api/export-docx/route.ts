@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createCvDocx, createDocxBuffer } from "@/lib/docx-builder";
 import { CvData, CvTemplateId } from "@/lib/cv-templates";
+import { createLetterDocx } from "@/lib/letter-docx";
+import { isLetterTemplateId, LetterData, LetterTemplateId } from "@/lib/letter-templates";
 import { paymentRequiredResponse, readPaidAccess } from "@/lib/payment";
 
 export async function POST(req: NextRequest) {
@@ -17,6 +19,12 @@ export async function POST(req: NextRequest) {
     if (body.cvData) {
       buffer = await createCvDocx(body.cvData as CvData, (body.template || "clean") as CvTemplateId);
       baseName = `${body.cvData.fullName || "CV"}_CV_${body.template || "clean"}`;
+    } else if (body.letterData) {
+      const data = body.letterData as LetterData;
+      const template: LetterTemplateId = isLetterTemplateId(body.template) ? body.template : "clean";
+      buffer = await createLetterDocx(data, template);
+      const kind = data.documentType === "personal_statement" ? "Personal_Statement" : "Cover_Letter";
+      baseName = `${data.fullName || kind}_${kind}_${template}`;
     } else {
       if (!body.content) {
         return NextResponse.json({ error: "Missing document content" }, { status: 400 });

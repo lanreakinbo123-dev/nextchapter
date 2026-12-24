@@ -139,9 +139,7 @@ ${company}'s vision resonates strongly with my mission. I welcome the opportunit
 Thank you for your time and consideration.
 
 Warm regards,
-${name}
-${email} | ${phone}
-${location}`;
+${name}`;
 
     return {
       title: `${name} - Cover Letter for ${role}`,
@@ -172,11 +170,7 @@ ${location}`;
   if (data.documentType === "personal_statement") {
     const uni = data.university || "Target University";
     const program = data.programOrDegree || "Target Program";
-    const content = `PERSONAL STATEMENT — ${name}
-Target Program: ${program}
-Institution: ${uni}
-
-Growing up in Nigeria amid rapid change, I witnessed how thoughtful leadership and education create lasting impact. My academic journey at Nigerian universities and professional experiences have prepared me to contribute meaningfully to ${program} at ${uni}.
+    const content = `Growing up in Nigeria amid rapid change, I witnessed how thoughtful leadership and education create lasting impact. My academic journey at Nigerian universities and professional experiences have prepared me to contribute meaningfully to ${program} at ${uni}.
 
 My NYSC placement and community initiatives taught me resourcefulness and perspective. Leading digital literacy workshops and coordinating project-based initiatives demonstrated that education transforms communities when combined with practical application.
 

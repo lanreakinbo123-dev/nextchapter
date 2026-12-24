@@ -19,7 +19,7 @@ export default function HowItWorks({ onScrollToStudio }: HowItWorksProps) {
     {
       num: "3",
       title: "Pick a template",
-      desc: "Select one of the six CV templates, or keep the letter layout.",
+      desc: "Select one of the six templates for your CV, cover letter, or personal statement.",
     },
     {
       num: "4",
