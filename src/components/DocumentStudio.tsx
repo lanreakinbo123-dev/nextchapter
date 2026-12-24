@@ -1879,7 +1879,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
                         ? "Generate Cover Letter"
                         : documentType === "personal_statement"
                           ? "Generate Personal Statement"
-                          : "Generate AI CV (Job Exp → Education → Certifications, No References)"}
+                          : "Generate CV (Job Exp → Education → Certifications, No References)"}
                     </span>
                   </>
                 )}
