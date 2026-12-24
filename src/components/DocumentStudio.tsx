@@ -35,7 +35,9 @@ import {
   BadgeCheck,
 } from "lucide-react";
 import CvPreview from "@/components/CvPreview";
+import LetterPreview from "@/components/LetterPreview";
 import { CV_TEMPLATES, CvData, CvTemplateId } from "@/lib/cv-templates";
+import { LETTER_TEMPLATES, LetterData, LetterTemplateId } from "@/lib/letter-templates";
 
 type DocType = "cv" | "cover_letter" | "personal_statement";
 type ThemeMode = "amber" | "classic" | "minimal";
@@ -62,6 +64,8 @@ type StudioSnapshot = {
   atsScore: number;
   keywords: string[];
   cvTemplate: CvTemplateId;
+  coverLetterTemplate: LetterTemplateId;
+  personalStatementTemplate: LetterTemplateId;
   programOrDegree: string;
   university: string;
   jobEntries: Array<{
@@ -270,8 +274,10 @@ export default function DocumentStudio() {
     { issuingOrg: "National Youth Service Corps (NYSC)", courseName: "Discharge Certificate", issueMonth: "March", issueYear: "2024" },
   ]);
 
-  // CV template selection (6 formats) + preview mode
+  // Each document type keeps its own template choice.
   const [cvTemplate, setCvTemplate] = useState<CvTemplateId>("sidebar");
+  const [coverLetterTemplate, setCoverLetterTemplate] = useState<LetterTemplateId>("clean");
+  const [personalStatementTemplate, setPersonalStatementTemplate] = useState<LetterTemplateId>("serif");
   const [viewMode, setViewMode] = useState<"layout" | "raw">("layout");
 
   const buildCvData = (): CvData => ({
@@ -615,7 +621,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
       setOutputContent(`Dear Hiring Team at ${targetCompany},\n\nGenerate a cover letter to preview and download it here.`);
     } else if (nextType === "personal_statement") {
       setOutputTitle(`${fullName} - Personal Statement for ${university}`);
-      setOutputContent(`PERSONAL STATEMENT — ${fullName}\nTarget Program: ${programOrDegree}\nInstitution: ${university}\n\nGenerate a personal statement to preview and download it here.`);
+      setOutputContent(`Generate a personal statement to preview and download it here.`);
     } else {
       setOutputTitle(`${fullName} - Professional CV / Resume`);
       setOutputContent(buildCVContent());
@@ -735,13 +741,46 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
     return match?.[1] || fallback;
   };
 
+  const isLetterDocument = documentType === "cover_letter" || documentType === "personal_statement";
+  const activeLetterTemplate =
+    documentType === "cover_letter" ? coverLetterTemplate : personalStatementTemplate;
+
+  const chooseLetterTemplate = (id: LetterTemplateId) => {
+    if (documentType === "cover_letter") setCoverLetterTemplate(id);
+    if (documentType === "personal_statement") setPersonalStatementTemplate(id);
+  };
+
+  const buildLetterData = (): LetterData => ({
+    fullName: fullName || "Your Name",
+    address: location,
+    phone,
+    email,
+    content: outputContent,
+    documentType: documentType === "personal_statement" ? "personal_statement" : "cover_letter",
+  });
+
+  const currentTemplateId = (): string => {
+    if (documentType === "cover_letter") return coverLetterTemplate;
+    if (documentType === "personal_statement") return personalStatementTemplate;
+    return cvTemplate;
+  };
+
   const buildExportPayload = (kind: DownloadKind, snapshot?: StudioSnapshot) => {
     if (snapshot?.exportPayload) {
       return { ...snapshot.exportPayload, format: kind };
     }
-    return mode === "fill_form" && documentType === "cv"
-      ? { cvData: buildCvData(), template: cvTemplate, format: kind }
-      : { title: outputTitle, content: outputContent, format: kind };
+    if (documentType === "cv" && mode === "fill_form") {
+      return { cvData: buildCvData(), template: cvTemplate, format: kind };
+    }
+    if (documentType === "cover_letter" || documentType === "personal_statement") {
+      return {
+        letterData: buildLetterData(),
+        template: documentType === "cover_letter" ? coverLetterTemplate : personalStatementTemplate,
+        documentType,
+        format: kind,
+      };
+    }
+    return { title: outputTitle, content: outputContent, format: kind };
   };
 
   const buildStudioSnapshot = (kind: DownloadKind): StudioSnapshot => ({
@@ -763,15 +802,31 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
     atsScore,
     keywords,
     cvTemplate,
+    coverLetterTemplate,
+    personalStatementTemplate,
     programOrDegree,
     university,
     jobEntries,
     educationFields,
     certificationFields,
     exportPayload:
-      mode === "fill_form" && documentType === "cv"
+      documentType === "cv" && mode === "fill_form"
         ? { cvData: buildCvData(), template: cvTemplate, format: kind }
-        : { title: outputTitle, content: outputContent, format: kind },
+        : documentType === "cover_letter" || documentType === "personal_statement"
+          ? {
+              letterData: {
+                fullName: fullName || "Your Name",
+                address: location,
+                phone,
+                email,
+                content: outputContent,
+                documentType,
+              },
+              template: documentType === "cover_letter" ? coverLetterTemplate : personalStatementTemplate,
+              documentType,
+              format: kind,
+            }
+          : { title: outputTitle, content: outputContent, format: kind },
   });
 
   const applyStudioSnapshot = (snapshot: StudioSnapshot) => {
@@ -792,6 +847,8 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
     if (snapshot.atsScore) setAtsScore(snapshot.atsScore);
     if (Array.isArray(snapshot.keywords)) setKeywords(snapshot.keywords);
     if (snapshot.cvTemplate) setCvTemplate(snapshot.cvTemplate);
+    if (snapshot.coverLetterTemplate) setCoverLetterTemplate(snapshot.coverLetterTemplate);
+    if (snapshot.personalStatementTemplate) setPersonalStatementTemplate(snapshot.personalStatementTemplate);
     if (snapshot.programOrDegree) setProgramOrDegree(snapshot.programOrDegree);
     if (snapshot.university) setUniversity(snapshot.university);
     if (Array.isArray(snapshot.jobEntries) && snapshot.jobEntries.length) setJobEntries(snapshot.jobEntries);
@@ -834,10 +891,13 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
         if (bytes.length < 4 || bytes[0] !== 0x50 || bytes[1] !== 0x4b) {
           throw new Error("Word export did not return a .docx file");
         }
+        const snapshotType = snapshot?.documentType || documentType;
         const fallbackName =
-          (snapshot?.documentType || documentType) === "cv" && (snapshot?.mode || mode) === "fill_form"
+          snapshotType === "cv" && (snapshot?.mode || mode) === "fill_form"
             ? `${((snapshot?.fullName || fullName) || "Next_Chapter_CV").replace(/\s+/g, "_")}_CV.docx`
-            : `${((snapshot?.outputTitle || outputTitle) || "Next_Chapter_Document").replace(/\s+/g, "_")}.docx`;
+            : snapshotType === "cover_letter" || snapshotType === "personal_statement"
+              ? `${((snapshot?.fullName || fullName) || "Next_Chapter_Document").replace(/\s+/g, "_")}_${snapshotType === "cover_letter" ? "Cover_Letter" : "Personal_Statement"}.docx`
+              : `${((snapshot?.outputTitle || outputTitle) || "Next_Chapter_Document").replace(/\s+/g, "_")}.docx`;
         const filename = filenameFromDisposition(res.headers.get("content-disposition"), fallbackName);
         saveBlob(
           new Blob([buffer], {
@@ -911,7 +971,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
               id: activeDraftId || undefined,
               documentType,
               title: outputTitle || `${fullName} document`,
-              template: cvTemplate,
+              template: currentTemplateId(),
               payload: snapshot,
             }),
           });
@@ -948,6 +1008,8 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
     outputTitle,
     outputContent,
     cvTemplate,
+    coverLetterTemplate,
+    personalStatementTemplate,
     programOrDegree,
     university,
     jobEntries,
@@ -1316,6 +1378,26 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             {/* Left: Paste + Correction */}
             <div className="lg:col-span-5 glass-panel rounded-2xl p-5 sm:p-7 border border-white/10 space-y-5 shadow-2xl">
+              {isLetterDocument && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block text-xs font-medium text-slate-300 mb-1">Full Name</label>
+                    <input type="text" value={fullName} onChange={e => setFullName(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-amber-500" placeholder="e.g. Chioma Eze" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-300 mb-1">Address</label>
+                    <input type="text" value={location} onChange={e => setLocation(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-amber-500" placeholder="e.g. Lagos, Nigeria" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-300 mb-1">Phone</label>
+                    <input type="text" value={phone} onChange={e => setPhone(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-amber-500" placeholder="+234 800 000 0000" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-300 mb-1">Email</label>
+                    <input type="email" value={email} onChange={e => setEmail(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-amber-500" placeholder="you@email.com" />
+                  </div>
+                </div>
+              )}
               {/* File Upload for Previous CV — PDF or Word */}
               <div className="p-4 rounded-xl bg-gradient-to-r from-amber-950/30 to-amber-900/20 border border-amber-500/20">
                 <label className="block text-xs font-bold uppercase tracking-wider text-amber-300 mb-2 flex items-center gap-1.5">
@@ -1442,23 +1524,70 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
                     <div className="text-[11px] text-slate-400">Paste Enhanced & Corrected</div>
                   </div>
                 </div>
+                {isLetterDocument ? (
+                <div className="flex flex-wrap items-center gap-1.5 bg-black/40 p-1.5 rounded-xl border border-white/10">
+                  <span className="text-[9px] font-bold uppercase tracking-wider text-slate-500 px-1">
+                    {documentType === "cover_letter" ? "Cover Letter Format:" : "Personal Statement Format:"}
+                  </span>
+                  {LETTER_TEMPLATES.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => chooseLetterTemplate(t.id)}
+                      title={`${t.name} — ${t.description}`}
+                      className={`px-2 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1.5 transition-all border ${
+                        activeLetterTemplate === t.id
+                          ? "bg-amber-600 text-white border-amber-400 shadow-md shadow-amber-600/30"
+                          : "text-slate-400 hover:text-white bg-white/5 border-white/10 hover:border-amber-500/40"
+                      }`}
+                    >
+                      <TemplateGlyph id={t.id} active={activeLetterTemplate === t.id} />
+                      <span>{t.name}</span>
+                    </button>
+                  ))}
+                </div>
+                ) : (
                 <div className="flex gap-2">
                   <button onClick={() => setTheme("amber")} className={`px-2 py-1 text-xs rounded-md font-medium ${theme === "amber" ? "bg-amber-600 text-white" : "text-slate-400 bg-white/5"}`}>Amber</button>
                   <button onClick={() => setTheme("classic")} className={`px-2 py-1 text-xs rounded-md font-medium ${theme === "classic" ? "bg-slate-600 text-white" : "text-slate-400 bg-white/5"}`}>Classic</button>
                   <button onClick={() => setTheme("minimal")} className={`px-2 py-1 text-xs rounded-md font-medium ${theme === "minimal" ? "bg-neutral-700 text-white" : "text-slate-400 bg-white/5"}`}>Minimal</button>
                 </div>
+                )}
               </div>
 
-              <div className={`document-preview rounded-2xl p-6 sm:p-8 border shadow-2xl relative min-h-[480px] max-h-[640px] overflow-y-auto ${theme === "amber" ? "bg-white text-slate-900 border-amber-500/40" : theme === "classic" ? "bg-slate-50 text-slate-900 border-slate-300" : "bg-neutral-50 text-neutral-900 border-neutral-300"}`}>
+              <div className={`document-preview rounded-2xl ${isLetterDocument ? "bg-white text-slate-900 border-white/20 p-0" : `p-6 sm:p-8 ${theme === "amber" ? "bg-white text-slate-900 border-amber-500/40" : theme === "classic" ? "bg-slate-50 text-slate-900 border-slate-300" : "bg-neutral-50 text-neutral-900 border-neutral-300"}`} border shadow-2xl relative min-h-[480px] max-h-[640px] overflow-y-auto`}>
+                {!isLetterDocument && (
                 <div className={`absolute top-0 left-0 right-0 h-2 ${theme === "amber" ? "bg-amber-500" : theme === "classic" ? "bg-amber-600" : "bg-amber-700"}`} />
-                <div className="flex items-center justify-between border-b border-slate-300 pb-3 mb-4">
+                )}
+                <div className={`flex items-center justify-between border-b border-slate-300 pb-3 mb-4 ${isLetterDocument ? "px-5 sm:px-7 pt-3.5" : ""}`}>
                   <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
                     <Edit3 className="w-3.5 h-3.5 text-amber-600" />
-                    <span>Paste Enhanced • Ready to Export</span>
+                    <span>
+                      {isLetterDocument
+                        ? `Live Preview • ${LETTER_TEMPLATES.find((t) => t.id === activeLetterTemplate)?.name}`
+                        : "Paste Enhanced • Ready to Export"}
+                    </span>
                   </div>
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">CV • READY</span>
+                  <div className="flex items-center gap-2">
+                    {isLetterDocument && (
+                      <button
+                        type="button"
+                        onClick={() => setViewMode(viewMode === "layout" ? "raw" : "layout")}
+                        className="text-[11px] font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-md border border-amber-200 hover:bg-amber-100"
+                      >
+                        {viewMode === "layout" ? "Edit Raw Text" : "View Layout"}
+                      </button>
+                    )}
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+                      {isLetterDocument ? documentTypeLabel : "CV • READY"}
+                    </span>
+                  </div>
                 </div>
-                <textarea value={outputContent} onChange={e => setOutputContent(e.target.value)} rows={16} className="w-full bg-transparent font-sans text-xs sm:text-sm leading-relaxed text-slate-800 focus:outline-none resize-none selection:bg-amber-100" />
+                {isLetterDocument && viewMode === "layout" ? (
+                  <LetterPreview data={buildLetterData()} template={activeLetterTemplate} />
+                ) : (
+                <textarea value={outputContent} onChange={e => setOutputContent(e.target.value)} rows={16} className={`w-full bg-transparent font-sans text-xs sm:text-sm leading-relaxed text-slate-800 focus:outline-none resize-none selection:bg-amber-100 ${isLetterDocument ? "px-5 sm:px-7 pb-6" : ""}`} />
+                )}
               </div>
 
               <div className="p-4 sm:p-5 rounded-2xl glass-panel-elevated border border-amber-500/30 flex flex-col sm:flex-row items-center justify-between gap-4">
@@ -1522,9 +1651,16 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
                 </div>
               </div>
 
+              {isLetterDocument && (
+                <div>
+                  <label className="block text-xs font-medium text-slate-300 mb-1">Email</label>
+                  <input type="email" value={email} onChange={e => setEmail(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-amber-500" placeholder="you@email.com" />
+                </div>
+              )}
+
               <div className="grid grid-cols-2 gap-3.5">
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Location</label>
+                  <label className="block text-xs font-medium text-slate-300 mb-1">{isLetterDocument ? "Address" : "Location"}</label>
                   <input type="text" value={location} onChange={e => setLocation(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-amber-500" placeholder="e.g. Lagos, Nigeria" />
                 </div>
                 <div>
@@ -1704,6 +1840,29 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
                   ))}
                 </div>
                 )}
+                {isLetterDocument && (
+                <div className="flex flex-wrap items-center gap-1.5 bg-black/40 p-1.5 rounded-xl border border-white/10">
+                  <span className="text-[9px] font-bold uppercase tracking-wider text-slate-500 px-1">
+                    {documentType === "cover_letter" ? "Cover Letter Format:" : "Personal Statement Format:"}
+                  </span>
+                  {LETTER_TEMPLATES.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => chooseLetterTemplate(t.id)}
+                      title={`${t.name} — ${t.description}`}
+                      className={`px-2 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1.5 transition-all border ${
+                        activeLetterTemplate === t.id
+                          ? "bg-amber-600 text-white border-amber-400 shadow-md shadow-amber-600/30"
+                          : "text-slate-400 hover:text-white bg-white/5 border-white/10 hover:border-amber-500/40"
+                      }`}
+                    >
+                      <TemplateGlyph id={t.id} active={activeLetterTemplate === t.id} />
+                      <span>{t.name}</span>
+                    </button>
+                  ))}
+                </div>
+                )}
                 <div className="flex items-center gap-2">
                   <button onClick={handleCopy} className="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition-colors">
                     {isCopied ? <Check className="w-3.5 h-3.5 text-amber-400" /> : <Copy className="w-3.5 h-3.5" />}
@@ -1718,10 +1877,12 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
                     <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
                       <Edit3 className="w-3.5 h-3.5 text-amber-600" />
                       <span>
-                        {documentType !== "cv"
-                          ? `Live Preview • ${documentTypeLabel}`
-                          : viewMode === "layout"
+                        {documentType === "cv"
+                          ? viewMode === "layout"
                             ? `Live Preview • ${CV_TEMPLATES.find((t) => t.id === cvTemplate)?.name}`
+                            : "Raw Text Editor — edit freely, then switch back to Layout"
+                          : viewMode === "layout"
+                            ? `Live Preview • ${LETTER_TEMPLATES.find((t) => t.id === activeLetterTemplate)?.name}`
                             : "Raw Text Editor — edit freely, then switch back to Layout"}
                       </span>
                     </div>
@@ -1752,6 +1913,8 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
 
                 {documentType === "cv" && viewMode === "layout" ? (
                   <CvPreview data={buildCvData()} template={cvTemplate} />
+                ) : isLetterDocument && viewMode === "layout" ? (
+                  <LetterPreview data={buildLetterData()} template={activeLetterTemplate} />
                 ) : (
                   <div className="p-5 sm:p-7">
                     <textarea
