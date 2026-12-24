@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
   try {
     await ensureAccountTables();
     const result = await pool.query("SELECT password_hash FROM accounts WHERE email = $1", [email]);
-    const stored = result.rows[0]?.password_hash as string | undefined;
+    const stored = result.rows[0]?.password_hash as string | null | undefined;
     if (!stored || !verifyPassword(password, stored)) {
       return NextResponse.json({ error: "Email or password is incorrect." }, { status: 401 });
     }

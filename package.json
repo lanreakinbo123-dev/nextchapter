@@ -6,7 +6,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:login-code": "node scripts/test-login-code.mjs"
   },
   "dependencies": {
     "@types/canvas-confetti": "^1.9.0",
