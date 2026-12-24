@@ -12,13 +12,14 @@ export default function Footer() {
     <footer className="border-t border-white/10 bg-[#05080e] text-slate-400 text-sm">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
-          <a href="#" className="inline-flex items-center">
+          <a href="/" className="inline-flex items-center">
             <SiteLogo className="site-logo-footer" />
           </a>
           <div className="flex flex-wrap items-center gap-5 text-sm">
-            <a href="#studio" className="hover:text-amber-400 transition-colors">Builder</a>
-            <a href="#pricing" className="hover:text-amber-400 transition-colors">₦7,000 / ₦20,000</a>
-            <a href="#faq" className="hover:text-amber-400 transition-colors">FAQ</a>
+            <a href="/#studio" className="hover:text-amber-400 transition-colors">Builder</a>
+            <a href="/#pricing" className="hover:text-amber-400 transition-colors">₦7,000 / ₦20,000</a>
+            <a href="/#faq" className="hover:text-amber-400 transition-colors">FAQ</a>
+            <a href="/privacy" className="hover:text-amber-400 transition-colors">Privacy</a>
             <button
               type="button"
               onClick={scrollToTop}
