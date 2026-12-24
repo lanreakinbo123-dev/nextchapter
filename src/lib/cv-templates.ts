@@ -1,4 +1,4 @@
-export type CvTemplateId = "sidebar" | "navy" | "serif" | "banded" | "clean" | "compact";
+export type CvTemplateId = "navysidebar" | "sidebar" | "navy" | "serif" | "banded" | "clean" | "compact";
 
 export interface CvExperience {
   title: string;
@@ -42,6 +42,12 @@ export interface CvTemplateMeta {
 }
 
 export const CV_TEMPLATES: CvTemplateMeta[] = [
+  {
+    id: "navysidebar",
+    name: "Navy Sidebar",
+    description: "Two-column with a navy header, gold rules, contact row, and a light grey sidebar.",
+    twoColumn: true,
+  },
   {
     id: "sidebar",
     name: "Executive Sidebar",

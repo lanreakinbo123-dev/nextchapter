@@ -265,6 +265,126 @@ export async function createCvDocx(data: CvData, template: CvTemplateId): Promis
   const emptyPara = p(" ", { size: 8 });
 
   switch (template) {
+    case "navysidebar": {
+      const goldBar = () =>
+        new Table({
+          width: { size: 420, type: WidthType.DXA },
+          borders: NO_BORDERS,
+          rows: [
+            new TableRow({
+              children: [
+                new TableCell({
+                  shading: { type: ShadingType.CLEAR, fill: "C8A35E" },
+                  margins: { top: 0, bottom: 0, left: 0, right: 0 },
+                  children: [new Paragraph({ spacing: { before: 0, after: 0 }, children: [] })],
+                }),
+              ],
+            }),
+          ],
+        });
+      const nsHead = (t: string) => [
+        new Paragraph({
+          spacing: { before: 220, after: 40 },
+          children: [
+            new TextRun({
+              text: t.toUpperCase(),
+              bold: true,
+              size: 16,
+              characterSpacing: 140,
+              color: "1D395D",
+            }),
+          ],
+        }),
+        goldBar(),
+        new Paragraph({ spacing: { after: 80 }, children: [] }),
+      ];
+      const contacts = [data.email, data.phone, data.location, data.website].filter(Boolean).join("    ");
+      children.push(
+        new Table({
+          width: { size: 100, type: WidthType.PERCENTAGE },
+          borders: NO_BORDERS,
+          rows: [
+            new TableRow({
+              children: [
+                new TableCell({
+                  shading: { type: ShadingType.CLEAR, fill: "1D395D" },
+                  margins: { top: 280, bottom: 240, left: 280, right: 280 },
+                  children: [
+                    p(data.fullName, { bold: true, size: 22, color: "FFFFFF", after: 40 }),
+                    ...(data.title ? [p(data.title, { size: 11, color: "C5D4E6", after: 80 })] : []),
+                    goldBar(),
+                    ...(contacts ? [p(contacts, { size: 8.5, color: "B7C6D8", before: 80, after: 20 })] : [emptyPara]),
+                  ],
+                }),
+              ],
+            }),
+          ],
+        })
+      );
+      children.push(
+        new Table({
+          width: { size: 100, type: WidthType.PERCENTAGE },
+          borders: NO_BORDERS,
+          rows: [
+            new TableRow({
+              children: [
+                new TableCell({
+                  width: { size: 36, type: WidthType.PERCENTAGE },
+                  shading: { type: ShadingType.CLEAR, fill: "EFF3F7" },
+                  margins: { top: 160, bottom: 160, left: 200, right: 160 },
+                  children: [
+                    ...nsHead("Education"),
+                    ...data.education.flatMap((e) => [
+                      p(e.course || e.qualification, { bold: true, size: 10, color: "1F2933", after: 20 }),
+                      p([e.institution, e.period, e.course ? e.qualification : ""].filter(Boolean).join(" · "), {
+                        size: 8.5,
+                        color: "6B7280",
+                        after: 120,
+                      }),
+                    ]),
+                    ...nsHead("Skills"),
+                    ...data.skills.map((s) => bullet(s, { size: 9, after: 40 })),
+                    ...nsHead("Certifications"),
+                    ...data.certifications.flatMap((c) => [
+                      p(c.name, { bold: true, size: 9.5, color: "1F2933", after: 10 }),
+                      p([c.org, c.period].filter(Boolean).join(" · "), { size: 8.5, color: "6B7280", after: 90 }),
+                    ]),
+                  ],
+                }),
+                new TableCell({
+                  width: { size: 64, type: WidthType.PERCENTAGE },
+                  margins: { top: 160, bottom: 160, left: 220, right: 200 },
+                  children: [
+                    ...nsHead("Profile"),
+                    p(data.profile, { size: 9.5, color: "374151", after: 80 }),
+                    ...nsHead("Experience"),
+                    ...data.experience.flatMap((j) => {
+                      const out: Paragraph[] = [];
+                      out.push(
+                        new Paragraph({
+                          spacing: { before: 140, after: 20 },
+                          tabStops: [{ type: TabStopType.RIGHT, position: 7000 }],
+                          children: [
+                            new TextRun({ text: j.title, bold: true, size: 20, color: "1F2933" }),
+                            ...(j.period
+                              ? [new TextRun({ text: "\t" + j.period, size: 16, color: "9CA3AF" })]
+                              : []),
+                          ],
+                        })
+                      );
+                      if (j.company) out.push(p(j.company, { size: 9, color: "6B7280", after: 50 }));
+                      j.bullets.forEach((b) => out.push(bullet(b, { size: 9.5 })));
+                      return out;
+                    }),
+                  ],
+                }),
+              ],
+            }),
+          ],
+        })
+      );
+      break;
+    }
     case "sidebar": {
       children.push(p(data.fullName.toUpperCase(), { align: AlignmentType.CENTER, bold: true, size: 19, charSpacing: 200, color: "44464E", after: 60 }));
       children.push(p(data.title.toUpperCase(), { align: AlignmentType.CENTER, size: 9, charSpacing: 180, color: "9CA3AF", after: 240 }));
@@ -479,7 +599,12 @@ export async function createCvDocx(data: CvData, template: CvTemplateId): Promis
     sections: [
       {
         properties: {
-          page: { margin: { top: 720, right: 720, bottom: 720, left: 720 } },
+          page: {
+            margin:
+              template === "navysidebar"
+                ? { top: 0, right: 0, bottom: 360, left: 0 }
+                : { top: 720, right: 720, bottom: 720, left: 720 },
+          },
         },
         children,
       },
