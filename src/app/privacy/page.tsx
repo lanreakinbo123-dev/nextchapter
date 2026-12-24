@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import Footer from "@/components/Footer";
 import LayoutThemeBar from "@/components/LayoutThemeBar";
 import SiteLogo from "@/components/SiteLogo";
@@ -17,15 +18,15 @@ export default function PrivacyPage() {
       <LayoutThemeBar />
       <header className="site-header border-b border-white/10 bg-[#070b18]/85 backdrop-blur-md pt-[52px]">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between gap-4">
-          <a href="/" className="inline-flex items-center">
+          <Link href="/" className="inline-flex items-center">
             <SiteLogo />
-          </a>
-          <a
+          </Link>
+          <Link
             href="/"
             className="text-sm font-medium text-slate-300 hover:text-amber-400 transition-colors"
           >
             Back to home
-          </a>
+          </Link>
         </div>
       </header>
 
