@@ -149,7 +149,7 @@ function assert(condition, message) {
   console.log(`PASS  ${message}`);
 }
 
-async function completeGoogleLogin(base, profile) {
+async function completeGoogleLogin(base, profile, extraHeaders = {}) {
   nextProfile = profile;
   const start = await fetch(`${base}/api/auth/google`, { redirect: "manual" });
   const oauthCookie = cookieFrom(start, "nc_google_oauth");
@@ -164,7 +164,7 @@ async function completeGoogleLogin(base, profile) {
 
   const callback = await fetch(callbackLocation, {
     redirect: "manual",
-    headers: { Cookie: oauthCookie },
+    headers: { Cookie: oauthCookie, ...extraHeaders },
   });
   return callback;
 }
@@ -314,6 +314,58 @@ async function main() {
 
     const denied = await fetch(`${APP}/api/auth/google/callback?error=access_denied`, { redirect: "manual" });
     assert((denied.headers.get("location") || "").includes("auth_error=google_denied"), "cancelled Google consent fails gracefully");
+
+    const proxiedApex = await fetch(`${APP}/api/auth/google/callback?error=access_denied`, {
+      redirect: "manual",
+      headers: {
+        Host: "localhost:8080",
+        "X-Forwarded-Host": "nextchaptercv.com",
+        "X-Forwarded-Proto": "https",
+      },
+    });
+    const proxiedApexLocation = proxiedApex.headers.get("location") || "";
+    assert(
+      proxiedApexLocation.startsWith("https://nextchaptercv.com/?auth_error=google_denied"),
+      "proxied apex callback returns to the public site"
+    );
+    assert(!proxiedApexLocation.includes("localhost"), "proxied apex callback does not redirect to localhost");
+
+    const proxiedWww = await fetch(`${APP}/api/auth/google/callback`, {
+      redirect: "manual",
+      headers: {
+        Host: "localhost:8080",
+        "X-Forwarded-Host": "www.nextchaptercv.com",
+        "X-Forwarded-Proto": "https",
+      },
+    });
+    const proxiedWwwLocation = proxiedWww.headers.get("location") || "";
+    assert(
+      proxiedWwwLocation.startsWith("https://www.nextchaptercv.com/?auth_error=google_state"),
+      "proxied www callback returns to the www public site"
+    );
+    assert(!proxiedWwwLocation.includes("localhost"), "proxied www callback does not redirect to localhost");
+
+    const proxiedSuccess = await completeGoogleLogin(
+      APP,
+      {
+        email: `gmail.proxy.${Date.now()}@example.com`,
+        email_verified: true,
+        sub: `sub-proxy-${Date.now()}`,
+      },
+      {
+        Host: "localhost:8080",
+        "X-Forwarded-Host": "nextchaptercv.com",
+        "X-Forwarded-Proto": "https",
+      }
+    );
+    const proxiedSuccessLocation = proxiedSuccess.headers.get("location") || "";
+    assert(proxiedSuccess.status === 307 || proxiedSuccess.status === 302, "proxied Google success still redirects");
+    assert(
+      proxiedSuccessLocation.startsWith("https://nextchaptercv.com/") && proxiedSuccessLocation.includes("#studio"),
+      "proxied Google success returns to the public studio"
+    );
+    assert(!proxiedSuccessLocation.includes("localhost"), "proxied Google success does not redirect to localhost");
+    assert(!proxiedSuccessLocation.includes("auth_error="), "proxied Google success does not return an error");
 
     console.log("\nAll Google sign-in checks passed.");
   } finally {
