@@ -7,7 +7,8 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test:login-code": "node scripts/test-login-code.mjs"
+    "test:login-code": "node scripts/test-login-code.mjs",
+    "test:google-login": "node scripts/test-google-login.mjs"
   },
   "dependencies": {
     "@types/canvas-confetti": "^1.9.0",
