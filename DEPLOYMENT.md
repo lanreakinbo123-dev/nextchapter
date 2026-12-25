@@ -106,7 +106,7 @@ To keep it at **~$5/mo**, use a **free** Postgres instead: create a project at
 
 Keep the existing hosted Paystack links:
 
-- Weekly ₦7,000 → `https://paystack.shop/pay/20knk7t8-x`
+- Weekly ₦5,000 → `https://paystack.shop/pay/20knk7t8-x`
 - Monthly ₦20,000 → `https://paystack.shop/pay/sib3xbc6ly`
 
 They live in `src/components/DocumentStudio.tsx` (search `PAYSTACK_LINKS`).

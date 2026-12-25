@@ -2094,7 +2094,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
                 }`}
               >
                 <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Weekly Pass</div>
-                <div className="text-lg font-extrabold text-white mt-1">₦7,000</div>
+                <div className="text-lg font-extrabold text-white mt-1">₦5,000</div>
                 <div className="text-[10px] text-slate-400">7 days of unlimited downloads</div>
               </button>
               <button
@@ -2111,7 +2111,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
                 </span>
                 <div className="text-[10px] font-bold uppercase tracking-wider text-amber-300">Monthly Pro</div>
                 <div className="text-lg font-extrabold text-white mt-1">₦20,000</div>
-                <div className="text-[10px] text-slate-400">30 days • save ₦8,000</div>
+                <div className="text-[10px] text-slate-400">30 days of unlimited downloads</div>
               </button>
             </div>
 
@@ -2139,7 +2139,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
               <span>
                 {startingCheckout
                   ? "Opening Paystack..."
-                  : `Pay ${payPlan === "monthly" ? "₦20,000" : "₦7,000"} with Paystack`}
+                  : `Pay ${payPlan === "monthly" ? "₦20,000" : "₦5,000"} with Paystack`}
               </span>
             </button>
 

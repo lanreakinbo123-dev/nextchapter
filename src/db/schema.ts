@@ -16,7 +16,7 @@ export const documents = pgTable("documents", {
 export const subscriptions = pgTable("subscriptions", {
   id: serial("id").primaryKey(),
   plan: text("plan").notNull(), // 'weekly' | 'monthly'
-  amount: integer("amount").notNull(), // 7000 | 20000
+  amount: integer("amount").notNull(), // 5000 | 7000 (legacy weekly) | 20000
   currency: text("currency").default("NGN").notNull(),
   email: text("email").notNull(),
   fullName: text("full_name").notNull(),

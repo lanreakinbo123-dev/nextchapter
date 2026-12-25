@@ -13,7 +13,7 @@ export default function Faq() {
     },
     {
       q: "How much does it cost?",
-      a: "The weekly pass is ₦7,000. The monthly pass is ₦20,000. Both unlock CV, cover letter, and personal statement downloads.",
+      a: "The weekly pass is ₦5,000. The monthly pass is ₦20,000. Both unlock CV, cover letter, and personal statement downloads.",
     },
     {
       q: "How do I pay?",

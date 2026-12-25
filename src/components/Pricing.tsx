@@ -83,7 +83,7 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
             Simple pricing
           </h2>
           <p className="mt-3 text-base text-slate-300">
-            Weekly pass ₦7,000. Monthly pass ₦20,000. Both unlock PDF and Word downloads.
+            Weekly pass ₦5,000. Monthly pass ₦20,000. Both unlock PDF and Word downloads.
           </p>
         </div>
 
@@ -108,7 +108,7 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
 
               {/* Price */}
               <div className="flex items-baseline gap-2 mb-6 pb-6 border-b border-white/10">
-                <span className="text-4xl sm:text-5xl font-extrabold text-white">₦7,000</span>
+                <span className="text-4xl sm:text-5xl font-extrabold text-white">₦5,000</span>
                 <span className="text-sm text-slate-400 font-medium">/ week</span>
               </div>
 
@@ -137,7 +137,7 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
                 onClick={() => handleOpenCheckout("weekly")}
                 className="w-full py-3.5 rounded-xl font-bold text-sm text-slate-200 hover:text-white glass-panel hover:bg-white/10 border border-white/20 hover:border-amber-500/50 transition-all flex items-center justify-center gap-2 active:scale-95"
               >
-                <span>Get Weekly Pass (₦7,000)</span>
+                <span>Get Weekly Pass (₦5,000)</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
@@ -148,7 +148,7 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
             {/* Best Value badge */}
             <div className="absolute -top-3.5 right-6 px-3 py-1 rounded-full bg-gradient-to-r from-amber-500 to-amber-500 text-white text-[11px] font-black uppercase tracking-wider shadow-lg flex items-center gap-1">
               <Zap className="w-3 h-3 fill-white" />
-              <span>Most Popular • Save ₦8,000</span>
+              <span>Most Popular • 30-Day Access</span>
             </div>
 
             <div>
@@ -157,7 +157,7 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
                   Full Career Accelerator
                 </span>
                 <span className="text-xs px-2.5 py-1 rounded bg-amber-500/20 text-amber-300 font-bold border border-amber-500/30">
-                  Save ~30%
+                  30-Day Access
                 </span>
               </div>
 
@@ -170,7 +170,6 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
               <div className="flex items-baseline gap-2 mb-6 pb-6 border-b border-white/10">
                 <span className="text-4xl sm:text-5xl font-extrabold text-white">₦20,000</span>
                 <span className="text-sm text-slate-400 font-medium">/ month</span>
-                <span className="text-xs line-through text-slate-500 ml-1">₦28,000</span>
               </div>
 
               {/* Features list */}
@@ -259,7 +258,7 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
                         : "text-slate-400 hover:text-white"
                     }`}
                   >
-                    Weekly: ₦7,000
+                    Weekly: ₦5,000
                   </button>
                   <button
                     type="button"
@@ -286,7 +285,7 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
                   </div>
                   <div className="text-right">
                     <div className="text-lg font-extrabold text-white">
-                      {checkoutPlan === "monthly" ? "₦20,000" : "₦7,000"}
+                      {checkoutPlan === "monthly" ? "₦20,000" : "₦5,000"}
                     </div>
                     <div className="text-[10px] text-amber-400">NGN / Nigerian Naira</div>
                   </div>
@@ -382,7 +381,7 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
                     <>
                       <Lock className="w-4 h-4 text-amber-200" />
                       <span>
-                        Pay {checkoutPlan === "monthly" ? "₦20,000" : "₦7,000"} with Paystack
+                        Pay {checkoutPlan === "monthly" ? "₦20,000" : "₦5,000"} with Paystack
                       </span>
                     </>
                   )}

@@ -103,7 +103,7 @@ export default function Navbar({ onOpenPricingModal, onOpenStudio }: NavbarProps
 
           <div className="mt-4 flex flex-col gap-3">
             <div className="p-3.5 rounded-xl bg-amber-950/40 border border-amber-500/20 text-xs text-amber-300 flex items-center justify-between">
-              <span>Weekly Pass: ₦7,000</span>
+              <span>Weekly Pass: ₦5,000</span>
               <span className="font-bold text-white">Monthly: ₦20,000</span>
             </div>
             <a
