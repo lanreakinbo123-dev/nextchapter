@@ -71,7 +71,7 @@ export async function POST(req: NextRequest) {
   const documentType = typeof body.documentType === "string" ? body.documentType.slice(0, 40) : null;
 
   if (!plan) {
-    return NextResponse.json({ error: "Choose the ₦7,000 weekly pass or the ₦20,000 monthly pass." }, { status: 400 });
+    return NextResponse.json({ error: "Choose the ₦5,000 weekly pass or the ₦20,000 monthly pass." }, { status: 400 });
   }
   if (!email || !email.includes("@")) {
     return NextResponse.json({ error: "Enter the email address you want on the Paystack receipt." }, { status: 400 });

@@ -11,7 +11,7 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "Next Chapter | AI CV, Cover Letter & Personal Statement Studio for Nigerian Youth",
   description:
-    "Land high-paying jobs in Nigeria, UK, US, and Canada. Create ATS-beating CVs, targeted Cover Letters, and winning Personal Statements ready to download as PDF or MS Word (.docx). Plans start at ₦7,000/week and ₦20,000/month.",
+    "Land high-paying jobs in Nigeria, UK, US, and Canada. Create ATS-beating CVs, targeted Cover Letters, and winning Personal Statements ready to download as PDF or MS Word (.docx). Plans start at ₦5,000/week and ₦20,000/month.",
   keywords: [
     "Nigerian CV builder",
     "Next Chapter AI",

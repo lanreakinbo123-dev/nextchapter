@@ -17,18 +17,38 @@ const SECRET = process.env.PAYSTACK_SECRET_KEY || "sk_test_local_mock_only";
 const successfulWeekly = {
   status: "success",
   reference: "nc_weekly_ok",
-  amount: 700000,
-  requested_amount: 700000,
+  amount: 500000,
+  requested_amount: 500000,
   currency: "NGN",
   paid_at: new Date().toISOString(),
   customer: { id: 11, email: "paid.weekly@example.com", customer_code: "CUS_weekly" },
 };
 
+const successfulLegacyWeekly = {
+  status: "success",
+  reference: "nc_weekly_legacy_ok",
+  amount: 700000,
+  requested_amount: 700000,
+  currency: "NGN",
+  paid_at: new Date().toISOString(),
+  customer: { id: 13, email: "paid.legacy.weekly@example.com", customer_code: "CUS_legacy_weekly" },
+};
+
+const expiredLegacyWeekly = {
+  status: "success",
+  reference: "nc_weekly_legacy_expired",
+  amount: 700000,
+  requested_amount: 700000,
+  currency: "NGN",
+  paid_at: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString(),
+  customer: { id: 14, email: "expired.legacy.weekly@example.com", customer_code: "CUS_legacy_expired" },
+};
+
 const failedTx = {
   status: "failed",
   reference: "nc_failed",
-  amount: 700000,
-  requested_amount: 700000,
+  amount: 500000,
+  requested_amount: 500000,
   currency: "NGN",
   paid_at: new Date().toISOString(),
   customer: { id: 12, email: "failed@example.com" },
@@ -75,6 +95,16 @@ function startMockPaystack() {
       res.end(JSON.stringify({ status: true, data: successfulWeekly }));
       return;
     }
+    if (pathname === "/transaction/verify/nc_weekly_legacy_ok") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ status: true, data: successfulLegacyWeekly }));
+      return;
+    }
+    if (pathname === "/transaction/verify/nc_weekly_legacy_expired") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ status: true, data: expiredLegacyWeekly }));
+      return;
+    }
     if (pathname === "/transaction/verify/nc_failed") {
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ status: true, data: failedTx }));
@@ -109,6 +139,21 @@ function startMockPaystack() {
         JSON.stringify({
           status: true,
           data: { id: 11, email: "paid.weekly@example.com", transactions: [successfulWeekly], subscriptions: [] },
+        })
+      );
+      return;
+    }
+    if (pathname === "/customer/paid.legacy.weekly@example.com") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(
+        JSON.stringify({
+          status: true,
+          data: {
+            id: 13,
+            email: "paid.legacy.weekly@example.com",
+            transactions: [successfulLegacyWeekly],
+            subscriptions: [],
+          },
         })
       );
       return;
@@ -194,11 +239,11 @@ async function main() {
     }),
   });
   assert(started.res.status === 200 && started.body.authorizationUrl, "initialize returns a Paystack checkout URL");
-  assert(started.body.amountKobo === 700000, "weekly initialize charges 700000 kobo");
+  assert(started.body.amountKobo === 500000, "weekly initialize charges 500000 kobo");
   assert(String(started.body.callbackUrl || "").endsWith("/"), "initialize sets a site callback URL");
   const startedTx = initialized.get(started.body.reference);
   assert(startedTx?.callback_url === started.body.callbackUrl, "Paystack initialize receives the callback URL");
-  assert(startedTx?.amount === 700000, "Paystack initialize receives the weekly amount");
+  assert(startedTx?.amount === 500000, "Paystack initialize receives the weekly amount");
 
   const monthly = await jsonFetch("/api/payments/initialize", {
     method: "POST",
@@ -287,6 +332,50 @@ async function main() {
   });
   const emailBody = await emailClaim.json();
   assert(emailClaim.status === 200 && emailBody.paid === true, "paid email lookup unlocks access");
+
+  const legacyClaim = await fetch(`${APP}/api/payments/verify`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ reference: "nc_weekly_legacy_ok" }),
+  });
+  const legacyBody = await legacyClaim.json();
+  const legacyCookie = cookieFrom(legacyClaim);
+  assert(legacyClaim.status === 200 && legacyBody.paid === true, "legacy ₦7,000 weekly payment still unlocks access");
+  assert(legacyBody.plan === "weekly", "legacy ₦7,000 payment is treated as a weekly pass");
+  assert(Boolean(legacyCookie), "legacy ₦7,000 weekly payment sets the download cookie");
+  const legacyExpiryMs = Date.parse(legacyBody.expiresAt) - Date.now();
+  assert(
+    legacyExpiryMs > 6 * 24 * 60 * 60 * 1000 && legacyExpiryMs <= 7 * 24 * 60 * 60 * 1000 + 60_000,
+    "legacy weekly access still lasts 7 days from payment"
+  );
+
+  const legacyExport = await jsonFetch("/api/export", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Cookie: legacyCookie },
+    body: JSON.stringify({ title: "Legacy paid", content: "Legacy weekly download", format: "pdf" }),
+  });
+  assert(legacyExport.res.status === 200 && legacyExport.body.token, "legacy ₦7,000 weekly cookie can prepare a download");
+
+  const legacyEmailClaim = await fetch(`${APP}/api/payments/verify`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: "paid.legacy.weekly@example.com" }),
+  });
+  const legacyEmailBody = await legacyEmailClaim.json();
+  assert(
+    legacyEmailClaim.status === 200 && legacyEmailBody.paid === true,
+    "legacy ₦7,000 weekly email lookup still unlocks access"
+  );
+
+  const expiredLegacyClaim = await jsonFetch("/api/payments/verify", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ reference: "nc_weekly_legacy_expired" }),
+  });
+  assert(
+    expiredLegacyClaim.res.status === 402,
+    `legacy ₦7,000 weekly payment older than 7 days is rejected (got ${expiredLegacyClaim.res.status})`
+  );
 
   const paidDocx = await fetch(`${APP}/api/export-docx`, {
     method: "POST",

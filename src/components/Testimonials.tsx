@@ -33,7 +33,7 @@ export default function Testimonials() {
       type: "NYSC Trainee CV & Letter",
       salary: "Secured Bank Trainee Seat",
       quote:
-        "As an NYSC corp member, my biggest worry was 'I don't have enough corporate experience'. Next Chapter transformed my PPA accounting tasks into high-value banking competencies. The ₦7,000 weekly subscription is the best investment I made all year.",
+        "As an NYSC corp member, my biggest worry was 'I don't have enough corporate experience'. Next Chapter transformed my PPA accounting tasks into high-value banking competencies. The ₦5,000 weekly subscription is the best investment I made all year.",
     },
     {
       name: "Kemi Solanke",

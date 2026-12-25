@@ -33,10 +33,10 @@ export default function CtaSection({ onScrollToStudio, onOpenPricing }: CtaSecti
 
             <div className="flex flex-wrap items-center justify-center gap-4 text-xs sm:text-sm text-slate-300">
               <span className="px-3 py-1.5 rounded-lg bg-black/40 border border-white/10">
-                Weekly: <strong className="text-white">₦7,000</strong>
+                Weekly: <strong className="text-white">₦5,000</strong>
               </span>
               <span className="px-3 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400/30 text-amber-300 font-bold">
-                Monthly: <strong className="text-white">₦20,000</strong> (Save ₦8,000)
+                Monthly: <strong className="text-white">₦20,000</strong>
               </span>
             </div>
 

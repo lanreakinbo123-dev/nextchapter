@@ -18,7 +18,7 @@ export default function Footer() {
           </Link>
           <div className="flex flex-wrap items-center gap-5 text-sm">
             <Link href="/#studio" className="hover:text-amber-400 transition-colors">Builder</Link>
-            <Link href="/#pricing" className="hover:text-amber-400 transition-colors">₦7,000 / ₦20,000</Link>
+            <Link href="/#pricing" className="hover:text-amber-400 transition-colors">₦5,000 / ₦20,000</Link>
             <Link href="/#faq" className="hover:text-amber-400 transition-colors">FAQ</Link>
             <Link href="/privacy" className="hover:text-amber-400 transition-colors">Privacy</Link>
             <button

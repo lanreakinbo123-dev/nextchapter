@@ -20,7 +20,7 @@ export default function Benefits({ onScrollToStudio }: BenefitsProps) {
     "AI injects quantifiable results: revenue in Naira (₦), efficiency gains (%), and user scale",
     "Hyper-targeted Cover Letters addressing company pain points and specific hiring leads",
     "Structured academic personal statements that meet UK Chevening and Canada visa scrutiny",
-    "Unlimited generations and instant PDF & MS Word (.docx) downloads from ₦7,000/week",
+    "Unlimited generations and instant PDF & MS Word (.docx) downloads from ₦5,000/week",
   ];
 
   return (

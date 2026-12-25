@@ -6,11 +6,14 @@ export const PAYSTACK_LINKS = {
   monthly: "https://paystack.shop/pay/sib3xbc6ly",
 } as const;
 
+/** Previous weekly list price. Still accepted while that pass is inside its 7-day window. */
+export const LEGACY_WEEKLY_AMOUNT_KOBO = 700_000;
+
 export const PLANS = {
   weekly: {
     id: "weekly" as const,
-    amountKobo: 700_000,
-    amountNaira: 7_000,
+    amountKobo: 500_000,
+    amountNaira: 5_000,
     durationMs: 7 * 24 * 60 * 60 * 1000,
     label: "Weekly Pass",
   },
@@ -76,11 +79,15 @@ function sessionSecret(): string {
   return (process.env.PAYMENT_SESSION_SECRET || "").trim() || getPaystackSecret();
 }
 
+function isWeeklyAmount(value: number): boolean {
+  return value === PLANS.weekly.amountKobo || value === LEGACY_WEEKLY_AMOUNT_KOBO;
+}
+
 export function planFromAmounts(amount?: number | null, requestedAmount?: number | null): PlanId | null {
   const candidates = [requestedAmount, amount].filter((n): n is number => typeof n === "number" && n > 0);
   for (const value of candidates) {
     if (value === PLANS.monthly.amountKobo) return "monthly";
-    if (value === PLANS.weekly.amountKobo) return "weekly";
+    if (isWeeklyAmount(value)) return "weekly";
   }
   // Customer-paid Paystack fees can make `amount` slightly higher than the plan price.
   const basis = candidates[0];
@@ -88,6 +95,7 @@ export function planFromAmounts(amount?: number | null, requestedAmount?: number
   if (basis >= PLANS.monthly.amountKobo && basis < Math.round(PLANS.monthly.amountKobo * 1.15)) {
     return "monthly";
   }
+  // Current ₦5,000 weekly, previous ₦7,000 weekly, and Paystack fees on either.
   if (basis >= PLANS.weekly.amountKobo && basis < PLANS.monthly.amountKobo) {
     return "weekly";
   }
@@ -109,7 +117,7 @@ export function accessFromTransaction(tx: PaystackTransaction): PaidAccess | { e
   }
   const plan = planFromAmounts(tx.amount, tx.requested_amount);
   if (!plan) {
-    return { error: "This payment does not match the ₦7,000 weekly or ₦20,000 monthly pass." };
+    return { error: "This payment does not match the ₦5,000 weekly or ₦20,000 monthly pass." };
   }
   const paidAt = paidAtMs(tx);
   const exp = paidAt + PLANS[plan].durationMs;
@@ -182,7 +190,7 @@ export async function initializePaystackTransaction(input: {
   }
   const plan = PLANS[input.plan];
   if (!plan) {
-    return { error: "Choose the ₦7,000 weekly pass or the ₦20,000 monthly pass." };
+    return { error: "Choose the ₦5,000 weekly pass or the ₦20,000 monthly pass." };
   }
 
   try {
