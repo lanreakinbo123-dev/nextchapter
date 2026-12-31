@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import DocumentStudio from "@/components/DocumentStudio";
@@ -14,6 +14,7 @@ import { SAMPLE_COVER_LETTER, SAMPLE_CV } from "@/lib/sample-documents";
 import { readGuestDraft, writeGuestDraft } from "@/lib/guest-draft";
 import {
   EXPERIENCE_CHOICES,
+  experienceHeading,
   experienceLevelFromChoice,
   recommendedCvTemplates,
   stepsForDocument,
@@ -69,6 +70,7 @@ type BuilderDraft = {
   university: string;
   pastedCV: string;
   cvTemplate: CvTemplateId;
+  accentColour: string;
   coverLetterTemplate: LetterTemplateId;
   personalStatementTemplate: LetterTemplateId;
   jobEntries: JobEntry[];
@@ -114,6 +116,7 @@ function blankDraft(documentType: BuilderDocument): BuilderDraft {
     university: "",
     pastedCV: "",
     cvTemplate: "clean",
+    accentColour: "#1D395D",
     coverLetterTemplate: "clean",
     personalStatementTemplate: "serif",
     jobEntries: [emptyJob()],
@@ -126,20 +129,11 @@ function blankDraft(documentType: BuilderDocument): BuilderDraft {
   };
 }
 
-const TEMPLATE_SWATCHES: Record<string, string[]> = {
-  navysidebar: ["#1D395D", "#C8A35E", "#EFF3F7"],
-  sidebar: ["#334155", "#E2E8F0", "#0F172A"],
-  navy: ["#17304C", "#C8A35E", "#F8FAFC"],
-  serif: ["#1F2937", "#94A3B8", "#FFFFFF"],
-  banded: ["#334155", "#CBD5E1", "#F8FAFC"],
-  clean: ["#059669", "#334155", "#FFFFFF"],
-  compact: ["#059669", "#0F172A", "#FFFFFF"],
-};
-
 export default function BuilderWizard({ documentType }: { documentType: BuilderDocument }) {
   const [draft, setDraft] = useState<BuilderDraft>(() => blankDraft(documentType));
   const [ready, setReady] = useState(false);
   const [uploadStatus, setUploadStatus] = useState("");
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   const steps = useMemo(() => stepsForDocument(documentType, draft.startMode), [documentType, draft.startMode]);
   const stepIndex = Math.max(0, steps.indexOf(draft.builderStep));
@@ -277,7 +271,20 @@ export default function BuilderWizard({ documentType }: { documentType: BuilderD
 
       <section className="flex-1 pt-36 pb-28 px-4">
         <div className="max-w-3xl mx-auto">
-          <h1 className="text-3xl sm:text-4xl font-black text-white">{title}</h1>
+          {step === "template" ? (
+            <div>
+              {documentType === "cv" ? (
+                <p className="text-sm font-bold uppercase tracking-wider text-amber-400">
+                  {experienceHeading(draft.experienceChoice, draft.experienceLevel)}
+                </p>
+              ) : null}
+              <h1 className="mt-2 text-3xl sm:text-4xl font-black text-white">
+                {documentType === "cv" ? "Pick a CV template" : "Pick a template"}
+              </h1>
+            </div>
+          ) : (
+            <h1 className="text-3xl sm:text-4xl font-black text-white">{title}</h1>
+          )}
 
           {step === "start" && (
             <div className="mt-8 grid gap-3">
@@ -340,8 +347,8 @@ export default function BuilderWizard({ documentType }: { documentType: BuilderD
           )}
 
           {step === "template" && (
-            <div className="mt-8">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="mt-8 pb-28">
+              <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
                 {(documentType === "cv" ? CV_TEMPLATES : LETTER_TEMPLATES)
                   .slice()
                   .sort((a, b) => {
@@ -364,38 +371,27 @@ export default function BuilderWizard({ documentType }: { documentType: BuilderD
                           if (documentType === "cv") update({ cvTemplate: template.id as CvTemplateId });
                           else if (documentType === "cover_letter") update({ coverLetterTemplate: template.id as LetterTemplateId });
                           else update({ personalStatementTemplate: template.id as LetterTemplateId });
+                          setPreviewOpen(true);
                         }}
-                        className={`text-left rounded-2xl border overflow-hidden ${selected ? "border-amber-400" : "border-white/10"}`}
+                        className={`text-left rounded-2xl border overflow-hidden ${selected ? "border-amber-400 ring-2 ring-amber-400/70" : "border-white/10"}`}
                       >
-                        <div className="h-36 overflow-hidden bg-white pointer-events-none">
-                          <div className="origin-top-left scale-[0.38] w-[263%]">
-                            {documentType === "cv" ? (
-                              <CvPreview data={SAMPLE_CV} template={template.id as CvTemplateId} />
-                            ) : (
-                              <LetterPreview data={SAMPLE_COVER_LETTER} template={template.id as LetterTemplateId} />
-                            )}
-                          </div>
-                        </div>
-                        <div className="px-4 py-3 bg-[#0b1220]">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-sm font-bold text-white">{template.name}</span>
-                            <span className="flex gap-1">
-                              {(TEMPLATE_SWATCHES[template.id] || ["#d97706"]).map((colour) => (
-                                <span key={colour} className="w-3 h-3 rounded-full border border-white/20" style={{ background: colour }} />
-                              ))}
-                            </span>
-                          </div>
+                        <TemplateThumb>
+                          {documentType === "cv" ? (
+                            <CvPreview data={SAMPLE_CV} template={template.id as CvTemplateId} accent={draft.accentColour} />
+                          ) : (
+                            <LetterPreview data={SAMPLE_COVER_LETTER} template={template.id as LetterTemplateId} />
+                          )}
+                        </TemplateThumb>
+                        <div className="px-3 py-2 bg-[#0b1220]">
+                          <span className="text-xs sm:text-sm font-bold text-white">{template.name}</span>
                           {documentType === "cv" && recommendedCvTemplates(draft.experienceLevel).includes(template.id) ? (
-                            <p className="mt-1 text-[11px] text-amber-300">Recommended for your experience</p>
+                            <p className="mt-1 text-[11px] text-amber-300">Recommended</p>
                           ) : null}
                         </div>
                       </button>
                     );
                   })}
               </div>
-              <button type="button" onClick={() => go(1)} className="mt-4 text-sm font-bold text-slate-300 hover:text-white">
-                Choose later
-              </button>
             </div>
           )}
 
@@ -512,7 +508,50 @@ export default function BuilderWizard({ documentType }: { documentType: BuilderD
         </div>
       </section>
 
-      {step !== "start" && step !== "experience" && (
+      {previewOpen && step === "template" ? (
+        <div className="fixed inset-0 z-[80] bg-black/80 backdrop-blur-md p-4 pt-24 overflow-y-auto">
+          <div className="max-w-3xl mx-auto bg-white rounded-2xl relative">
+            <button type="button" onClick={() => setPreviewOpen(false)} className="absolute top-3 right-3 z-10 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white">
+              Close
+            </button>
+            {documentType === "cv" ? (
+              <CvPreview data={SAMPLE_CV} template={draft.cvTemplate} accent={draft.accentColour} />
+            ) : (
+              <LetterPreview
+                data={SAMPLE_COVER_LETTER}
+                template={documentType === "cover_letter" ? draft.coverLetterTemplate : draft.personalStatementTemplate}
+              />
+            )}
+          </div>
+        </div>
+      ) : null}
+
+      {step === "template" ? (
+        <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-white/10 bg-[#070b18]/95 p-4">
+          <div className="max-w-5xl mx-auto flex flex-col sm:flex-row sm:items-center gap-3">
+            <div className="flex items-center gap-2">
+              {["#1D395D", "#C8A35E", "#059669", "#334155"].map((colour) => (
+                <button
+                  key={colour}
+                  type="button"
+                  aria-label={`Use colour ${colour}`}
+                  onClick={() => update({ accentColour: colour })}
+                  className={`w-8 h-8 rounded-full border-2 ${draft.accentColour === colour ? "border-white" : "border-white/20"}`}
+                  style={{ background: colour }}
+                />
+              ))}
+            </div>
+            <div className="flex gap-3 sm:ml-auto w-full sm:w-auto">
+              <button type="button" onClick={() => go(1)} className="flex-1 sm:flex-none px-5 py-3 rounded-xl font-bold text-white border border-white/20">
+                Choose later
+              </button>
+              <button type="button" onClick={() => go(1)} className="flex-1 sm:flex-none px-5 py-3 rounded-xl font-bold text-white bg-amber-600 hover:bg-amber-500">
+                Continue
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : step !== "start" && step !== "experience" ? (
         <div className="fixed bottom-0 left-0 right-0 border-t border-white/10 bg-[#070b18]/95 p-4">
           <div className="max-w-3xl mx-auto">
             <button
@@ -524,7 +563,7 @@ export default function BuilderWizard({ documentType }: { documentType: BuilderD
             </button>
           </div>
         </div>
-      )}
+      ) : null}
     </main>
   );
 
@@ -545,6 +584,40 @@ export default function BuilderWizard({ documentType }: { documentType: BuilderD
       certificationFields: draft.certificationFields.map((item, itemIndex) => (itemIndex === index ? { ...item, ...patch } : item)),
     });
   }
+}
+
+function TemplateThumb({ children }: { children: React.ReactNode }) {
+  const frameRef = useRef<HTMLDivElement>(null);
+  const pageRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(0.22);
+
+  useEffect(() => {
+    const frame = frameRef.current;
+    const page = pageRef.current;
+    if (!frame || !page) return;
+    const update = () => {
+      const width = page.scrollWidth || 794;
+      const height = page.scrollHeight || 1123;
+      setScale(Math.min(frame.clientWidth / width, frame.clientHeight / height));
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(frame);
+    observer.observe(page);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div ref={frameRef} className="relative w-full aspect-[210/297] overflow-hidden bg-white">
+      <div
+        ref={pageRef}
+        className="absolute top-0 left-1/2 origin-top"
+        style={{ width: 794, transform: `translateX(-50%) scale(${scale})` }}
+      >
+        {children}
+      </div>
+    </div>
+  );
 }
 
 function ChoiceCard({

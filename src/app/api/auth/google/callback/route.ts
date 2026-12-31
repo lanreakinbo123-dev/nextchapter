@@ -16,7 +16,8 @@ import {
 export const dynamic = "force-dynamic";
 
 function fail(req: NextRequest, code: string) {
-  const res = NextResponse.redirect(studioRedirect(req, code));
+  const stored = decodeGoogleOAuthCookie(req.cookies.get(GOOGLE_OAUTH_COOKIE)?.value);
+  const res = NextResponse.redirect(studioRedirect(req, code, stored?.next));
   clearGoogleOAuthCookie(res, requestIsHttps(req));
   return res;
 }
@@ -60,7 +61,7 @@ export async function GET(req: NextRequest) {
       [profile.email]
     );
 
-    const res = NextResponse.redirect(studioRedirect(req));
+    const res = NextResponse.redirect(studioRedirect(req, undefined, stored?.next));
     applyAccountCookie(res, profile.email);
     clearGoogleOAuthCookie(res, requestIsHttps(req));
     return res;

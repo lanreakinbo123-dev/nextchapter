@@ -204,131 +204,13 @@ async function main() {
     await waitForApp(APP_OFF);
 
     const page = await fetch(`${APP}/job-description-cv-matcher`);
-    const html = await page.text();
-    assert(page.ok, "matcher page loads when the flag is on");
-    assert(html.includes("Job Description CV Matcher"), "matcher page has its own H1");
-    assert(html.includes("₦2,000"), "matcher page shows the ₦2,000 price");
-    assert(html.includes("2 more times within 24 hours") || html.includes("regenerate up to 2"), "matcher page states the regeneration policy");
-
-    const offPage = await fetch(`${APP_OFF}/job-description-cv-matcher`);
-    const offHtml = await offPage.text();
-    assert(offPage.ok && offHtml.includes("not available yet"), "FEATURE_JD_MATCHER=false hides the paid matcher");
-
-    const guest = await fetch(`${APP}/api/jd-matcher/checkout`, { method: "POST", body: matcherForm() });
-    assert(guest.status === 401, "signed-out visitors cannot start matcher checkout");
-
+    assert(page.status === 404, "matcher page is removed from the site");
+    const checkout = await fetch(`${APP}/api/jd-matcher/checkout`, { method: "POST" });
+    assert(checkout.status === 404, "matcher checkout API is removed");
+    const home = await fetch(`${APP}/`);
+    const homeHtml = await home.text();
+    assert(!homeHtml.includes("job-description-cv-matcher") && !homeHtml.includes("CV Matcher"), "homepage does not mention the matcher");
     const cookie = await login(APP);
-    const started = await fetch(`${APP}/api/jd-matcher/checkout`, {
-      method: "POST",
-      headers: { Cookie: cookie },
-      body: matcherForm(),
-    });
-    const startedBody = await started.json();
-    assert(started.ok && startedBody.authorizationUrl, "logged-in matcher checkout returns a Paystack URL");
-    assert(startedBody.amountKobo === 200000, "matcher checkout quotes 200000 kobo");
-    assert(startedBody.serviceCode === "jd_cv_matcher", "matcher checkout returns the service code");
-    const paystackInit = initialized.get(startedBody.reference);
-    assert(paystackInit?.amount === 200000, "Paystack initialize receives exactly 200000 kobo");
-    assert(paystackInit?.currency === "NGN", "Paystack initialize uses NGN");
-    assert(paystackInit?.metadata?.service_code === "jd_cv_matcher", "Paystack initialize sends the matcher service code");
-    assert(String(startedBody.callbackUrl || "").includes("/job-description-cv-matcher"), "matcher callback returns to the matcher page");
-
-    const beforePay = await fetch(`${APP}/api/jd-matcher/export`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Cookie: cookie },
-      body: JSON.stringify({ reference: startedBody.reference, format: "pdf" }),
-    });
-    assert(beforePay.status === 402, "report download stays locked before verification");
-
-    const verifiedRes = await fetch(`${APP}/api/jd-matcher/verify`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Cookie: cookie },
-      body: JSON.stringify({ reference: startedBody.reference }),
-    });
-    const verifiedBody = await verifiedRes.json();
-    assert(verifiedRes.ok && verifiedBody.paid && typeof verifiedBody.report?.score === "number", "return verification unlocks one analysis");
-    assert(Array.isArray(verifiedBody.report.recommendations) && verifiedBody.report.recommendations.length > 0, "analysis returns CV recommendations");
-
-    const replay = await fetch(`${APP}/api/jd-matcher/verify`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Cookie: cookie },
-      body: JSON.stringify({ reference: startedBody.reference }),
-    });
-    const replayBody = await replay.json();
-    assert(replay.ok && replayBody.alreadyPaid === true, "replaying the same reference does not start a second grant path");
-
-    const reportsAfterReplay = await fetch(`${APP}/api/jd-matcher/reports?reference=${encodeURIComponent(startedBody.reference)}`, {
-      headers: { Cookie: cookie },
-    });
-    const reportsBody = await reportsAfterReplay.json();
-    assert(reportsBody.order?.analysisCount === 1, "replaying verify does not consume an extra analysis");
-
-    const passVerify = await fetch(`${APP}/api/payments/verify`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ reference: startedBody.reference }),
-    });
-    assert(passVerify.status === 409, "matcher payment is not accepted as a weekly/monthly pass");
-    const passCookie = cookieFrom(passVerify, "nc_download_access");
-    assert(!passCookie, "matcher payment does not set the document download cookie");
-
-    const webhookPayload = JSON.stringify({ event: "charge.success", data: { reference: startedBody.reference } });
-    const signature = createHmac("sha512", SECRET).update(webhookPayload).digest("hex");
-    const webhook1 = await fetch(`${APP}/api/paystack/webhook`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-paystack-signature": signature },
-      body: webhookPayload,
-    });
-    const webhook2 = await fetch(`${APP}/api/paystack/webhook`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-paystack-signature": signature },
-      body: webhookPayload,
-    });
-    assert(webhook1.ok && webhook2.ok, "webhook accepts a signed matcher charge.success and a replay");
-    const afterWebhook = await fetch(`${APP}/api/jd-matcher/reports?reference=${encodeURIComponent(startedBody.reference)}`, {
-      headers: { Cookie: cookie },
-    });
-    const afterWebhookBody = await afterWebhook.json();
-    assert(afterWebhookBody.order?.status === "paid" && afterWebhookBody.order?.analysisCount === 1, "webhook replay does not double-grant analysis");
-
-    const regen1 = await fetch(`${APP}/api/jd-matcher/verify`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Cookie: cookie },
-      body: JSON.stringify({ reference: startedBody.reference, regenerate: true }),
-    });
-    const regen2 = await fetch(`${APP}/api/jd-matcher/verify`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Cookie: cookie },
-      body: JSON.stringify({ reference: startedBody.reference, regenerate: true }),
-    });
-    const regen3 = await fetch(`${APP}/api/jd-matcher/verify`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Cookie: cookie },
-      body: JSON.stringify({ reference: startedBody.reference, regenerate: true }),
-    });
-    assert(regen1.ok && regen2.ok, "two regenerations are allowed within 24 hours");
-    assert(regen3.status === 429, "a third regeneration is refused");
-
-    const pdf = await fetch(`${APP}/api/jd-matcher/export`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Cookie: cookie },
-      body: JSON.stringify({ reference: startedBody.reference, format: "pdf" }),
-    });
-    const pdfBytes = Buffer.from(await pdf.arrayBuffer());
-    assert(pdf.ok && pdfBytes.subarray(0, 4).toString() === "%PDF", "paid matcher report downloads as PDF");
-
-    const docx = await fetch(`${APP}/api/jd-matcher/export`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Cookie: cookie },
-      body: JSON.stringify({ reference: startedBody.reference, format: "docx" }),
-    });
-    const docxBytes = Buffer.from(await docx.arrayBuffer());
-    assert(docx.ok && docxBytes.subarray(0, 2).toString() === "PK", "paid matcher report downloads as Word");
-
-    const dashboard = await fetch(`${APP}/api/jd-matcher/reports`, { headers: { Cookie: cookie } });
-    const dashboardBody = await dashboard.json();
-    assert(dashboard.ok && dashboardBody.orders?.some((order) => order.reference === startedBody.reference && order.status === "paid"), "dashboard lists the paid matcher purchase");
-    assert(dashboardBody.reports?.some((report) => report.reference === startedBody.reference), "dashboard lists the matcher report");
 
     const generateCv = await fetch(`${APP}/api/generate`, {
       method: "POST",

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import AuthPanel, { clearAuthResume, readAuthResume } from "@/components/AuthPanel";
 import LetterPreview from "@/components/LetterPreview";
 import { LETTER_TEMPLATES, type LetterTemplateId } from "@/lib/letter-templates";
 import { SUPPORTING_STATEMENT_PASS_COPY } from "@/lib/supporting-statement-copy";
@@ -35,14 +36,24 @@ export default function SupportingStatementGenerator() {
   const [content, setContent] = useState("");
   const [statementId, setStatementId] = useState<number | null>(null);
   const [accountEmail, setAccountEmail] = useState<string | null>(null);
-  const [authEmail, setAuthEmail] = useState("");
-  const [authPassword, setAuthPassword] = useState("");
-  const [authMode, setAuthMode] = useState<"login" | "register">("login");
   const [needsAuth, setNeedsAuth] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [access, setAccess] = useState<Access | null>(null);
   const [saved, setSaved] = useState<SavedStatement[]>([]);
+  const [draftReady, setDraftReady] = useState(false);
+
+  useEffect(() => {
+    if (!draftReady) return;
+    try {
+      localStorage.setItem(
+        "nextchapter_supporting_draft",
+        JSON.stringify({ fullName, jobTitle, organisation, jobDescription, personSpecification, experience, qualifications })
+      );
+    } catch {
+      /* storage unavailable */
+    }
+  }, [draftReady, fullName, jobTitle, organisation, jobDescription, personSpecification, experience, qualifications]);
 
   const refreshAccount = async () => {
     const res = await fetch("/api/auth/me", { credentials: "include" });
@@ -61,8 +72,43 @@ export default function SupportingStatementGenerator() {
 
   useEffect(() => {
     void (async () => {
+      try {
+        const raw = localStorage.getItem("nextchapter_supporting_draft");
+        if (raw) {
+          const savedDraft = JSON.parse(raw) as Record<string, string>;
+          if (savedDraft.fullName) setFullName(savedDraft.fullName);
+          if (savedDraft.jobTitle) setJobTitle(savedDraft.jobTitle);
+          if (savedDraft.organisation) setOrganisation(savedDraft.organisation);
+          if (savedDraft.jobDescription) setJobDescription(savedDraft.jobDescription);
+          if (savedDraft.personSpecification) setPersonSpecification(savedDraft.personSpecification);
+          if (savedDraft.experience) setExperience(savedDraft.experience);
+          if (savedDraft.qualifications) setQualifications(savedDraft.qualifications);
+        }
+      } catch {
+        /* storage unavailable */
+      }
       const email = await refreshAccount();
       if (email) await refreshDashboard();
+      setDraftReady(true);
+      const resume = readAuthResume();
+      if (email && resume?.path === "/supporting-statement-generator" && resume.action === "checkout") {
+        clearAuthResume();
+        setNeedsAuth(false);
+        setBusy(true);
+        try {
+          const checkout = await fetch("/api/supporting-statement/checkout", { method: "POST", credentials: "include" });
+          const checkoutData = await checkout.json();
+          if (checkout.ok && checkoutData.authorizationUrl) {
+            window.location.href = checkoutData.authorizationUrl;
+            return;
+          }
+          setError(checkoutData.error || "Checkout could not be started.");
+        } catch {
+          setError("Checkout could not be started.");
+        } finally {
+          setBusy(false);
+        }
+      }
       const params = new URLSearchParams(window.location.search);
       const returned = params.get("reference") || params.get("trxref") || "";
       const openId = Number(params.get("id") || 0);
@@ -116,29 +162,6 @@ export default function SupportingStatementGenerator() {
       window.location.href = data.authorizationUrl;
     } catch (err) {
       setError(err instanceof Error ? err.message : "Checkout could not be started.");
-      setBusy(false);
-    }
-  };
-
-  const submitAuth = async (event: React.FormEvent) => {
-    event.preventDefault();
-    setBusy(true);
-    setError("");
-    try {
-      const res = await fetch(authMode === "register" ? "/api/auth/register" : "/api/auth/login", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: authEmail, password: authPassword }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Could not log in.");
-      setAccountEmail(data.email);
-      setNeedsAuth(false);
-      await refreshDashboard();
-      await startCheckout();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not log in.");
       setBusy(false);
     }
   };
@@ -300,17 +323,19 @@ export default function SupportingStatementGenerator() {
       </div>
 
       {needsAuth && (
-        <form onSubmit={(event) => void submitAuth(event)} className="glass-panel rounded-2xl p-6 border border-amber-500/30 space-y-3">
-          <h2 className="text-lg font-bold text-white">Log in before payment</h2>
-          <input type="email" value={authEmail} onChange={(e) => setAuthEmail(e.target.value)} placeholder="Email" className="w-full px-3 py-2.5 rounded-xl bg-black/40 border border-white/10 text-white text-sm" />
-          <input type="password" value={authPassword} onChange={(e) => setAuthPassword(e.target.value)} placeholder="Password, 8+ characters" className="w-full px-3 py-2.5 rounded-xl bg-black/40 border border-white/10 text-white text-sm" />
-          <button type="submit" disabled={busy} className="w-full py-3 rounded-xl font-bold text-sm text-white bg-amber-600 hover:bg-amber-500 disabled:opacity-60">
-            {authMode === "register" ? "Create account and continue" : "Log in and continue"}
-          </button>
-          <button type="button" onClick={() => setAuthMode(authMode === "login" ? "register" : "login")} className="text-xs text-amber-400">
-            {authMode === "login" ? "Need an account? Register" : "Already have an account? Log in"}
-          </button>
-        </form>
+        <div className="glass-panel rounded-2xl p-6 border border-amber-500/30">
+          <AuthPanel
+            title="Log in before payment"
+            nextPath="/supporting-statement-generator"
+            resumeAction="checkout"
+            onAuthenticated={async (email) => {
+              setAccountEmail(email);
+              setNeedsAuth(false);
+              await refreshDashboard();
+              await startCheckout();
+            }}
+          />
+        </div>
       )}
 
       {content && (

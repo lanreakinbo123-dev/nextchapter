@@ -48,6 +48,15 @@ export function experienceLevelFromChoice(choice: string): string {
   return EXPERIENCE_CHOICES.find((item) => item.id === choice)?.level || "entry";
 }
 
+export function experienceHeading(choice: string, level: string): string {
+  const match = EXPERIENCE_CHOICES.find((item) => item.id === choice);
+  if (match) return `${match.label} of experience`;
+  if (level === "student") return "No experience";
+  if (level === "senior") return "7+ years of experience";
+  if (level === "mid") return "4–6 years of experience";
+  return "1–3 years of experience";
+}
+
 export function stepsForDocument(documentType: BuilderDocument, startMode: "create" | "upload" = "create"): BuilderStepId[] {
   if (documentType === "cv") {
     if (startMode === "upload") {

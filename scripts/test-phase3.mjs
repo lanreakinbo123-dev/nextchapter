@@ -338,19 +338,7 @@ async function main() {
     assert(dashboardBody.access?.expiresAt, "dashboard shows the 7-day access window");
 
     const matcherPage = await fetch(`${APP}/job-description-cv-matcher`);
-    assert(matcherPage.ok, "matcher page still loads");
-    const matcherCheckout = await fetch(`${APP}/api/jd-matcher/checkout`, {
-      method: "POST",
-      headers: { Cookie: cookie },
-      body: (() => {
-        const form = new FormData();
-        form.set("file", new Blob([samplePdf()], { type: "application/pdf" }), "sample-cv.pdf");
-        form.set("jobDescription", "Graduate Analyst role requiring Excel, SQL, communication, analysis, and weekly reporting.");
-        return form;
-      })(),
-    });
-    const matcherBody = await matcherCheckout.json();
-    assert(matcherCheckout.ok && matcherBody.amountKobo === 200000, "matcher checkout still charges 200000 kobo");
+    assert(matcherPage.status === 404, "matcher page stays removed");
 
     for (const documentType of ["cv", "cover_letter", "personal_statement", "statement_of_purpose"]) {
       const generate = await fetch(`${APP}/api/generate`, {

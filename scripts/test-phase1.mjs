@@ -98,11 +98,17 @@ async function main() {
     assert(cvBuilder.ok, "CV builder route loads");
     assert(!homeHtml.includes("Simple pricing"), "homepage no longer includes the Simple pricing section");
     assert(homeHtml.includes("/pricing"), "homepage links pricing to /pricing");
+    assert(!homeHtml.includes("job-description-cv-matcher") && !homeHtml.includes("CV Matcher"), "homepage and footer do not mention the matcher");
+    const matcherPage = await fetch(`${APP}/job-description-cv-matcher`);
+    assert(matcherPage.status === 404, "matcher page is removed from the site");
+    const matcherApi = await fetch(`${APP}/api/jd-matcher/checkout`, { method: "POST" });
+    assert(matcherApi.status === 404, "matcher checkout API is removed");
     assert(homeHtml.includes('aria-roledescription="carousel"'), "homepage template previews are a carousel");
     const pricingPage = await fetch(`${APP}/pricing`);
     const pricingHtml = await pricingPage.text();
     assert(pricingPage.ok, "pricing page loads");
     assert(pricingHtml.includes("Simple pricing"), "pricing page still shows the existing pricing section");
+    assert(pricingHtml.includes("Log in"), "pricing page includes the header login");
 
     const atsPage = await fetch(`${APP}/ats-cv-checker`);
     const atsHtml = await atsPage.text();

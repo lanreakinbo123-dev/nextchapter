@@ -10,7 +10,13 @@ export type GoogleOAuthState = {
   state: string;
   verifier: string;
   exp: number;
+  next?: string;
 };
+
+export function safeNextPath(value: string | null | undefined): string | undefined {
+  if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("://")) return undefined;
+  return value;
+}
 
 export type GoogleProfile = {
   email: string;
@@ -146,10 +152,11 @@ export function googleOAuthExpiry(): number {
   return Date.now() + OAUTH_TTL_MS;
 }
 
-export function studioRedirect(req: NextRequest, errorCode?: string): URL {
-  const url = new URL("/", requestOrigin(req));
+export function studioRedirect(req: NextRequest, errorCode?: string, nextPath?: string): URL {
+  const safeNext = safeNextPath(nextPath);
+  const url = new URL(safeNext || "/", requestOrigin(req));
   if (errorCode) url.searchParams.set("auth_error", errorCode);
-  url.hash = "studio";
+  if (!safeNext) url.hash = "studio";
   return url;
 }
 

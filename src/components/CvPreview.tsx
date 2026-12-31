@@ -8,6 +8,7 @@ import PageFillFrame from "@/components/PageFillFrame";
 interface Props {
   data: CvData;
   template: CvTemplateId;
+  accent?: string;
 }
 
 const contactRows = (d: CvData) =>
@@ -504,7 +505,7 @@ function CompactT({ d }: { d: CvData }) {
   );
 }
 
-export default function CvPreview({ data, template }: Props) {
+export default function CvPreview({ data, template, accent }: Props) {
   let preview: React.ReactNode = null;
   switch (template) {
     case "navysidebar":
@@ -531,7 +532,9 @@ export default function CvPreview({ data, template }: Props) {
   }
   return (
     <PageFillFrame charCount={cvContentChars(data)} kind="cv">
-      {preview}
+      <div className={accent ? "cv-accent-preview" : undefined} style={accent ? ({ ["--cv-accent"]: accent } as React.CSSProperties) : undefined}>
+        {preview}
+      </div>
     </PageFillFrame>
   );
 }

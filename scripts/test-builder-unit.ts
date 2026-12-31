@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
 import {
   documentFromSlug,
+  experienceHeading,
   experienceLevelFromChoice,
   recommendedCvTemplates,
   stepsForDocument,
 } from "../src/lib/builder-flow";
+import { safeNextPath } from "../src/lib/google-auth";
 
 assert.equal(documentFromSlug("cv"), "cv");
 assert.equal(documentFromSlug("cover-letter"), "cover_letter");
@@ -27,5 +30,48 @@ assert.deepEqual(stepsForDocument("personal_statement")[0], "programme");
 assert.deepEqual(stepsForDocument("statement_of_purpose")[0], "programme");
 assert.ok(recommendedCvTemplates("student").includes("clean"));
 assert.ok(recommendedCvTemplates("senior").includes("sidebar"));
+assert.equal(experienceHeading("7-10", "senior"), "7–10 years of experience");
+assert.equal(safeNextPath("/supporting-statement-generator"), "/supporting-statement-generator");
+assert.equal(safeNextPath("/linkedin-profile-optimiser"), "/linkedin-profile-optimiser");
+assert.equal(safeNextPath("/pricing"), "/pricing");
+assert.equal(safeNextPath("/build/cv?step=finalise"), "/build/cv?step=finalise");
+assert.equal(safeNextPath("https://evil.example"), undefined);
+assert.equal(safeNextPath("//evil.example"), undefined);
+
+assert.equal(existsSync("src/app/job-description-cv-matcher/page.tsx"), false, "matcher page file is deleted");
+assert.equal(existsSync("src/app/api/jd-matcher/checkout/route.ts"), false, "matcher checkout route is deleted");
+assert.equal(existsSync("src/components/JdMatcher.tsx"), false, "matcher UI component is deleted");
+
+const uiFiles = [
+  "src/components/Navbar.tsx",
+  "src/components/Footer.tsx",
+  "src/components/Hero.tsx",
+  "src/components/ServicePromos.tsx",
+  "src/components/DocumentStudio.tsx",
+  "src/app/page.tsx",
+  "src/app/pricing/page.tsx",
+];
+for (const file of uiFiles) {
+  const source = readFileSync(file, "utf8");
+  assert.equal(source.includes("job-description-cv-matcher"), false, `${file} does not link the matcher`);
+  assert.equal(source.includes("CV Matcher"), false, `${file} does not mention the matcher`);
+}
+
+const googleSurfaces = [
+  "src/components/AuthPanel.tsx",
+  "src/components/Navbar.tsx",
+  "src/components/DocumentStudio.tsx",
+  "src/components/SupportingStatementGenerator.tsx",
+  "src/components/LinkedInOptimiser.tsx",
+  "src/components/Pricing.tsx",
+];
+for (const file of googleSurfaces) {
+  const source = readFileSync(file, "utf8");
+  assert.ok(source.includes("Continue with Google") || source.includes("AuthPanel"), `${file} offers Google sign-in`);
+}
+assert.ok(readFileSync("src/components/AuthPanel.tsx", "utf8").includes("Continue with Google"));
+assert.ok(readFileSync("src/components/builder/BuilderWizard.tsx", "utf8").includes("Pick a CV template"));
+assert.ok(readFileSync("src/components/builder/BuilderWizard.tsx", "utf8").includes("aspect-[210/297]"));
+assert.ok(readFileSync("src/components/builder/BuilderWizard.tsx", "utf8").includes("Choose later"));
 
 console.log("All builder unit checks passed.");

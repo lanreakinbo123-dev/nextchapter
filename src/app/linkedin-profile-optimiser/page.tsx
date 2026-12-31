@@ -66,7 +66,7 @@ export default async function LinkedInProfileOptimiserPage() {
           ) : (
             <div className="glass-panel rounded-2xl p-6 border border-white/10">
               <p className="text-sm text-slate-300">This paid service is not available yet. The CV Builder and free tools remain available.</p>
-              <Link href="/#studio" className="mt-4 inline-block text-sm font-bold text-amber-400">CV Builder</Link>
+              <Link href="/build/cv" className="mt-4 inline-block text-sm font-bold text-amber-400">CV Builder</Link>
             </div>
           )}
         </div>

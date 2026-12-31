@@ -356,7 +356,7 @@ async function main() {
     assert(dashboardBody.access?.expiresAt, "dashboard shows the LinkedIn 7-day access window");
 
     const matcherPage = await fetch(`${APP}/job-description-cv-matcher`);
-    assert(matcherPage.ok, "matcher page still loads");
+    assert(matcherPage.status === 404, "matcher page stays removed");
     const supportingPage = await fetch(`${APP}/supporting-statement-generator`);
     assert(supportingPage.ok, "supporting statement page still loads");
 

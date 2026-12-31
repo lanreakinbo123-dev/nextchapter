@@ -40,6 +40,7 @@ import TemplateGallery from "@/components/TemplateGallery";
 import { CV_TEMPLATES, CvData, CvTemplateId } from "@/lib/cv-templates";
 import { LETTER_TEMPLATES, LetterData, LetterTemplateId } from "@/lib/letter-templates";
 import { clearGuestDraft, readGuestDraft, writeGuestDraft } from "@/lib/guest-draft";
+import { clearAuthResume, readAuthResume, rememberAuthResume } from "@/components/AuthPanel";
 
 type DocType = "cv" | "cover_letter" | "personal_statement" | "statement_of_purpose";
 
@@ -380,7 +381,6 @@ export default function DocumentStudio({
   const [programOrDegree, setProgramOrDegree] = useState("MSc Global Health & Data Systems");
   const [university, setUniversity] = useState("University of Leeds, United Kingdom");
   const [careerGoals, setCareerGoals] = useState("");
-  const [matcherReports, setMatcherReports] = useState<Array<{ reference: string; score: number; createdAt: string }>>([]);
   const [supportingStatements, setSupportingStatements] = useState<Array<{ id: number; title: string; jobTitle: string }>>([]);
   const [supportingPassExpiry, setSupportingPassExpiry] = useState<string | null>(null);
   const [linkedInOptimisations, setLinkedInOptimisations] = useState<Array<{ id: number; title: string }>>([]);
@@ -1121,15 +1121,6 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
             await refreshDrafts();
           }
           try {
-            const matcherRes = await fetch("/api/jd-matcher/reports", { credentials: "include" });
-            if (matcherRes.ok) {
-              const matcherData = await matcherRes.json();
-              setMatcherReports(Array.isArray(matcherData.reports) ? matcherData.reports : []);
-            }
-          } catch {
-            /* matcher history is optional when the service flag is off */
-          }
-          try {
             const supportingRes = await fetch("/api/supporting-statement/statements", { credentials: "include" });
             if (supportingRes.ok) {
               const supportingData = await supportingRes.json();
@@ -1148,6 +1139,16 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
             }
           } catch {
             /* LinkedIn history is optional when the service flag is off */
+          }
+          const resume = readAuthResume();
+          const resumePath = resume?.path || "";
+          if (resume?.action && resumePath.startsWith(window.location.pathname)) {
+            clearAuthResume();
+            const [reason, kind] = resume.action.split(":");
+            if (reason === "download" || reason === "pay") {
+              setPendingDownload(kind === "docx" ? "docx" : "pdf");
+              setPaymentModalOpen(true);
+            }
           }
           setStudioReady(true);
         } else {
@@ -1534,8 +1535,14 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
             </p>
             {googleEnabled && (
               <a
-                href="/api/auth/google"
-                onClick={() => writeGuestDraft(buildStudioSnapshot("pdf"))}
+                href={`/api/auth/google?next=${encodeURIComponent(typeof window === "undefined" ? "/build/cv?step=finalise" : window.location.pathname + window.location.search)}`}
+                onClick={() => {
+                  writeGuestDraft(buildStudioSnapshot("pdf"));
+                  rememberAuthResume(
+                    window.location.pathname + window.location.search,
+                    `${authPrompt || "save"}:${pendingAfterAuth || pendingDownload || "pdf"}`
+                  );
+                }}
                 className="mt-4 w-full py-3 rounded-xl font-bold text-sm text-slate-900 bg-white hover:bg-slate-100 border border-white/20 flex items-center justify-center gap-2"
               >
                 <svg aria-hidden="true" viewBox="0 0 24 24" className="w-4 h-4">
@@ -1544,7 +1551,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
                   <path fill="#FBBC05" d="M5.27 14.28A7.2 7.2 0 0 1 4.89 12c0-.79.14-1.56.38-2.28V6.63H1.27A12 12 0 0 0 0 12c0 1.94.46 3.77 1.27 5.37l4-3.09z" />
                   <path fill="#EA4335" d="M12 4.75c1.76 0 3.34.6 4.59 1.79l3.44-3.44C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.69 1.27 6.63l4 3.09C6.22 6.86 8.87 4.75 12 4.75z" />
                 </svg>
-                Continue with Gmail
+                Continue with Google
               </a>
             )}
             {googleEnabled && (
@@ -1645,21 +1652,6 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
                   >
                     <div className="text-sm font-bold text-white">{item.title}</div>
                     <div className="text-[11px] text-slate-400 mt-1">{item.jobTitle}</div>
-                  </a>
-                ))}
-              </div>
-            )}
-            {matcherReports.length > 0 && (
-              <div className="mb-4 space-y-2">
-                <h4 className="text-sm font-bold text-white">CV matcher reports</h4>
-                {matcherReports.map((item) => (
-                  <a
-                    key={item.reference}
-                    href={`/job-description-cv-matcher?reference=${encodeURIComponent(item.reference)}`}
-                    className="block p-3 rounded-xl border border-white/10 bg-white/[0.03] hover:border-amber-500/40"
-                  >
-                    <div className="text-sm font-bold text-white">Matching report · {item.score}/100</div>
-                    <div className="text-[11px] text-slate-400 mt-1">{item.reference}</div>
                   </a>
                 ))}
               </div>
