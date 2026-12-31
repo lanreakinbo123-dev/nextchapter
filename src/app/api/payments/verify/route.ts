@@ -12,7 +12,8 @@ import {
 import { loadPendingCheckout } from "@/lib/pending-checkout";
 import { loadServiceOrder } from "@/lib/service-orders";
 import { loadSupportingStatementOrder } from "@/lib/supporting-statement-orders";
-import { JD_MATCHER_SERVICE, SUPPORTING_STATEMENT_SERVICE } from "@/lib/config";
+import { loadLinkedInOrder } from "@/lib/linkedin-optimiser-orders";
+import { JD_MATCHER_SERVICE, LINKEDIN_OPTIMISER_SERVICE, SUPPORTING_STATEMENT_SERVICE } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 
@@ -102,6 +103,16 @@ export async function POST(req: NextRequest) {
         {
           error: "This payment is for the Supporting Statement Generator. Open the supporting statement page to confirm it.",
           code: "supporting_statement_payment",
+        },
+        { status: 409 }
+      );
+    }
+    const linkedInOrder = await loadLinkedInOrder(reference).catch(() => null);
+    if (linkedInOrder?.serviceCode === LINKEDIN_OPTIMISER_SERVICE.code) {
+      return NextResponse.json(
+        {
+          error: "This payment is for the LinkedIn Profile Optimiser. Open the LinkedIn page to confirm it.",
+          code: "linkedin_payment",
         },
         { status: 409 }
       );

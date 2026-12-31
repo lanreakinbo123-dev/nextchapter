@@ -138,6 +138,30 @@ export function isSupportingStatementTransaction(tx: {
   return amounts.some((value) => isSupportingStatementAmount(value));
 }
 
+/** LinkedIn and the CV Weekly Pass are both ₦5,000. Decide by service_code only. */
+export function isLinkedInOptimiserTransaction(tx: {
+  metadata?: unknown;
+} | null | undefined): boolean {
+  return metadataServiceCode(tx) === "linkedin_optimiser_week";
+}
+
+export function metadataPlan(tx: { metadata?: unknown } | null | undefined): string {
+  const metadata = tx?.metadata;
+  if (!metadata) return "";
+  if (typeof metadata === "string") {
+    try {
+      const parsed = JSON.parse(metadata) as { plan?: unknown };
+      return String(parsed.plan || "").trim();
+    } catch {
+      return "";
+    }
+  }
+  if (typeof metadata === "object") {
+    return String((metadata as { plan?: unknown }).plan || "").trim();
+  }
+  return "";
+}
+
 export function planFromAmounts(amount?: number | null, requestedAmount?: number | null): PlanId | null {
   const candidates = [requestedAmount, amount].filter((n): n is number => typeof n === "number" && n > 0);
   // Never treat a ₦2,000 matcher payment or a ₦10,000 supporting-statement pass as a CV plan.
@@ -178,6 +202,9 @@ export function accessFromTransaction(tx: PaystackTransaction): PaidAccess | { e
   }
   if (isSupportingStatementTransaction(tx)) {
     return { error: "This payment is for the Supporting Statement Generator, not a weekly or monthly pass." };
+  }
+  if (isLinkedInOptimiserTransaction(tx)) {
+    return { error: "This payment is for the LinkedIn Profile Optimiser, not a weekly or monthly pass." };
   }
   const plan = planFromAmounts(tx.amount, tx.requested_amount);
   if (!plan) {
@@ -308,6 +335,7 @@ export async function initializePaystackTransaction(input: {
     customFields: [{ display_name: "Plan", variable_name: "plan", value: plan.label }],
     metadata: {
       plan: input.plan,
+      service_code: input.plan,
       ...(input.metadata || {}),
     },
   });
@@ -355,7 +383,12 @@ export async function verifyPaystackReference(reference: string): Promise<PaidAc
       }
       return { error: "Paystack could not find that transaction reference." };
     }
-    return accessFromTransaction(json.data as PaystackTransaction);
+    const tx = json.data as PaystackTransaction;
+    const { isLinkedInOptimiserReference } = await import("@/lib/service-entitlements");
+    if (await isLinkedInOptimiserReference(cleaned) || isLinkedInOptimiserTransaction(tx)) {
+      return { error: "This payment is for the LinkedIn Profile Optimiser, not a weekly or monthly pass." };
+    }
+    return accessFromTransaction(tx);
   } catch {
     return { error: "Paystack could not be reached. Please try again shortly.", retryable: true };
   }
@@ -391,9 +424,13 @@ export async function fetchPaystackTransaction(
   }
 }
 
-function newestValidAccess(transactions: PaystackTransaction[]): PaidAccess | null {
+async function newestValidAccess(transactions: PaystackTransaction[]): Promise<PaidAccess | null> {
+  const { localServiceCodeForReference } = await import("@/lib/service-entitlements");
   const ranked = [...transactions].sort((a, b) => paidAtMs(b) - paidAtMs(a));
   for (const tx of ranked) {
+    const reference = String(tx.reference || "").trim();
+    const localCode = reference ? await localServiceCodeForReference(reference) : "";
+    if (localCode === "linkedin_optimiser_week" || isLinkedInOptimiserTransaction(tx)) continue;
     const access = accessFromTransaction(tx);
     if (!("error" in access)) return access;
   }
@@ -426,7 +463,7 @@ export async function findPaidAccessByEmail(email: string): Promise<PaidAccess |
 
     const customer = customerRes.json.data;
     const embedded: PaystackTransaction[] = Array.isArray(customer.transactions) ? customer.transactions : [];
-    const fromEmbedded = newestValidAccess(embedded);
+    const fromEmbedded = await newestValidAccess(embedded);
     if (fromEmbedded) return fromEmbedded;
 
     const customerId = customer.id;
@@ -435,7 +472,7 @@ export async function findPaidAccessByEmail(email: string): Promise<PaidAccess |
         `/transaction?customer=${encodeURIComponent(String(customerId))}&status=success&perPage=50`
       );
       if (listRes.ok && Array.isArray(listRes.json?.data)) {
-        const fromList = newestValidAccess(listRes.json.data as PaystackTransaction[]);
+        const fromList = await newestValidAccess(listRes.json.data as PaystackTransaction[]);
         if (fromList) return fromList;
       }
     }

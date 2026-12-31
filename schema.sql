@@ -196,3 +196,15 @@ CREATE TABLE IF NOT EXISTS supporting_statements (
 );
 
 CREATE INDEX IF NOT EXISTS supporting_statements_email_idx ON supporting_statements (email, updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS linkedin_optimisations (
+  id SERIAL PRIMARY KEY,
+  email TEXT NOT NULL,
+  title TEXT NOT NULL,
+  content TEXT NOT NULL,
+  payload TEXT NOT NULL,
+  created_at TIMESTAMP DEFAULT NOW() NOT NULL,
+  updated_at TIMESTAMP DEFAULT NOW() NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS linkedin_optimisations_email_idx ON linkedin_optimisations (email, updated_at DESC);

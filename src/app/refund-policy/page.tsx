@@ -28,7 +28,7 @@ export default function RefundPolicyPage() {
       <article className="flex-1 max-w-3xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-12">
         <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white">24-hour money-back guarantee</h1>
         <p className="mt-4 text-slate-300 leading-relaxed">
-          Paid Weekly Pass, Monthly Pro, Job Description CV Matcher, and Supporting Statement Generator purchases include a 24-hour money-back guarantee.
+          Paid Weekly Pass, Monthly Pro, Job Description CV Matcher, Supporting Statement Generator, and LinkedIn Profile Optimiser purchases include a 24-hour money-back guarantee.
         </p>
         <h2 className="mt-8 text-xl font-bold text-white">How to claim</h2>
         <p className="mt-3 text-slate-300 leading-relaxed">

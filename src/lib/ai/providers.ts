@@ -235,7 +235,7 @@ export async function callFreeAi(messages: ChatMessage[], options: { temperature
   return { ...result, provider: "freeai" };
 }
 
-export function testDoubleResult(kind: "text" | "interview" | "ats" | "matcher" | "supporting", userContent: string): ProviderResult {
+export function testDoubleResult(kind: "text" | "interview" | "ats" | "matcher" | "supporting" | "linkedin", userContent: string): ProviderResult {
   if (!isAiTestDoubleEnabled()) {
     throw new AiProviderError("AI test double is disabled.", "test_double_disabled", false);
   }
@@ -286,6 +286,29 @@ export function testDoubleResult(kind: "text" | "interview" | "ats" | "matcher" 
           "How is the team structured?",
           "What are the next steps in the process?",
         ],
+      }),
+    };
+  }
+  if (kind === "linkedin") {
+    return {
+      provider: "test-double",
+      model: "test-double",
+      promptTokens: 11,
+      completionTokens: 36,
+      totalTokens: 47,
+      text: JSON.stringify({
+        headline: "Graduate analyst | Excel, SQL, and clear reporting",
+        about: "I turn supplied experience into a clear professional profile. I use only roles, qualifications, and results that were actually provided.",
+        experience: [
+          {
+            role: "NYSC Programme Assistant",
+            description: "Prepared weekly Excel reports and coordinated workshop logistics using only the experience supplied.",
+          },
+        ],
+        skills: ["Excel", "SQL", "Report writing"],
+        keywords: ["analysis", "stakeholder reporting", "graduate analyst"],
+        achievements: ["[Add a real achievement with a true result]"],
+        recommendations: ["Keep the headline specific to the roles you are targeting.", "Add only achievements you can defend in an interview."],
       }),
     };
   }

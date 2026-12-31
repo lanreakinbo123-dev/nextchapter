@@ -6,6 +6,7 @@ import {
   accessFromTransaction,
   isJdMatcherTransaction,
   isSupportingStatementTransaction,
+  isLinkedInOptimiserTransaction,
   isPaystackConfigured,
   fetchPaystackTransaction,
   verifyPaystackReference,
@@ -13,7 +14,8 @@ import {
 } from "@/lib/payment";
 import { fulfillMatcherPayment, loadServiceOrder } from "@/lib/service-orders";
 import { fulfillSupportingStatementPayment, loadSupportingStatementOrder } from "@/lib/supporting-statement-orders";
-import { JD_MATCHER_SERVICE, SUPPORTING_STATEMENT_SERVICE } from "@/lib/config";
+import { fulfillLinkedInPayment, loadLinkedInOrder } from "@/lib/linkedin-optimiser-orders";
+import { JD_MATCHER_SERVICE, LINKEDIN_OPTIMISER_SERVICE, SUPPORTING_STATEMENT_SERVICE } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 
@@ -36,9 +38,11 @@ export async function POST(req: NextRequest) {
 
   const reference = event?.data?.reference;
   if (event.event === "charge.success" && reference) {
-    const matcherOrder = await loadServiceOrder(reference).catch(() => null);
-    const supportingOrder = matcherOrder ? null : await loadSupportingStatementOrder(reference).catch(() => null);
-    const raw = matcherOrder || supportingOrder ? null : await fetchPaystackTransaction(reference);
+    const localOrder = await loadServiceOrder(reference).catch(() => null);
+    const matcherOrder = localOrder;
+    const supportingOrder = localOrder ? null : await loadSupportingStatementOrder(reference).catch(() => null);
+    const linkedInOrder = localOrder ? null : await loadLinkedInOrder(reference).catch(() => null);
+    const raw = localOrder ? null : await fetchPaystackTransaction(reference);
     const paidTx = raw && !("error" in raw) ? raw : null;
     if (matcherOrder?.serviceCode === JD_MATCHER_SERVICE.code || (paidTx && isJdMatcherTransaction(paidTx))) {
       const fulfilled = await fulfillMatcherPayment(reference);
@@ -55,6 +59,17 @@ export async function POST(req: NextRequest) {
       const fulfilled = await fulfillSupportingStatementPayment(reference);
       if ("error" in fulfilled) {
         console.warn("Webhook supporting statement payment did not fulfill:", fulfilled.error);
+      }
+      return NextResponse.json({ received: true });
+    }
+    if (
+      localOrder?.serviceCode === LINKEDIN_OPTIMISER_SERVICE.code ||
+      linkedInOrder?.serviceCode === LINKEDIN_OPTIMISER_SERVICE.code ||
+      (paidTx && isLinkedInOptimiserTransaction(paidTx))
+    ) {
+      const fulfilled = await fulfillLinkedInPayment(reference);
+      if ("error" in fulfilled) {
+        console.warn("Webhook LinkedIn payment did not fulfill:", fulfilled.error);
       }
       return NextResponse.json({ received: true });
     }
