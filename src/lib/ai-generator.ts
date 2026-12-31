@@ -1,5 +1,7 @@
+import { delimitUntrusted } from "@/lib/ai/prompt-guard";
+
 export interface GenerateRequest {
-  documentType: "cv" | "cover_letter" | "personal_statement";
+  documentType: "cv" | "cover_letter" | "personal_statement" | "statement_of_purpose";
   fullName: string;
   email?: string;
   phone?: string;
@@ -24,7 +26,7 @@ export interface GenerateRequest {
 
 export interface GeneratedResult {
   title: string;
-  documentType: "cv" | "cover_letter" | "personal_statement";
+  documentType: "cv" | "cover_letter" | "personal_statement" | "statement_of_purpose";
   content: string;
   atsScore: number;
   highlightedKeywords: string[];
@@ -32,41 +34,88 @@ export interface GeneratedResult {
   tips: string[];
 }
 
+export function buildCareerDocumentMessages(data: GenerateRequest): Array<{ role: "system" | "user"; content: string }> {
+  const isStatement = data.documentType === "personal_statement" || data.documentType === "statement_of_purpose";
+  const programme = data.programOrDegree || data.targetRole || "the supplied programme";
+  const university = data.university || data.targetCompany || "the supplied institution";
+
+  if (isStatement) {
+    const kind = data.documentType === "statement_of_purpose" ? "Statement of Purpose" : "personal statement";
+    return [
+      {
+        role: "system",
+        content: [
+          `You write a ${kind} for academic and scholarship applications.`,
+          "Write a properly structured multi-paragraph document of about 500 to 650 words.",
+          "Use several distinct paragraphs covering: motivation and academic or programme goals; relevant education, experience, and achievements; why this programme and university fit; and future plans.",
+          "Name the degree programme or course and the university or institution exactly as supplied.",
+          "Use only facts supplied by the applicant. Do not invent employers, qualifications, dates, achievements, or research interests.",
+          "If a useful detail was not supplied, omit it rather than inventing it.",
+          "Return structured markdown.",
+        ].join(" "),
+      },
+      {
+        role: "user",
+        content: [
+          `Write a ${kind} using every relevant field below.`,
+          `Applicant name: ${data.fullName}`,
+          `Degree programme / course: ${programme}`,
+          `University / institution: ${university}`,
+          `Target role or profile: ${data.targetRole || data.selectedProfile || "not supplied"}`,
+          `Experience level: ${data.experienceLevel || "not supplied"}`,
+          `Skills: ${data.skills?.join(", ") || "not supplied"}`,
+          delimitUntrusted("MOTIVATION_AND_GOALS", data.careerGoals || data.experienceDetails || "No separate motivation or goals supplied."),
+          delimitUntrusted(
+            "EXPERIENCE_AND_ACHIEVEMENTS",
+            data.jobDescriptions ? data.jobDescriptions.join(" | ") : data.experienceDetails || "No extra experience supplied."
+          ),
+          delimitUntrusted("EDUCATION", data.education || "No extra education supplied."),
+          data.correctionNote ? delimitUntrusted("CORRECTION", data.correctionNote) : "",
+          data.pastedCV ? delimitUntrusted("PASTED_CV", data.pastedCV.substring(0, 4000)) : "",
+        ]
+          .filter(Boolean)
+          .join("\n"),
+      },
+    ];
+  }
+
+  return [
+    {
+      role: "system",
+      content: `You are an elite career strategist for Nigerian youth, African tech talent, and scholarship applicants. Generate ATS-beating, impactful, professional documents. The CV format MUST follow this EXACT order: 1) Profile (short professional profile, 2-3 lines), 2) Core Skills (bullet points only), 3) Work Experience (organization name, job title, entry month/year, exit month/year, job description with metrics), 4) Education (institution name, course, qualification, graduation month/year), 5) Certifications (issuing organization, course name, issue month/year). NEVER include a References section — Nigerian recruiters no longer require it. NEVER put References in the document. Format with clear headings and quantifiable metrics. Return structured markdown. Use only facts supplied by the applicant. Do not invent employers, qualifications, dates, or achievements.`,
+    },
+    {
+      role: "user",
+      content: [
+        `Generate a high-converting ${data.documentType.replace("_", " ")} for:`,
+        `Name: ${data.fullName}`,
+        `Role / Profile Target: ${data.targetRole || data.selectedProfile || "Professional"}`,
+        `Company / Institution: ${data.targetCompany || data.university || "Target"}`,
+        `Experience Level: ${data.experienceLevel || "Entry to Mid level"}`,
+        `Skills: ${data.skills?.join(", ") || "Relevant skills"}`,
+        `Profile: ${data.selectedProfile || data.targetRole}`,
+        delimitUntrusted(
+          "EXPERIENCE",
+          data.jobDescriptions ? data.jobDescriptions.join(" | ") : data.experienceDetails || "No extra experience supplied."
+        ),
+        delimitUntrusted("EDUCATION", data.education || data.experienceDetails || "No extra education supplied."),
+        data.correctionNote ? delimitUntrusted("CORRECTION", data.correctionNote) : "",
+        data.pastedCV ? delimitUntrusted("PASTED_CV", data.pastedCV.substring(0, 4000)) : "Generate a complete optimized document from the supplied facts.",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    },
+  ];
+}
+
 export async function generateCareerDocument(data: GenerateRequest): Promise<GeneratedResult> {
   try {
     const { completeAi } = await import("@/lib/ai/service");
-    const { delimitUntrusted } = await import("@/lib/ai/prompt-guard");
     const result = await completeAi({
       serviceCode: data.documentType,
       containsRealUserData: true,
       temperature: 0.7,
-      messages: [
-        {
-          role: "system",
-          content: `You are an elite career strategist for Nigerian youth, African tech talent, and scholarship applicants. Generate ATS-beating, impactful, professional documents. The CV format MUST follow this EXACT order: 1) Profile (short professional profile, 2-3 lines), 2) Core Skills (bullet points only), 3) Work Experience (organization name, job title, entry month/year, exit month/year, job description with metrics), 4) Education (institution name, course, qualification, graduation month/year), 5) Certifications (issuing organization, course name, issue month/year). NEVER include a References section — Nigerian recruiters no longer require it. NEVER put References in the document. Format with clear headings and quantifiable metrics. Return structured markdown. Use only facts supplied by the applicant. Do not invent employers, qualifications, dates, or achievements.`,
-        },
-        {
-          role: "user",
-          content: [
-            `Generate a high-converting ${data.documentType.replace("_", " ")} for:`,
-            `Name: ${data.fullName}`,
-            `Role / Profile Target: ${data.targetRole || data.selectedProfile || "Professional"}`,
-            `Company / Institution: ${data.targetCompany || data.university || "Target"}`,
-            `Experience Level: ${data.experienceLevel || "Entry to Mid level"}`,
-            `Skills: ${data.skills?.join(", ") || "Relevant skills"}`,
-            `Profile: ${data.selectedProfile || data.targetRole}`,
-            delimitUntrusted(
-              "EXPERIENCE",
-              data.jobDescriptions ? data.jobDescriptions.join(" | ") : data.experienceDetails || "No extra experience supplied."
-            ),
-            delimitUntrusted("EDUCATION", data.education || data.experienceDetails || "No extra education supplied."),
-            data.correctionNote ? delimitUntrusted("CORRECTION", data.correctionNote) : "",
-            data.pastedCV ? delimitUntrusted("PASTED_CV", data.pastedCV.substring(0, 4000)) : "Generate a complete optimized document from the supplied facts.",
-          ]
-            .filter(Boolean)
-            .join("\n"),
-        },
-      ],
+      messages: buildCareerDocumentMessages(data),
     });
     if (result.text) {
       return parseOpenAIResponse(data, result.text);
@@ -158,6 +207,37 @@ ${name}`;
         "Personalized for Nigerian and international recruiters.",
         "Passes Workday and Greenhouse keyword matching.",
         "Formatted for one-page standard in PDF & MS Word.",
+      ],
+    };
+  }
+
+  if (data.documentType === "statement_of_purpose") {
+    const uni = data.university || "Target Institution";
+    const program = data.programOrDegree || "Target Programme";
+    const content = `Statement of Purpose
+
+I am applying to ${program} at ${uni}. This statement sets out my academic and programme goals, my motivation for this course, the experience I can honestly draw on, and my plans after study.
+
+My preparation so far comes from the education, work, and community experience I have supplied. I want to use ${program} to deepen that foundation and contribute with the skills I already have.
+
+After completing the programme, I plan to apply what I learn in a practical setting and continue developing in this field. I would welcome the opportunity to pursue ${program} at ${uni}.`;
+
+    return {
+      title: `${name} - Statement of Purpose for ${uni}`,
+      documentType: "statement_of_purpose",
+      content,
+      atsScore: 98,
+      highlightedKeywords: [program, "Academic Goals", "Motivation", "Relevant Experience", "Future Plans"],
+      sections: [
+        { heading: "Programme Goals", body: "Academic aims for the chosen programme" },
+        { heading: "Motivation", body: "Why this programme and institution" },
+        { heading: "Relevant Experience", body: "Education and experience supplied by the applicant" },
+        { heading: "Future Plans", body: "Intended next steps after the programme" },
+      ],
+      tips: [
+        "Keep every claim tied to experience you have actually supplied.",
+        "Cover goals, motivation, relevant experience, and future plans.",
+        "Standard Word and PDF formats ready.",
       ],
     };
   }

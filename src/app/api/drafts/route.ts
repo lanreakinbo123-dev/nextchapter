@@ -58,8 +58,8 @@ export async function POST(req: NextRequest) {
   const documentType = (body.documentType || "").trim();
   const title = (body.title || "Untitled document").trim().slice(0, 180);
   const template = (body.template || "").trim().slice(0, 40) || null;
-  if (!["cv", "cover_letter", "personal_statement"].includes(documentType)) {
-    return NextResponse.json({ error: "Choose a CV, cover letter, or personal statement." }, { status: 400 });
+  if (!["cv", "cover_letter", "personal_statement", "statement_of_purpose"].includes(documentType)) {
+    return NextResponse.json({ error: "Choose a CV, cover letter, personal statement, or statement of purpose." }, { status: 400 });
   }
 
   const payload = JSON.stringify(body.payload ?? {});

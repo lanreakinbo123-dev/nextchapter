@@ -86,6 +86,14 @@ async function main() {
     assert(!homeHtml.includes("Career Tools"), "homepage does not add a Career Tools menu");
     assert(homeHtml.includes("24-hour money-back guarantee") || homeHtml.includes("24-hour"), "homepage mentions the 24-hour guarantee");
     assert(!homeHtml.includes("First 48 Hours"), "homepage no longer says First 48 Hours");
+    assert(homeHtml.includes("Statement of Purpose"), "homepage document selector includes Statement of Purpose");
+    assert(!homeHtml.includes("Simple pricing"), "homepage no longer includes the Simple pricing section");
+    assert(homeHtml.includes("/pricing"), "homepage links pricing to /pricing");
+    assert(homeHtml.includes('aria-roledescription="carousel"'), "homepage template previews are a carousel");
+    const pricingPage = await fetch(`${APP}/pricing`);
+    const pricingHtml = await pricingPage.text();
+    assert(pricingPage.ok, "pricing page loads");
+    assert(pricingHtml.includes("Simple pricing"), "pricing page still shows the existing pricing section");
 
     const atsPage = await fetch(`${APP}/ats-cv-checker`);
     const atsHtml = await atsPage.text();
@@ -167,6 +175,22 @@ async function main() {
     });
     const generateBody = await generate.json();
     assert(generate.ok && generateBody.content, "existing CV generation still returns content");
+
+    for (const documentType of ["cover_letter", "personal_statement", "statement_of_purpose"]) {
+      const letter = await fetch(`${APP}/api/generate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          documentType,
+          fullName: "Amaka Okonkwo",
+          targetRole: "Graduate Analyst",
+          university: "Sample University",
+          programOrDegree: "MSc Data Systems",
+        }),
+      });
+      const letterBody = await letter.json();
+      assert(letter.ok && letterBody.content, `${documentType} generation still returns content`);
+    }
 
     const staticDir = path.join(ROOT, ".next", "static");
     const files = await walk(staticDir);

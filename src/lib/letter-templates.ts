@@ -1,5 +1,5 @@
 export type LetterTemplateId = "sidebar" | "navy" | "serif" | "banded" | "clean" | "compact";
-export type LetterDocumentType = "cover_letter" | "personal_statement";
+export type LetterDocumentType = "cover_letter" | "personal_statement" | "statement_of_purpose";
 
 export interface LetterData {
   fullName: string;
@@ -57,7 +57,7 @@ export function letterTemplateName(id: LetterTemplateId): string {
   return LETTER_TEMPLATES.find((template) => template.id === id)?.name || "Clean One-Page";
 }
 
-const HEADER_LINE = /^(personal statement\b|target program:|institution:|cover letter\b)/i;
+const HEADER_LINE = /^(personal statement\b|statement of purpose\b|target program:|institution:|cover letter\b)/i
 
 function normalizeLine(value: string): string {
   return value.replace(/\s+/g, " ").trim().toLowerCase();

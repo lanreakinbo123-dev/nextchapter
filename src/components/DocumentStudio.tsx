@@ -41,7 +41,7 @@ import { CV_TEMPLATES, CvData, CvTemplateId } from "@/lib/cv-templates";
 import { LETTER_TEMPLATES, LetterData, LetterTemplateId } from "@/lib/letter-templates";
 import { clearGuestDraft, readGuestDraft, writeGuestDraft } from "@/lib/guest-draft";
 
-type DocType = "cv" | "cover_letter" | "personal_statement";
+type DocType = "cv" | "cover_letter" | "personal_statement" | "statement_of_purpose";
 
 function googleAuthErrorMessage(code: string | null): string {
   if (code === "google_unavailable") {
@@ -710,7 +710,9 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
       ? "Cover Letter"
       : documentType === "personal_statement"
         ? "Personal Statement"
-        : "CV";
+        : documentType === "statement_of_purpose"
+          ? "Statement of Purpose"
+          : "CV";
 
   const selectDocumentType = (nextType: DocType) => {
     setDocumentType(nextType);
@@ -721,6 +723,9 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
     } else if (nextType === "personal_statement") {
       setOutputTitle(`${fullName} - Personal Statement for ${university}`);
       setOutputContent(`Generate a personal statement to preview and download it here.`);
+    } else if (nextType === "statement_of_purpose") {
+      setOutputTitle(`${fullName} - Statement of Purpose for ${university}`);
+      setOutputContent(`Generate a statement of purpose to preview and download it here.`);
     } else {
       setOutputTitle(`${fullName} - Professional CV / Resume`);
       setOutputContent(buildCVContent());
@@ -757,6 +762,8 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
           experienceLevel,
           skills: skills.split(",").map(s => s.trim()).filter(Boolean),
           experienceDetails: combinedText,
+          education: educationFields.map(ed => `${ed.qualification} — ${ed.course} — ${ed.institution}`).join("; "),
+          careerGoals: details,
           programOrDegree,
           university,
         }),
@@ -800,6 +807,8 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
           experienceLevel,
           skills: skills.split(",").map(s => s.trim()).filter(Boolean),
           experienceDetails: buildFullExperienceBlock() + "\n\nEducation: " + educationFields.map(ed => `${ed.qualification} — ${ed.course} — ${ed.institution}`).join("; "),
+          education: educationFields.map(ed => `${ed.qualification} — ${ed.course} — ${ed.institution} — ${ed.graduationMonth} ${ed.graduationYear}`).join("; "),
+          careerGoals: details,
           programOrDegree,
           university,
         }),
@@ -849,13 +858,14 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
     return match?.[1] || fallback;
   };
 
-  const isLetterDocument = documentType === "cover_letter" || documentType === "personal_statement";
+  const isLetterDocument =
+    documentType === "cover_letter" || documentType === "personal_statement" || documentType === "statement_of_purpose";
   const activeLetterTemplate =
     documentType === "cover_letter" ? coverLetterTemplate : personalStatementTemplate;
 
   const chooseLetterTemplate = (id: LetterTemplateId) => {
     if (documentType === "cover_letter") setCoverLetterTemplate(id);
-    if (documentType === "personal_statement") setPersonalStatementTemplate(id);
+    if (documentType === "personal_statement" || documentType === "statement_of_purpose") setPersonalStatementTemplate(id);
   };
 
   const buildLetterData = (): LetterData => ({
@@ -864,12 +874,17 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
     phone,
     email,
     content: outputContent,
-    documentType: documentType === "personal_statement" ? "personal_statement" : "cover_letter",
+    documentType:
+      documentType === "statement_of_purpose"
+        ? "statement_of_purpose"
+        : documentType === "personal_statement"
+          ? "personal_statement"
+          : "cover_letter",
   });
 
   const currentTemplateId = (): string => {
     if (documentType === "cover_letter") return coverLetterTemplate;
-    if (documentType === "personal_statement") return personalStatementTemplate;
+    if (documentType === "personal_statement" || documentType === "statement_of_purpose") return personalStatementTemplate;
     return cvTemplate;
   };
 
@@ -880,7 +895,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
     if (documentType === "cv" && mode === "fill_form") {
       return { cvData: buildCvData(), template: cvTemplate, format: kind };
     }
-    if (documentType === "cover_letter" || documentType === "personal_statement") {
+    if (documentType === "cover_letter" || documentType === "personal_statement" || documentType === "statement_of_purpose") {
       return {
         letterData: buildLetterData(),
         template: documentType === "cover_letter" ? coverLetterTemplate : personalStatementTemplate,
@@ -920,7 +935,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
     exportPayload:
       documentType === "cv" && mode === "fill_form"
         ? { cvData: buildCvData(), template: cvTemplate, format: kind }
-        : documentType === "cover_letter" || documentType === "personal_statement"
+        : documentType === "cover_letter" || documentType === "personal_statement" || documentType === "statement_of_purpose"
           ? {
               letterData: {
                 fullName: fullName || "Your Name",
@@ -1003,8 +1018,8 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
         const fallbackName =
           snapshotType === "cv" && (snapshot?.mode || mode) === "fill_form"
             ? `${((snapshot?.fullName || fullName) || "Next_Chapter_CV").replace(/\s+/g, "_")}_CV.docx`
-            : snapshotType === "cover_letter" || snapshotType === "personal_statement"
-              ? `${((snapshot?.fullName || fullName) || "Next_Chapter_Document").replace(/\s+/g, "_")}_${snapshotType === "cover_letter" ? "Cover_Letter" : "Personal_Statement"}.docx`
+            : snapshotType === "cover_letter" || snapshotType === "personal_statement" || snapshotType === "statement_of_purpose"
+              ? `${((snapshot?.fullName || fullName) || "Next_Chapter_Document").replace(/\s+/g, "_")}_${snapshotType === "cover_letter" ? "Cover_Letter" : snapshotType === "statement_of_purpose" ? "Statement_of_Purpose" : "Personal_Statement"}.docx`
               : `${((snapshot?.outputTitle || outputTitle) || "Next_Chapter_Document").replace(/\s+/g, "_")}.docx`;
         const filename = filenameFromDisposition(res.headers.get("content-disposition"), fallbackName);
         saveBlob(
@@ -1380,11 +1395,12 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
 
         <div className="max-w-4xl mx-auto mb-6">
           <p className="text-center text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Choose a document</p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {([
               { id: "cv" as const, label: "CV", desc: "ATS resume for job applications" },
               { id: "cover_letter" as const, label: "Cover letter", desc: "Targeted letter for a specific employer" },
               { id: "personal_statement" as const, label: "Personal statement", desc: "Scholarship, MSc, or visa statement" },
+              { id: "statement_of_purpose" as const, label: "Statement of Purpose", desc: "Academic and programme goals, motivation, and future plans" },
             ]).map((option) => (
               <button
                 key={option.id}
@@ -1531,7 +1547,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
                   >
                     <div className="text-sm font-bold text-white">{draft.title}</div>
                     <div className="text-[11px] text-slate-400 mt-1">
-                      {draft.documentType === "cover_letter" ? "Cover Letter" : draft.documentType === "personal_statement" ? "Personal Statement" : "CV"}
+                      {draft.documentType === "cover_letter" ? "Cover Letter" : draft.documentType === "personal_statement" ? "Personal Statement" : draft.documentType === "statement_of_purpose" ? "Statement of Purpose" : "CV"}
                       {draft.template ? ` · ${draft.template}` : ""}
                     </div>
                   </button>
@@ -1731,7 +1747,9 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
                             ? "Generate Cover Letter (PDF + Word)"
                             : documentType === "personal_statement"
                               ? "Generate Personal Statement (PDF + Word)"
-                              : "Generate Corrected CV (PDF + Word)"}
+                              : documentType === "statement_of_purpose"
+                                ? "Generate Statement of Purpose (PDF + Word)"
+                                : "Generate Corrected CV (PDF + Word)"}
                         </span>
                       </>
                     )}
@@ -1753,7 +1771,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
                 {isLetterDocument ? (
                 <div className="flex flex-wrap items-center gap-1.5 bg-black/40 p-1.5 rounded-xl border border-white/10">
                   <span className="text-[9px] font-bold uppercase tracking-wider text-slate-500 px-1">
-                    {documentType === "cover_letter" ? "Cover Letter Format:" : "Personal Statement Format:"}
+                    {documentType === "cover_letter" ? "Cover Letter Format:" : documentType === "statement_of_purpose" ? "Statement of Purpose Format:" : "Personal Statement Format:"}
                   </span>
                   {LETTER_TEMPLATES.map((t) => (
                     <button
@@ -1982,7 +2000,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
               </div>
 
               <div>
-                {documentType === "personal_statement" && (
+                {(documentType === "personal_statement" || documentType === "statement_of_purpose") && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div>
                       <label className="block text-xs font-medium text-slate-300 mb-1">Program / Degree</label>
@@ -2021,7 +2039,9 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
                         ? "Generate Cover Letter"
                         : documentType === "personal_statement"
                           ? "Generate Personal Statement"
-                          : "Generate CV (Job Exp → Education → Certifications, No References)"}
+                          : documentType === "statement_of_purpose"
+                            ? "Generate Statement of Purpose"
+                            : "Generate CV (Job Exp → Education → Certifications, No References)"}
                     </span>
                   </>
                 )}
@@ -2069,7 +2089,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
                 {isLetterDocument && (
                 <div className="flex flex-wrap items-center gap-1.5 bg-black/40 p-1.5 rounded-xl border border-white/10">
                   <span className="text-[9px] font-bold uppercase tracking-wider text-slate-500 px-1">
-                    {documentType === "cover_letter" ? "Cover Letter Format:" : "Personal Statement Format:"}
+                    {documentType === "cover_letter" ? "Cover Letter Format:" : documentType === "statement_of_purpose" ? "Statement of Purpose Format:" : "Personal Statement Format:"}
                   </span>
                   {LETTER_TEMPLATES.map((t) => (
                     <button
