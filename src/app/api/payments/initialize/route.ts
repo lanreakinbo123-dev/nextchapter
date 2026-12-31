@@ -8,6 +8,7 @@ import {
   type PlanId,
 } from "@/lib/payment";
 import { savePendingCheckout, type CheckoutFormat } from "@/lib/pending-checkout";
+import { readAccountSession } from "@/lib/account-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -65,8 +66,16 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Send the plan, email, and document to start checkout." }, { status: 400 });
   }
 
+  const session = readAccountSession(req);
+  if (!session) {
+    return NextResponse.json(
+      { error: "Log in or create an account before payment.", code: "login_required" },
+      { status: 401 }
+    );
+  }
+
   const plan = asPlan(body.plan);
-  const email = (body.email || "").trim().toLowerCase();
+  const email = (body.email || session.email || "").trim().toLowerCase();
   const format = asFormat(body.format);
   const documentType = typeof body.documentType === "string" ? body.documentType.slice(0, 40) : null;
 

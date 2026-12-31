@@ -1,5 +1,6 @@
 import jsPDF from "jspdf";
 import { LetterData, LetterTemplateId, letterParagraphs } from "./letter-templates";
+import { applyPdfFontScale, getActiveSpacingScale, letterContentChars, planPageFill, scaleFont, withPageFillScale } from "./page-fill";
 
 const PAGE_W = 595.28;
 const PAGE_H = 841.89;
@@ -23,8 +24,8 @@ function writeBody(
   width: number,
   options: { size?: number; leading?: number; font?: string; color?: [number, number, number]; onPage?: () => number } = {}
 ): number {
-  const size = options.size ?? 10;
-  const leading = options.leading ?? 13.5;
+  const size = scaleFont(options.size ?? 10);
+  const leading = (options.leading ?? 13.5) * getActiveSpacingScale();
   const font = options.font ?? "helvetica";
   const color = options.color ?? [51, 65, 85];
   let y = yStart;
@@ -200,6 +201,7 @@ function renderCompact(doc: jsPDF, data: LetterData) {
 
 function buildLetterDoc(data: LetterData, template: LetterTemplateId) {
   const doc = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4" });
+  applyPdfFontScale(doc);
   switch (template) {
     case "sidebar":
       renderSidebar(doc, data);
@@ -224,5 +226,10 @@ function buildLetterDoc(data: LetterData, template: LetterTemplateId) {
 }
 
 export function buildLetterPdfBuffer(data: LetterData, template: LetterTemplateId): Buffer {
-  return Buffer.from(buildLetterDoc(data, template).output("arraybuffer"));
+  const first = buildLetterDoc(data, template);
+  const plan = planPageFill({ charCount: letterContentChars(data), kind: "letter", pageCount: first.getNumberOfPages() });
+  if (!plan.applied) return Buffer.from(first.output("arraybuffer"));
+  const scaled = withPageFillScale(plan, () => buildLetterDoc(data, template));
+  if (scaled.getNumberOfPages() !== 1) return Buffer.from(first.output("arraybuffer"));
+  return Buffer.from(scaled.output("arraybuffer"));
 }

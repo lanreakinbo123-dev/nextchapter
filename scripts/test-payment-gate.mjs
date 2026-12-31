@@ -13,6 +13,8 @@ import { setTimeout as delay } from "node:timers/promises";
 const APP = process.env.APP_URL || "http://127.0.0.1:3000";
 const MOCK_PORT = Number(process.env.MOCK_PAYSTACK_PORT || 4010);
 const SECRET = process.env.PAYSTACK_SECRET_KEY || "sk_test_local_mock_only";
+const LOGIN_EMAIL = process.env.PAYMENT_TEST_EMAIL || `paygate.${Date.now()}@example.com`;
+const LOGIN_PASSWORD = "payment-gate-pass";
 
 const successfulWeekly = {
   status: "success",
@@ -177,10 +179,30 @@ async function waitForApp() {
   throw new Error(`App did not become ready at ${APP}`);
 }
 
-function cookieFrom(res) {
+function cookieFrom(res, name = "nc_download_access") {
   const raw = res.headers.getSetCookie?.() || [];
-  const match = raw.find((c) => c.startsWith("nc_download_access="));
+  const match = raw.find((c) => c.startsWith(`${name}=`));
   return match ? match.split(";")[0] : "";
+}
+
+async function loginForCheckout() {
+  const register = await fetch(`${APP}/api/auth/register`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: LOGIN_EMAIL, password: LOGIN_PASSWORD }),
+  });
+  if (!register.ok && register.status !== 409) {
+    const body = await register.json().catch(() => ({}));
+    throw new Error(body.error || `Could not register payment-gate user (${register.status})`);
+  }
+  const login = await fetch(`${APP}/api/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: LOGIN_EMAIL, password: LOGIN_PASSWORD }),
+  });
+  const cookie = cookieFrom(login, "nc_account");
+  if (!login.ok || !cookie) throw new Error("Could not log in before checkout");
+  return cookie;
 }
 
 async function jsonFetch(path, options = {}) {
@@ -221,9 +243,18 @@ async function main() {
   const unpaidGet = await jsonFetch("/api/export?token=anything");
   assert(unpaidGet.res.status === 402, `unpaid GET /api/export is 402 (got ${unpaidGet.res.status})`);
 
-  const started = await jsonFetch("/api/payments/initialize", {
+  const guestCheckout = await jsonFetch("/api/payments/initialize", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ plan: "weekly", email: "guest.checkout@example.com" }),
+  });
+  assert(guestCheckout.res.status === 401, `signed-out checkout is refused (got ${guestCheckout.res.status})`);
+
+  const accountCookie = await loginForCheckout();
+
+  const started = await jsonFetch("/api/payments/initialize", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Cookie: accountCookie },
     body: JSON.stringify({
       plan: "weekly",
       email: "return.weekly@example.com",
@@ -247,7 +278,7 @@ async function main() {
 
   const monthly = await jsonFetch("/api/payments/initialize", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", Cookie: accountCookie },
     body: JSON.stringify({ plan: "monthly", email: "return.monthly@example.com", format: "pdf", documentType: "cv", payload: { format: "pdf" } }),
   });
   assert(monthly.res.status === 200 && monthly.body.amountKobo === 2000000, "monthly initialize charges 2000000 kobo");
@@ -261,7 +292,7 @@ async function main() {
 
   const failedReturn = await jsonFetch("/api/payments/initialize", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", Cookie: accountCookie },
     body: JSON.stringify({ plan: "weekly", email: "fail.return@example.com", format: "pdf", payload: { format: "pdf" } }),
   });
   const failedReturnClaim = await jsonFetch("/api/payments/verify", {

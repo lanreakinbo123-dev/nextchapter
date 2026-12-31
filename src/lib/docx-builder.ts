@@ -12,11 +12,20 @@ import {
   WidthType,
 } from "docx";
 import { CvData, CvTemplateId } from "./cv-templates";
+import { cvContentChars, planPageFill, plainContentChars, scaleFont, scaleSpacing, withPageFillScaleAsync } from "./page-fill";
 
 /* ------------------------------------------------------------------ */
 /* Plain text → .docx (cover letters, personal statements, paste CV)   */
 /* ------------------------------------------------------------------ */
 export async function createDocxBuffer(title: string, content: string): Promise<Buffer> {
+  const plan = planPageFill({ charCount: plainContentChars(`${title} ${content}`), kind: "letter" });
+  if (plan.applied) {
+    return withPageFillScaleAsync(plan, () => createDocxBufferUnscaled(title, content));
+  }
+  return createDocxBufferUnscaled(title, content);
+}
+
+async function createDocxBufferUnscaled(title: string, content: string): Promise<Buffer> {
   const lines = content.split("\n");
   const paragraphs: Paragraph[] = [];
 
@@ -25,7 +34,7 @@ export async function createDocxBuffer(title: string, content: string): Promise<
       text: title,
       spacing: { after: 200 },
       alignment: AlignmentType.CENTER,
-      children: [new TextRun({ text: title, bold: true, size: 32, color: "047857" })],
+      children: [new TextRun({ text: title, bold: true, size: Math.round(scaleFont(16) * 2), color: "047857" })],
     })
   );
 
@@ -46,7 +55,7 @@ export async function createDocxBuffer(title: string, content: string): Promise<
       paragraphs.push(
         new Paragraph({
           spacing: { before: 240, after: 120 },
-          children: [new TextRun({ text: trimmed, bold: true, size: 24, color: "107C41" })],
+          children: [new TextRun({ text: trimmed, bold: true, size: Math.round(scaleFont(12) * 2), color: "107C41" })],
         })
       );
     } else if (trimmed.startsWith("•") || trimmed.startsWith("-")) {
@@ -54,14 +63,14 @@ export async function createDocxBuffer(title: string, content: string): Promise<
         new Paragraph({
           bullet: { level: 0 },
           spacing: { after: 80 },
-          children: [new TextRun({ text: trimmed.replace(/^[•\-]\s*/, ""), size: 21 })],
+          children: [new TextRun({ text: trimmed.replace(/^[•\-]\s*/, ""), size: Math.round(scaleFont(10.5) * 2) })],
         })
       );
     } else {
       paragraphs.push(
         new Paragraph({
           spacing: { after: 100 },
-          children: [new TextRun({ text: trimmed, size: 21 })],
+          children: [new TextRun({ text: trimmed, size: Math.round(scaleFont(10.5) * 2) })],
         })
       );
     }
@@ -114,13 +123,13 @@ interface POpts {
 const p = (text: string, o: POpts = {}) =>
   new Paragraph({
     alignment: o.align,
-    spacing: { before: o.before ?? 0, after: o.after ?? 60 },
+    spacing: { before: scaleSpacing(o.before ?? 0), after: scaleSpacing(o.after ?? 60) },
     children: [
       new TextRun({
         text,
         bold: o.bold,
         italics: o.italic,
-        size: Math.round((o.size ?? 10) * 2),
+        size: Math.round(scaleFont(o.size ?? 10) * 2),
         color: o.color ?? "1F2937",
         characterSpacing: o.charSpacing ?? 0,
         font: o.font,
@@ -131,11 +140,11 @@ const p = (text: string, o: POpts = {}) =>
 const bullet = (text: string, o: POpts = {}) =>
   new Paragraph({
     bullet: { level: 0 },
-    spacing: { after: o.after ?? 40 },
+    spacing: { after: scaleSpacing(o.after ?? 40) },
     children: [
       new TextRun({
         text,
-        size: Math.round((o.size ?? 9.5) * 2),
+        size: Math.round(scaleFont(o.size ?? 9.5) * 2),
         color: o.color ?? "374151",
         italics: o.italic,
       }),
@@ -144,13 +153,13 @@ const bullet = (text: string, o: POpts = {}) =>
 
 const heading = (t: string, accent = "059669") =>
   new Paragraph({
-    spacing: { before: 220, after: 120 },
+    spacing: { before: scaleSpacing(220), after: scaleSpacing(120) },
     border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: accent } },
     children: [
       new TextRun({
         text: t.toUpperCase(),
         bold: true,
-        size: 19,
+        size: Math.round(scaleFont(9.5) * 2),
         characterSpacing: 120,
         color: "111827",
       }),
@@ -261,6 +270,14 @@ const twoCol = (
   });
 
 export async function createCvDocx(data: CvData, template: CvTemplateId): Promise<Buffer> {
+  const plan = planPageFill({ charCount: cvContentChars(data), kind: "cv" });
+  if (plan.applied) {
+    return withPageFillScaleAsync(plan, () => createCvDocxUnscaled(data, template));
+  }
+  return createCvDocxUnscaled(data, template);
+}
+
+async function createCvDocxUnscaled(data: CvData, template: CvTemplateId): Promise<Buffer> {
   const children: (Paragraph | Table)[] = [];
   const emptyPara = p(" ", { size: 8 });
 

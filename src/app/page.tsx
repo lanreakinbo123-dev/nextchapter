@@ -8,6 +8,7 @@ import Pricing from "@/components/Pricing";
 import Faq from "@/components/Faq";
 import Footer from "@/components/Footer";
 import LayoutThemeBar from "@/components/LayoutThemeBar";
+import ServicePromos from "@/components/ServicePromos";
 
 export default function Home() {
   const scrollToStudio = () => {
@@ -31,6 +32,7 @@ export default function Home() {
       <Hero onScrollToStudio={scrollToStudio} onOpenPricing={scrollToPricing} />
       <DocumentStudio />
       <HowItWorks onScrollToStudio={scrollToStudio} />
+      <ServicePromos />
       <Pricing onScrollToStudio={scrollToStudio} />
       <Faq />
       <Footer />

@@ -1,6 +1,7 @@
 import jsPDF from "jspdf";
 
 import { CvData, CvTemplateId } from "./cv-templates";
+import { applyPdfFontScale, cvContentChars, planPageFill, plainContentChars, withPageFillScale } from "./page-fill";
 
 const PAGE_W = 595.28;
 const PAGE_H = 841.89;
@@ -22,6 +23,7 @@ function buildPlainDoc(
   theme: "emerald" | "classic" | "minimal" = "emerald"
 ) {
   const doc = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4" });
+  applyPdfFontScale(doc);
   const maxWidth = PAGE_W - M * 2;
   let y = 50;
 
@@ -120,7 +122,12 @@ export function buildPlainPdfBuffer(
   content: string,
   theme: "emerald" | "classic" | "minimal" = "emerald"
 ): Buffer {
-  return Buffer.from(buildPlainDoc(title, content, theme).output("arraybuffer"));
+  const first = buildPlainDoc(title, content, theme);
+  const plan = planPageFill({ charCount: plainContentChars(`${title} ${content}`), kind: "letter", pageCount: first.getNumberOfPages() });
+  if (!plan.applied) return Buffer.from(first.output("arraybuffer"));
+  const scaled = withPageFillScale(plan, () => buildPlainDoc(title, content, theme));
+  if (scaled.getNumberOfPages() !== 1) return Buffer.from(first.output("arraybuffer"));
+  return Buffer.from(scaled.output("arraybuffer"));
 }
 
 /* ================================================================== */
@@ -1128,6 +1135,7 @@ function renderNavySidebar(doc: jsPDF, d: CvData) {
 
 function buildCvDoc(data: CvData, template: CvTemplateId) {
   const doc = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4" });
+  applyPdfFontScale(doc);
 
   switch (template) {
     case "navysidebar":
@@ -1163,5 +1171,10 @@ export function generateCvPdf(data: CvData, template: CvTemplateId) {
 }
 
 export function buildCvPdfBuffer(data: CvData, template: CvTemplateId): Buffer {
-  return Buffer.from(buildCvDoc(data, template).output("arraybuffer"));
+  const first = buildCvDoc(data, template);
+  const plan = planPageFill({ charCount: cvContentChars(data), kind: "cv", pageCount: first.getNumberOfPages() });
+  if (!plan.applied) return Buffer.from(first.output("arraybuffer"));
+  const scaled = withPageFillScale(plan, () => buildCvDoc(data, template));
+  if (scaled.getNumberOfPages() !== 1) return Buffer.from(first.output("arraybuffer"));
+  return Buffer.from(scaled.output("arraybuffer"));
 }

@@ -33,51 +33,46 @@ export interface GeneratedResult {
 }
 
 export async function generateCareerDocument(data: GenerateRequest): Promise<GeneratedResult> {
-  const apiKey = process.env.OPENAI_API_KEY;
-
-  if (apiKey) {
-    try {
-      const response = await fetch("https://api.openai.com/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`,
+  try {
+    const { completeAi } = await import("@/lib/ai/service");
+    const { delimitUntrusted } = await import("@/lib/ai/prompt-guard");
+    const result = await completeAi({
+      serviceCode: data.documentType,
+      containsRealUserData: true,
+      temperature: 0.7,
+      messages: [
+        {
+          role: "system",
+          content: `You are an elite career strategist for Nigerian youth, African tech talent, and scholarship applicants. Generate ATS-beating, impactful, professional documents. The CV format MUST follow this EXACT order: 1) Profile (short professional profile, 2-3 lines), 2) Core Skills (bullet points only), 3) Work Experience (organization name, job title, entry month/year, exit month/year, job description with metrics), 4) Education (institution name, course, qualification, graduation month/year), 5) Certifications (issuing organization, course name, issue month/year). NEVER include a References section — Nigerian recruiters no longer require it. NEVER put References in the document. Format with clear headings and quantifiable metrics. Return structured markdown. Use only facts supplied by the applicant. Do not invent employers, qualifications, dates, or achievements.`,
         },
-        body: JSON.stringify({
-          model: "gpt-4o-mini",
-          messages: [
-            {
-              role: "system",
-              content: `You are an elite career strategist for Nigerian youth, African tech talent, and scholarship applicants. Generate ATS-beating, impactful, professional documents. The CV format MUST follow this EXACT order: 1) Profile (short professional profile, 2-3 lines), 2) Core Skills (bullet points only), 3) Work Experience (organization name, job title, entry month/year, exit month/year, job description with metrics), 4) Education (institution name, course, qualification, graduation month/year), 5) Certifications (issuing organization, course name, issue month/year). NEVER include a References section — Nigerian recruiters no longer require it. NEVER put References in the document. Format with clear headings and quantifiable metrics. Return structured markdown.`,
-            },
-            {
-              role: "user",
-              content: `Generate a high-converting ${data.documentType.replace("_", " ")} for:
-Name: ${data.fullName}
-Role / Profile Target: ${data.targetRole || data.selectedProfile || "Professional"}
-Company / Institution: ${data.targetCompany || data.university || "Target"}
-Experience Level: ${data.experienceLevel || "Entry to Mid level"}
-Skills: ${data.skills?.join(", ") || "Relevant skills"}
-Profile: ${data.selectedProfile || data.targetRole}
-Job Experience Entries: ${data.jobDescriptions ? data.jobDescriptions.join(" | ") : data.experienceDetails || "Ambitious Nigerian professional ready for next chapter"}
-Background / Education / NYSC: ${data.education || data.experienceDetails || "Ambitious Nigerian professional ready for next chapter."}
-Correction Request: ${data.correctionNote ? data.correctionNote : (data.pastedCV ? `Please enhance and correct this pasted CV text: ${data.pastedCV.substring(0, 800)}` : "Generate complete optimized CV.")}`,
-            },
-          ],
-          temperature: 0.7,
-        }),
-      });
-
-      if (response.ok) {
-        const json = await response.json();
-        const textOutput = json.choices?.[0]?.message?.content || "";
-        if (textOutput) {
-          return parseOpenAIResponse(data, textOutput);
-        }
-      }
-    } catch (err) {
-      console.warn("OpenAI API call failed, falling back to Next Chapter AI Engine:", err);
+        {
+          role: "user",
+          content: [
+            `Generate a high-converting ${data.documentType.replace("_", " ")} for:`,
+            `Name: ${data.fullName}`,
+            `Role / Profile Target: ${data.targetRole || data.selectedProfile || "Professional"}`,
+            `Company / Institution: ${data.targetCompany || data.university || "Target"}`,
+            `Experience Level: ${data.experienceLevel || "Entry to Mid level"}`,
+            `Skills: ${data.skills?.join(", ") || "Relevant skills"}`,
+            `Profile: ${data.selectedProfile || data.targetRole}`,
+            delimitUntrusted(
+              "EXPERIENCE",
+              data.jobDescriptions ? data.jobDescriptions.join(" | ") : data.experienceDetails || "No extra experience supplied."
+            ),
+            delimitUntrusted("EDUCATION", data.education || data.experienceDetails || "No extra education supplied."),
+            data.correctionNote ? delimitUntrusted("CORRECTION", data.correctionNote) : "",
+            data.pastedCV ? delimitUntrusted("PASTED_CV", data.pastedCV.substring(0, 4000)) : "Generate a complete optimized document from the supplied facts.",
+          ]
+            .filter(Boolean)
+            .join("\n"),
+        },
+      ],
+    });
+    if (result.text) {
+      return parseOpenAIResponse(data, result.text);
     }
+  } catch (err) {
+    console.warn("AI service call failed, falling back to Next Chapter AI Engine:", err instanceof Error ? err.message : "unknown");
   }
 
   return generateDeterministicDocument(data);

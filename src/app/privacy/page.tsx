@@ -57,7 +57,7 @@ export default function PrivacyPage() {
             <li>Address</li>
             <li>
               CV content, including cover letter and personal statement content
-              you enter
+              you enter, and CV files you upload for parsing or the free ATS check
             </li>
           </ul>
         </section>
@@ -66,7 +66,9 @@ export default function PrivacyPage() {
           <h2 className="text-xl font-bold text-white">How we use it</h2>
           <p className="mt-3 text-slate-300 leading-relaxed">
             We use this information to generate your CVs, cover letters, and
-            personal statements, and to let you log in to your account.
+            personal statements, to run free CV checks and interview preparation,
+            and to let you log in to your account. Uploaded files are parsed on
+            the server. Full CV text is not written to application logs.
           </p>
         </section>
 
@@ -78,6 +80,16 @@ export default function PrivacyPage() {
             <span className="text-white">email</span>, and{" "}
             <span className="text-white">profile</span>. Google sign-in is used
             for account login.
+          </p>
+        </section>
+
+        <section className="mt-10">
+          <h2 className="text-xl font-bold text-white">AI processing</h2>
+          <p className="mt-3 text-slate-300 leading-relaxed">
+            Document generation and interview preparation use a server-side AI
+            provider. The default provider is OpenAI. API keys stay on the
+            server. An experimental FreeAI provider is disabled by default and
+            is not used for real user CVs.
           </p>
         </section>
 

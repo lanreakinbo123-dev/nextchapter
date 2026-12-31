@@ -36,8 +36,10 @@ import {
 } from "lucide-react";
 import CvPreview from "@/components/CvPreview";
 import LetterPreview from "@/components/LetterPreview";
+import TemplateGallery from "@/components/TemplateGallery";
 import { CV_TEMPLATES, CvData, CvTemplateId } from "@/lib/cv-templates";
 import { LETTER_TEMPLATES, LetterData, LetterTemplateId } from "@/lib/letter-templates";
+import { clearGuestDraft, readGuestDraft, writeGuestDraft } from "@/lib/guest-draft";
 
 type DocType = "cv" | "cover_letter" | "personal_statement";
 
@@ -411,7 +413,10 @@ export default function DocumentStudio() {
   const [activeDraftId, setActiveDraftId] = useState<number | null>(null);
   const [showDraftList, setShowDraftList] = useState(true);
   const [saveStatus, setSaveStatus] = useState("");
+  const [authPrompt, setAuthPrompt] = useState<"save" | "tailor" | "download" | "pay" | null>(null);
+  const [pendingAfterAuth, setPendingAfterAuth] = useState<DownloadKind | null>(null);
   const draftReady = useRef(false);
+  const guestReady = useRef(false);
 
   const refreshDrafts = async () => {
     const res = await fetch("/api/drafts", { credentials: "include" });
@@ -444,14 +449,46 @@ export default function DocumentStudio() {
       setAuthCode("");
       setCodeSent(false);
       setAuthNotice("");
-      setShowDraftList(true);
-      draftReady.current = false;
-      await refreshDrafts();
+      await finishLoginAfterAuth();
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : "Could not log in.");
     } finally {
       setAuthBusy(false);
     }
+  };
+
+  const finishLoginAfterAuth = async () => {
+    setShowDraftList(false);
+    draftReady.current = true;
+    const guest = readGuestDraft<StudioSnapshot>();
+    if (guest) {
+      applyStudioSnapshot(guest);
+      try {
+        const saved = await fetch("/api/drafts", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            documentType: guest.documentType,
+            title: guest.outputTitle || `${guest.fullName} document`,
+            template: guest.cvTemplate,
+            payload: guest,
+          }),
+        });
+        const savedData = await saved.json();
+        if (saved.ok && savedData.id) setActiveDraftId(savedData.id);
+      } catch {
+        /* dashboard save can retry on the next autosave */
+      }
+      clearGuestDraft();
+    }
+    if (authPrompt === "download" || authPrompt === "pay") {
+      setPendingDownload(pendingAfterAuth || "pdf");
+      setPaymentModalOpen(true);
+    }
+    setAuthPrompt(null);
+    setPendingAfterAuth(null);
+    await refreshDrafts();
   };
 
   const requestLoginCode = async () => {
@@ -500,9 +537,7 @@ export default function DocumentStudio() {
       setAuthCode("");
       setCodeSent(false);
       setAuthNotice("");
-      setShowDraftList(true);
-      draftReady.current = false;
-      await refreshDrafts();
+      await finishLoginAfterAuth();
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : "Could not log in.");
     } finally {
@@ -692,7 +727,16 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
     }
   };
 
+  const requireAccount = (reason: "save" | "tailor" | "download" | "pay", downloadKind?: DownloadKind) => {
+    if (accountEmail) return true;
+    writeGuestDraft(buildStudioSnapshot(downloadKind || "pdf"));
+    setAuthPrompt(reason);
+    if (downloadKind) setPendingAfterAuth(downloadKind);
+    return false;
+  };
+
   const handleGenerateWithPaste = async () => {
+    if (!requireAccount("tailor")) return;
     setIsGenerating(true);
     setGenerationStep(1);
     const stepInterval = setInterval(() => setGenerationStep((prev) => (prev < 4 ? prev + 1 : prev)), 450);
@@ -1014,10 +1058,42 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
         setGoogleEnabled(Boolean(data.googleEnabled));
         if (data.loggedIn && data.email) {
           setAccountEmail(data.email);
-          await refreshDrafts();
+          const guest = readGuestDraft<StudioSnapshot>();
+          if (guest) {
+            applyStudioSnapshot(guest);
+            setShowDraftList(false);
+            draftReady.current = true;
+            try {
+              await fetch("/api/drafts", {
+                method: "POST",
+                credentials: "include",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  documentType: guest.documentType,
+                  title: guest.outputTitle || `${guest.fullName} document`,
+                  template: guest.cvTemplate,
+                  payload: guest,
+                }),
+              });
+              clearGuestDraft();
+            } catch {
+              /* keep the restored answers even if dashboard save fails */
+            }
+          } else {
+            await refreshDrafts();
+          }
+        } else {
+          const guest = readGuestDraft<StudioSnapshot>();
+          if (guest) applyStudioSnapshot(guest);
+          setShowDraftList(false);
+          guestReady.current = true;
         }
       } catch {
         setAccountEmail(null);
+        const guest = readGuestDraft<StudioSnapshot>();
+        if (guest) applyStudioSnapshot(guest);
+        setShowDraftList(false);
+        guestReady.current = true;
       }
     })();
   }, []);
@@ -1058,6 +1134,40 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
     accountEmail,
     showDraftList,
     activeDraftId,
+    documentType,
+    mode,
+    fullName,
+    email,
+    phone,
+    location,
+    targetRole,
+    targetCompany,
+    experienceLevel,
+    skills,
+    details,
+    pastedCV,
+    outputTitle,
+    outputContent,
+    cvTemplate,
+    coverLetterTemplate,
+    personalStatementTemplate,
+    programOrDegree,
+    university,
+    jobEntries,
+    educationFields,
+    certificationFields,
+  ]);
+
+  useEffect(() => {
+    if (accountEmail || !guestReady.current) return;
+    const timer = window.setTimeout(() => {
+      writeGuestDraft(buildStudioSnapshot("pdf"));
+    }, 600);
+    return () => window.clearTimeout(timer);
+    // Keep the guest draft in the browser until the visitor logs in.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    accountEmail,
     documentType,
     mode,
     fullName,
@@ -1168,6 +1278,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
 
   // ---- Payment gate: create freely, pay to download ----
   const requestDownload = async (kind: DownloadKind) => {
+    if (!requireAccount("download", kind)) return;
     const paid = isPaid || (await refreshPaidStatus());
     if (paid) {
       doDownload(kind);
@@ -1179,8 +1290,9 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
   };
 
   const startPaystackCheckout = async () => {
+    if (!requireAccount("pay", pendingDownload || "pdf")) return;
     const kind = pendingDownload || "pdf";
-    const checkoutEmail = payEmail.trim();
+    const checkoutEmail = (accountEmail || payEmail).trim();
     if (!checkoutEmail.includes("@")) {
       setPaymentError("Enter the email address you want on the Paystack receipt.");
       return;
@@ -1266,8 +1378,58 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
           </p>
         </div>
 
-        {!accountEmail ? (
+        <div className="max-w-4xl mx-auto mb-6">
+          <p className="text-center text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Choose a document</p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {([
+              { id: "cv" as const, label: "CV", desc: "ATS resume for job applications" },
+              { id: "cover_letter" as const, label: "Cover letter", desc: "Targeted letter for a specific employer" },
+              { id: "personal_statement" as const, label: "Personal statement", desc: "Scholarship, MSc, or visa statement" },
+            ]).map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                onClick={() => {
+                  selectDocumentType(option.id);
+                  setShowDraftList(false);
+                  draftReady.current = true;
+                  guestReady.current = true;
+                }}
+                className={`p-4 rounded-2xl text-left border transition-all ${
+                  documentType === option.id
+                    ? "bg-amber-500/15 border-amber-500/50 shadow-lg shadow-amber-900/20"
+                    : "glass-panel border-white/10 hover:border-amber-500/30"
+                }`}
+              >
+                <h3 className="text-sm font-bold text-white">{option.label}</h3>
+                <p className="text-[11px] text-slate-300 mt-1 leading-relaxed">{option.desc}</p>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <TemplateGallery />
+
+        {!accountEmail && !authPrompt ? (
+          <div className="max-w-3xl mx-auto mb-6 text-center text-sm text-slate-300">
+            Start building now. Create a free account when you want to save, tailor, download, or pay.
+            <button type="button" onClick={() => setAuthPrompt("save")} className="ml-2 text-amber-400 font-bold hover:text-amber-300">
+              Log in
+            </button>
+          </div>
+        ) : null}
+
+        {authPrompt && !accountEmail ? (
           <div className="max-w-md mx-auto mb-8 glass-panel rounded-2xl p-6 border border-white/10">
+            <p className="text-xs font-bold uppercase tracking-wider text-amber-400 mb-2">
+              {authPrompt === "save"
+                ? "Log in to save your work"
+                : authPrompt === "tailor"
+                  ? "Log in to tailor this document"
+                  : authPrompt === "download"
+                    ? "Log in to download"
+                    : "Log in before payment"}
+            </p>
             <h3 className="text-xl font-bold text-white">Log in to keep your work</h3>
             <p className="mt-2 text-sm text-slate-300">
               {googleEnabled
@@ -1277,6 +1439,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
             {googleEnabled && (
               <a
                 href="/api/auth/google"
+                onClick={() => writeGuestDraft(buildStudioSnapshot("pdf"))}
                 className="mt-4 w-full py-3 rounded-xl font-bold text-sm text-slate-900 bg-white hover:bg-slate-100 border border-white/20 flex items-center justify-center gap-2"
               >
                 <svg aria-hidden="true" viewBox="0 0 24 24" className="w-4 h-4">
@@ -1339,7 +1502,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
               )}
             </form>
           </div>
-        ) : (
+        ) : accountEmail ? (
           <div className="max-w-4xl mx-auto mb-6 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-slate-300">Signed in as <strong className="text-white">{accountEmail}</strong>{saveStatus ? ` · ${saveStatus}` : ""}</p>
             <div className="flex gap-2">
@@ -1347,7 +1510,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
               <button type="button" onClick={() => void logoutAccount()} className="px-3 py-2 rounded-lg text-xs font-bold bg-white/5 border border-white/10 text-slate-200">Log out</button>
             </div>
           </div>
-        )}
+        ) : null}
 
         {accountEmail && showDraftList && (
           <div className="max-w-4xl mx-auto mb-8 glass-panel rounded-2xl p-5 border border-white/10">
@@ -1378,34 +1541,8 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
           </div>
         )}
 
-        {accountEmail && !showDraftList && (
+        {(!accountEmail || !showDraftList) && (
         <>
-        {/* Document type selector */}
-        <div className="max-w-4xl mx-auto mb-6">
-          <p className="text-center text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Choose a document</p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {([
-              { id: "cv" as const, label: "CV", desc: "ATS resume for job applications" },
-              { id: "cover_letter" as const, label: "Cover Letter", desc: "Targeted letter for a specific employer" },
-              { id: "personal_statement" as const, label: "Personal Statement", desc: "Scholarship, MSc, or visa statement" },
-            ]).map((option) => (
-              <button
-                key={option.id}
-                type="button"
-                onClick={() => selectDocumentType(option.id)}
-                className={`p-4 rounded-2xl text-left border transition-all ${
-                  documentType === option.id
-                    ? "bg-amber-500/15 border-amber-500/50 shadow-lg shadow-amber-900/20"
-                    : "glass-panel border-white/10 hover:border-amber-500/30"
-                }`}
-              >
-                <h3 className="text-sm font-bold text-white">{option.label}</h3>
-                <p className="text-[11px] text-slate-300 mt-1 leading-relaxed">{option.desc}</p>
-              </button>
-            ))}
-          </div>
-        </div>
-
         {/* Mode Selector - Option 1 vs Option 2 */}
         <div className="max-w-4xl mx-auto mb-8">
           <div className="grid grid-cols-2 gap-3">
@@ -1499,14 +1636,19 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
                         setUploadedFile(file);
                         setUploadStatus("reading");
                         try {
-                          // Try to read text from file using FileReader for basic extraction
-                          const text = await file.text();
-                          // If it's a binary file, text() will return garbled text; we still use it as signal
-                          setPastedCV(`[Uploaded File: ${file.name} (${(file.size / 1024).toFixed(1)} KB)]\n\nContent extracted:\n${text.substring(0, 4000)}...`);
+                          const form = new FormData();
+                          form.set("file", file);
+                          const res = await fetch("/api/parse-cv", { method: "POST", body: form, credentials: "include" });
+                          const data = await res.json();
+                          if (!res.ok || !data.text) {
+                            throw new Error(data.error || "Could not read that file.");
+                          }
+                          setPastedCV(String(data.text).slice(0, 12000));
                           setUploadStatus("done");
-                        } catch {
-                          setPastedCV(`[Uploaded File: ${file.name} — Ready for AI Analysis]\n\nPlease add any corrections below before generating.`);
-                          setUploadStatus("done");
+                        } catch (err) {
+                          setUploadStatus("error");
+                          setPastedCV("");
+                          alert(err instanceof Error ? err.message : "Could not read that file.");
                         }
                       }}
                       className="hidden"
