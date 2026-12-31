@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import Footer from "@/components/Footer";
+import InnerPageHeader from "@/components/InnerPageHeader";
 import LayoutThemeBar from "@/components/LayoutThemeBar";
-import SiteLogo from "@/components/SiteLogo";
 
 export const metadata: Metadata = {
   title: "24-hour money-back guarantee | Next Chapter",
@@ -15,16 +14,7 @@ export default function RefundPolicyPage() {
   return (
     <main className="min-h-screen bg-[#070b18] text-slate-100 flex flex-col">
       <LayoutThemeBar />
-      <header className="site-header border-b border-white/10 bg-[#070b18]/85 backdrop-blur-md pt-[52px]">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between gap-4">
-          <Link href="/" className="inline-flex items-center">
-            <SiteLogo />
-          </Link>
-          <Link href="/" className="text-sm font-medium text-slate-300 hover:text-amber-400">
-            Back to home
-          </Link>
-        </div>
-      </header>
+      <InnerPageHeader />
       <article className="flex-1 max-w-3xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-12">
         <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white">24-hour money-back guarantee</h1>
         <p className="mt-4 text-slate-300 leading-relaxed">

@@ -20,7 +20,9 @@
     "test:phase4": "node scripts/test-phase4.mjs",
     "test:builder-unit": "tsx scripts/test-builder-unit.ts",
     "test:suggest-unit": "tsx scripts/test-suggest-unit.ts",
-    "test:suggest": "node scripts/test-suggest.mjs"
+    "test:suggest": "node scripts/test-suggest.mjs",
+    "test:templates-unit": "tsx scripts/test-templates-unit.ts",
+    "test:home": "node scripts/test-home.mjs"
   },
   "dependencies": {
     "@types/canvas-confetti": "^1.9.0",

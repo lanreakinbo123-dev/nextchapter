@@ -8,9 +8,9 @@ import CvPreview from "@/components/CvPreview";
 import LetterPreview from "@/components/LetterPreview";
 import LayoutThemeBar from "@/components/LayoutThemeBar";
 import SiteLogo from "@/components/SiteLogo";
-import { CV_TEMPLATES, type CvTemplateId } from "@/lib/cv-templates";
-import { LETTER_TEMPLATES, type LetterTemplateId } from "@/lib/letter-templates";
-import { SAMPLE_COVER_LETTER, SAMPLE_CV } from "@/lib/sample-documents";
+import { CV_TEMPLATES, isNewCvTemplate, type CvTemplateId } from "@/lib/cv-templates";
+import { LETTER_TEMPLATES, isNewLetterTemplate, type LetterTemplateId } from "@/lib/letter-templates";
+import { SAMPLE_COVER_LETTER, SAMPLE_CV, SAMPLE_CV_NEW, SAMPLE_PERSONAL_STATEMENT, SAMPLE_STATEMENT_OF_PURPOSE } from "@/lib/sample-documents";
 import { readGuestDraft, writeGuestDraft } from "@/lib/guest-draft";
 import {
   AutocompleteField,
@@ -233,7 +233,19 @@ export default function BuilderWizard({ documentType }: { documentType: BuilderD
   };
 
   if (!ready) {
-    return <main className="min-h-screen bg-[#070b18]" />;
+    return (
+      <main className="min-h-screen bg-[#070b18] text-slate-100">
+        <LayoutThemeBar />
+        <header className="fixed top-[52px] left-0 right-0 z-40 border-b border-white/10 bg-[#070b18]/90 backdrop-blur-md">
+          <div className="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between">
+            <span className="text-sm text-slate-300">Back</span>
+            <Link href="/" className="text-xs font-bold text-amber-300">
+              Home
+            </Link>
+          </div>
+        </header>
+      </main>
+    );
   }
 
   if (step === "finalise") {
@@ -241,10 +253,22 @@ export default function BuilderWizard({ documentType }: { documentType: BuilderD
       <main className="min-h-screen bg-[#070b18] text-slate-100">
         <LayoutThemeBar />
         <div className="pt-20 px-4">
-          <button type="button" onClick={() => go(-1)} className="inline-flex items-center gap-2 text-sm text-slate-300 hover:text-white">
-            <ArrowLeft className="w-4 h-4" />
-            Back
-          </button>
+          <div className="flex items-center gap-4">
+            <button type="button" onClick={() => go(-1)} className="inline-flex items-center gap-2 text-sm text-slate-300 hover:text-white">
+              <ArrowLeft className="w-4 h-4" />
+              Back
+            </button>
+            <button
+              type="button"
+              className="text-xs font-bold text-amber-300 hover:text-amber-200"
+              onClick={() => {
+                writeGuestDraft({ ...draft, fullName: `${draft.firstName} ${draft.surname}`.trim() || draft.fullName });
+                if (window.confirm("Your draft is saved. Go to the homepage?")) window.location.href = "/";
+              }}
+            >
+              Home
+            </button>
+          </div>
           <p className="mt-3 text-xs font-bold uppercase tracking-wider text-amber-400">
             Step {steps.length} of {steps.length}
           </p>
@@ -294,9 +318,21 @@ export default function BuilderWizard({ documentType }: { documentType: BuilderD
             <ArrowLeft className="w-4 h-4" />
             Back
           </button>
-          <Link href="/" className="inline-flex items-center">
-            <SiteLogo />
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link href="/" className="inline-flex items-center" aria-label="Home">
+              <SiteLogo />
+            </Link>
+            <button
+              type="button"
+              className="text-xs font-bold text-amber-300 hover:text-amber-200"
+              onClick={() => {
+                writeGuestDraft({ ...draft, fullName: `${draft.firstName} ${draft.surname}`.trim() || draft.fullName });
+                if (window.confirm("Your draft is saved. Go to the homepage?")) window.location.href = "/";
+              }}
+            >
+              Home
+            </button>
+          </div>
           <span className="text-xs font-bold text-amber-300">
             Step {stepIndex + 1} of {steps.length}
           </span>
@@ -414,13 +450,30 @@ export default function BuilderWizard({ documentType }: { documentType: BuilderD
                       >
                         <TemplateThumb>
                           {documentType === "cv" ? (
-                            <CvPreview data={SAMPLE_CV} template={template.id as CvTemplateId} accent={draft.accentColour} />
+                            <CvPreview
+                              data={isNewCvTemplate(template.id) ? SAMPLE_CV_NEW : SAMPLE_CV}
+                              template={template.id as CvTemplateId}
+                              accent={draft.accentColour}
+                            />
                           ) : (
-                            <LetterPreview data={SAMPLE_COVER_LETTER} template={template.id as LetterTemplateId} />
+                            <LetterPreview
+                              data={
+                                documentType === "cover_letter"
+                                  ? SAMPLE_COVER_LETTER
+                                  : documentType === "statement_of_purpose"
+                                    ? SAMPLE_STATEMENT_OF_PURPOSE
+                                    : SAMPLE_PERSONAL_STATEMENT
+                              }
+                              template={template.id as LetterTemplateId}
+                              accent={draft.accentColour}
+                            />
                           )}
                         </TemplateThumb>
                         <div className="px-3 py-2 bg-[#0b1220]">
                           <span className="text-xs sm:text-sm font-bold text-white">{template.name}</span>
+                          {(documentType === "cv" ? isNewCvTemplate(template.id) : isNewLetterTemplate(template.id)) ? (
+                            <p className="mt-1 text-[11px] text-amber-300">New</p>
+                          ) : null}
                           {documentType === "cv" && recommendedCvTemplates(draft.experienceLevel).includes(template.id) ? (
                             <p className="mt-1 text-[11px] text-amber-300">Recommended</p>
                           ) : null}
@@ -680,11 +733,18 @@ export default function BuilderWizard({ documentType }: { documentType: BuilderD
               Close
             </button>
             {documentType === "cv" ? (
-              <CvPreview data={SAMPLE_CV} template={draft.cvTemplate} accent={draft.accentColour} />
+              <CvPreview data={isNewCvTemplate(draft.cvTemplate) ? SAMPLE_CV_NEW : SAMPLE_CV} template={draft.cvTemplate} accent={draft.accentColour} />
             ) : (
               <LetterPreview
-                data={SAMPLE_COVER_LETTER}
+                data={
+                  documentType === "cover_letter"
+                    ? SAMPLE_COVER_LETTER
+                    : documentType === "statement_of_purpose"
+                      ? SAMPLE_STATEMENT_OF_PURPOSE
+                      : SAMPLE_PERSONAL_STATEMENT
+                }
                 template={documentType === "cover_letter" ? draft.coverLetterTemplate : draft.personalStatementTemplate}
+                accent={draft.accentColour}
               />
             )}
           </div>

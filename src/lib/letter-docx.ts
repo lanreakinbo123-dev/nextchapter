@@ -10,7 +10,8 @@ import {
   TextRun,
   WidthType,
 } from "docx";
-import { LetterData, LetterTemplateId, letterParagraphs } from "./letter-templates";
+import { LetterData, LetterTemplateId, letterHeadline, letterParagraphs } from "./letter-templates";
+import { splitName } from "./cv-template-helpers";
 import { letterContentChars, planPageFill, scaleFont, scaleSpacing, withPageFillScaleAsync } from "./page-fill";
 
 const NONE = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
@@ -129,6 +130,22 @@ async function createLetterDocxUnscaled(data: LetterData, template: LetterTempla
   const children: (Paragraph | Table)[] = [];
 
   switch (template) {
+    case "navysidebar":
+    case "impact":
+    case "elegant":
+    case "timeline":
+    case "accentsidebar":
+    case "rightrail": {
+      const { first, last } = splitName(data.fullName);
+      const headline = letterHeadline(data);
+      children.push(p(template === "impact" || template === "rightrail" || template === "timeline" ? data.fullName.toUpperCase() : `${first} ${last}`.trim(), { bold: true, size: 18, after: 40 }));
+      if (data.title) children.push(p(data.title, { size: 10, color: "4B5563", after: 40 }));
+      [data.phone, data.email, data.website, data.address].filter((line): line is string => Boolean(line)).forEach((line) => children.push(p(line, { size: 9.5, color: "4B5563", after: 30 })));
+      if (data.documentType === "cover_letter") children.push(p("31 December 2026", { size: 10, color: "6B7280", before: 80 }));
+      if (headline) children.push(p(headline, { bold: true, size: 11, before: 80, after: 120 }));
+      children.push(...bodyParas(data));
+      break;
+    }
     case "sidebar":
       children.push(sidebarTable(data));
       break;

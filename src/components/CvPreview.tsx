@@ -1,7 +1,15 @@
 "use client";
 
 import { Globe, Mail, MapPin, Phone } from "lucide-react";
-import { CvData, CvTemplateId, visibleCustomSections } from "@/lib/cv-templates";
+import { CvData, CvTemplateId, isNewCvTemplate, visibleCustomSections } from "@/lib/cv-templates";
+import { SAMPLE_CV_NEW } from "@/lib/sample-documents";
+import {
+  AccentSidebarPreview,
+  ElegantPreview,
+  ImpactPreview,
+  RightRailPreview,
+  TimelinePreview,
+} from "@/components/CvPreviewNew";
 import { cvContentChars } from "@/lib/page-fill";
 import PageFillFrame from "@/components/PageFillFrame";
 
@@ -549,32 +557,49 @@ function CompactT({ d }: { d: CvData }) {
 }
 
 export default function CvPreview({ data, template, accent }: Props) {
+  const previewData =
+    isNewCvTemplate(template) && data.fullName === "Amaka Okonkwo" && !data.customSections?.length ? SAMPLE_CV_NEW : data;
   let preview: React.ReactNode = null;
   switch (template) {
     case "navysidebar":
-      preview = <NavySidebarT d={data} />;
+      preview = <NavySidebarT d={previewData} />;
       break;
     case "sidebar":
-      preview = <SidebarT d={data} />;
+      preview = <SidebarT d={previewData} />;
       break;
     case "navy":
-      preview = <NavyT d={data} />;
+      preview = <NavyT d={previewData} />;
       break;
     case "serif":
-      preview = <SerifT d={data} />;
+      preview = <SerifT d={previewData} />;
       break;
     case "banded":
-      preview = <BandedT d={data} />;
+      preview = <BandedT d={previewData} />;
       break;
     case "clean":
-      preview = <CleanT d={data} />;
+      preview = <CleanT d={previewData} />;
       break;
     case "compact":
-      preview = <CompactT d={data} />;
+      preview = <CompactT d={previewData} />;
+      break;
+    case "impact":
+      preview = <ImpactPreview d={previewData} accent={accent} />;
+      break;
+    case "elegant":
+      preview = <ElegantPreview d={previewData} accent={accent} />;
+      break;
+    case "timeline":
+      preview = <TimelinePreview d={previewData} accent={accent} />;
+      break;
+    case "accentsidebar":
+      preview = <AccentSidebarPreview d={previewData} accent={accent} />;
+      break;
+    case "rightrail":
+      preview = <RightRailPreview d={previewData} accent={accent} />;
       break;
   }
   return (
-    <PageFillFrame charCount={cvContentChars(data)} kind="cv">
+    <PageFillFrame charCount={cvContentChars(previewData)} kind="cv">
       <div className={accent ? "cv-accent-preview" : undefined} style={accent ? ({ ["--cv-accent"]: accent } as React.CSSProperties) : undefined}>
         {preview}
       </div>

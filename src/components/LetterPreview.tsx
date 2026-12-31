@@ -2,12 +2,21 @@
 
 import { Mail, MapPin, Phone } from "lucide-react";
 import { LetterData, LetterTemplateId, letterParagraphs } from "@/lib/letter-templates";
+import {
+  AccentSidebarLetter,
+  ElegantLetter,
+  ImpactLetter,
+  NavySidebarLetter,
+  RightRailLetter,
+  TimelineLetter,
+} from "@/components/LetterPreviewNew";
 import { letterContentChars } from "@/lib/page-fill";
 import PageFillFrame from "@/components/PageFillFrame";
 
 interface Props {
   data: LetterData;
   template: LetterTemplateId;
+  accent?: string;
 }
 
 const contactLines = (d: LetterData) =>
@@ -142,9 +151,27 @@ function CompactLetter({ d }: { d: LetterData }) {
   );
 }
 
-export default function LetterPreview({ data, template }: Props) {
+export default function LetterPreview({ data, template, accent }: Props) {
   let preview: React.ReactNode = null;
   switch (template) {
+    case "navysidebar":
+      preview = <NavySidebarLetter data={data} />;
+      break;
+    case "impact":
+      preview = <ImpactLetter data={data} accent={accent} />;
+      break;
+    case "elegant":
+      preview = <ElegantLetter data={data} accent={accent} />;
+      break;
+    case "timeline":
+      preview = <TimelineLetter data={data} />;
+      break;
+    case "accentsidebar":
+      preview = <AccentSidebarLetter data={data} accent={accent} />;
+      break;
+    case "rightrail":
+      preview = <RightRailLetter data={data} />;
+      break;
     case "sidebar":
       preview = <SidebarLetter d={data} />;
       break;
@@ -166,7 +193,9 @@ export default function LetterPreview({ data, template }: Props) {
   }
   return (
     <PageFillFrame charCount={letterContentChars(data)} kind="letter">
-      {preview}
+      <div className={accent ? "cv-accent-preview" : undefined} style={accent ? ({ ["--cv-accent"]: accent } as React.CSSProperties) : undefined}>
+        {preview}
+      </div>
     </PageFillFrame>
   );
 }

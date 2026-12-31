@@ -1,6 +1,7 @@
 import jsPDF from "jspdf";
 
 import { CvData, CvTemplateId, visibleCustomSections } from "./cv-templates";
+import { renderAccentSidebar, renderElegant, renderImpact, renderRightRail, renderTimeline } from "./pdf-new-templates";
 import { applyPdfFontScale, cvContentChars, planPageFill, plainContentChars, withPageFillScale } from "./page-fill";
 
 const PAGE_W = 595.28;
@@ -1223,6 +1224,21 @@ function buildCvDoc(data: CvData, template: CvTemplateId) {
       break;
     case "compact":
       renderCompact(doc, data);
+      break;
+    case "impact":
+      renderImpact(doc, data);
+      break;
+    case "elegant":
+      renderElegant(doc, data);
+      break;
+    case "timeline":
+      renderTimeline(doc, data);
+      break;
+    case "accentsidebar":
+      renderAccentSidebar(doc, data);
+      break;
+    case "rightrail":
+      renderRightRail(doc, data);
       break;
   }
 

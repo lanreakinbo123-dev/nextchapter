@@ -1,5 +1,6 @@
 import jsPDF from "jspdf";
-import { LetterData, LetterTemplateId, letterParagraphs } from "./letter-templates";
+import { LetterData, LetterTemplateId, letterHeadline, letterParagraphs } from "./letter-templates";
+import { splitName } from "./cv-template-helpers";
 import { applyPdfFontScale, getActiveSpacingScale, letterContentChars, planPageFill, scaleFont, withPageFillScale } from "./page-fill";
 
 const PAGE_W = 595.28;
@@ -199,6 +200,139 @@ function renderCompact(doc: jsPDF, data: LetterData) {
   });
 }
 
+function renderStyledLetter(doc: jsPDF, data: LetterData, template: LetterTemplateId) {
+  const { first, last } = splitName(data.fullName);
+  const headline = letterHeadline(data);
+  const contacts = [data.phone, data.email, data.website, data.address].filter((line): line is string => Boolean(line));
+  let bodyX = M;
+  let bodyW = PAGE_W - 2 * M;
+  let y = 48;
+
+  if (template === "navysidebar") {
+    doc.setFillColor(29, 57, 93);
+    doc.rect(0, 0, PAGE_W, 72, "F");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(18);
+    doc.setTextColor(255, 255, 255);
+    doc.text(clean(data.fullName), M, 36);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.setTextColor(197, 212, 230);
+    if (data.title) doc.text(clean(data.title), M, 52);
+    y = 96;
+  } else if (template === "impact") {
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(20);
+    doc.setTextColor(20, 22, 28);
+    doc.text(clean(data.fullName.toUpperCase()), M, y);
+    y += 16;
+    if (data.title) {
+      doc.setFontSize(10);
+      doc.setTextColor(37, 99, 235);
+      doc.text(clean(data.title), M, y);
+      y += 14;
+    }
+  } else if (template === "elegant") {
+    doc.setFillColor(247, 243, 236);
+    doc.rect(0, 0, PAGE_W, PAGE_H, "F");
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(16);
+    doc.setTextColor(40, 42, 48);
+    doc.text(clean(`${first} ${last}`.toUpperCase()), PAGE_W / 2, 46, { align: "center", charSpace: 2 });
+    if (data.title) {
+      doc.setFontSize(9);
+      doc.text(clean(data.title.toUpperCase()), PAGE_W / 2, 62, { align: "center", charSpace: 1.4 });
+    }
+    doc.setDrawColor(176, 141, 87);
+    doc.line(M, 74, PAGE_W - M, 74);
+    y = 96;
+    bodyX = 210;
+    bodyW = PAGE_W - bodyX - M;
+    doc.setDrawColor(190, 190, 196);
+    doc.line(198, 88, 198, PAGE_H - 36);
+    let yL = 96;
+    contacts.forEach((line) => {
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8);
+      doc.setTextColor(70, 74, 82);
+      doc.text(clean(line), M, yL);
+      yL += 12;
+    });
+  } else if (template === "timeline" || template === "rightrail") {
+    doc.setFillColor(243, 244, 246);
+    doc.rect(0, 0, PAGE_W, PAGE_H, "F");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(20);
+    doc.setTextColor(20, 22, 28);
+    doc.text(clean(first.toUpperCase()), M, 48);
+    doc.text(clean((last || first).toUpperCase()), M, 68);
+    if (data.title) {
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9);
+      doc.text(clean(data.title), M, 84);
+    }
+    y = 108;
+    if (template === "rightrail") {
+      doc.line(400, 28, 400, PAGE_H - 28);
+      bodyW = 340;
+      let yR = 48;
+      contacts.forEach((line) => {
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8);
+        doc.text(clean(line), 416, yR);
+        yR += 12;
+      });
+    }
+  } else if (template === "accentsidebar") {
+    doc.setFillColor(243, 244, 246);
+    doc.rect(0, 0, 180, PAGE_H, "F");
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(14);
+    doc.text(clean(first), 18, 48);
+    doc.setFont("helvetica", "bold");
+    doc.text(clean(last || first), 18, 66);
+    doc.setDrawColor(200, 163, 94);
+    doc.line(18, 76, 70, 76);
+    let yL = 96;
+    contacts.forEach((line) => {
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8);
+      doc.text(clean(line), 18, yL);
+      yL += 12;
+    });
+    bodyX = 198;
+    bodyW = PAGE_W - bodyX - M;
+    y = 48;
+  }
+
+  if (template !== "elegant" && template !== "accentsidebar" && template !== "rightrail") {
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8.5);
+    doc.setTextColor(80, 84, 92);
+    contacts.forEach((line) => {
+      doc.text(clean(line), M, y);
+      y += 11;
+    });
+    y += 8;
+  }
+
+  if (data.documentType === "cover_letter") {
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.setTextColor(90, 94, 102);
+    doc.text("31 December 2026", bodyX, y);
+    y += 14;
+  }
+  if (headline) {
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10);
+    doc.setTextColor(30, 32, 38);
+    doc.text(clean(headline), bodyX, y);
+    y += 16;
+  }
+  writeBody(doc, data, bodyX, y, bodyW);
+}
+
 function buildLetterDoc(data: LetterData, template: LetterTemplateId) {
   const doc = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4" });
   applyPdfFontScale(doc);
@@ -220,6 +354,14 @@ function buildLetterDoc(data: LetterData, template: LetterTemplateId) {
       break;
     case "compact":
       renderCompact(doc, data);
+      break;
+    case "navysidebar":
+    case "impact":
+    case "elegant":
+    case "timeline":
+    case "accentsidebar":
+    case "rightrail":
+      renderStyledLetter(doc, data, template);
       break;
   }
   return doc;

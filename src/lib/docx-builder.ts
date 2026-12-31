@@ -11,7 +11,8 @@ import {
   TextRun,
   WidthType,
 } from "docx";
-import { CvData, CvTemplateId, visibleCustomSections } from "./cv-templates";
+import { CvData, CvTemplateId, isNewCvTemplate, visibleCustomSections } from "./cv-templates";
+import { createNewCvDocx } from "./docx-new-templates";
 import { cvContentChars, planPageFill, plainContentChars, scaleFont, scaleSpacing, withPageFillScaleAsync } from "./page-fill";
 
 /* ------------------------------------------------------------------ */
@@ -278,6 +279,7 @@ export async function createCvDocx(data: CvData, template: CvTemplateId): Promis
 }
 
 async function createCvDocxUnscaled(data: CvData, template: CvTemplateId): Promise<Buffer> {
+  if (isNewCvTemplate(template)) return createNewCvDocx(data, template);
   const children: (Paragraph | Table)[] = [];
   const emptyPara = p(" ", { size: 8 });
 
