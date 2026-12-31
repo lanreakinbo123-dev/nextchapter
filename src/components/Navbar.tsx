@@ -22,7 +22,7 @@ export default function Navbar({ onOpenPricingModal, onOpenStudio }: NavbarProps
   }, []);
 
   const navLinks = [
-    { name: "Builder", href: "#studio" },
+    { name: "Builder", href: "/builder" },
     { name: "How it works", href: "#how-it-works" },
     { name: "Pricing", href: "/pricing" },
     { name: "FAQ", href: "#faq" },
@@ -61,7 +61,7 @@ export default function Navbar({ onOpenPricingModal, onOpenStudio }: NavbarProps
             {/* CTA action buttons */}
             <div className="hidden sm:flex items-center gap-3">
               <a
-                href="#studio"
+                href="/builder"
                 onClick={onOpenStudio}
                 className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm text-white bg-amber-600 hover:bg-amber-500 transition-colors"
               >
@@ -107,7 +107,7 @@ export default function Navbar({ onOpenPricingModal, onOpenStudio }: NavbarProps
               <span className="font-bold text-white">Monthly: ₦20,000</span>
             </div>
             <a
-              href="#studio"
+              href="/builder"
               onClick={() => setMobileMenuOpen(false)}
               className="w-full py-3.5 rounded-xl font-bold text-center text-white bg-gradient-to-r from-amber-600 to-amber-500 shadow-xl shadow-amber-500/30 flex items-center justify-center gap-2"
             >

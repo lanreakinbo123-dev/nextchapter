@@ -74,7 +74,7 @@ export default async function JobDescriptionCvMatcherPage() {
               <p className="text-sm text-slate-300">This paid analysis is not available yet. The free ATS CV Checker and interview preparation tools remain available.</p>
               <div className="mt-4 flex flex-wrap gap-3">
                 <Link href="/ats-cv-checker" className="text-sm font-bold text-amber-400">Free ATS CV Checker</Link>
-                <Link href="/#studio" className="text-sm font-bold text-amber-400">CV Builder</Link>
+                <Link href="/build/cv" className="text-sm font-bold text-amber-400">CV Builder</Link>
               </div>
             </div>
           )}

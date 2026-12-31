@@ -319,7 +319,7 @@ export default function JdMatcher() {
           {regenNote && <p className="text-xs text-slate-400">{regenNote}</p>}
           <div className="rounded-2xl p-6 border border-amber-500/40 bg-amber-950/30">
             <p className="text-base text-white leading-relaxed">Use the CV Builder to create a CV tailored to this vacancy, using only your real experience.</p>
-            <Link href="/#studio" className="mt-4 inline-flex items-center justify-center px-5 py-3 rounded-xl font-black text-sm text-white bg-amber-600 hover:bg-amber-500">
+            <Link href="/build/cv" className="mt-4 inline-flex items-center justify-center px-5 py-3 rounded-xl font-black text-sm text-white bg-amber-600 hover:bg-amber-500">
               CREATE A TAILORED CV
             </Link>
           </div>

@@ -1,0 +1,585 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import DocumentStudio from "@/components/DocumentStudio";
+import CvPreview from "@/components/CvPreview";
+import LetterPreview from "@/components/LetterPreview";
+import LayoutThemeBar from "@/components/LayoutThemeBar";
+import SiteLogo from "@/components/SiteLogo";
+import { CV_TEMPLATES, type CvTemplateId } from "@/lib/cv-templates";
+import { LETTER_TEMPLATES, type LetterTemplateId } from "@/lib/letter-templates";
+import { SAMPLE_COVER_LETTER, SAMPLE_CV } from "@/lib/sample-documents";
+import { readGuestDraft, writeGuestDraft } from "@/lib/guest-draft";
+import {
+  EXPERIENCE_CHOICES,
+  experienceLevelFromChoice,
+  recommendedCvTemplates,
+  stepsForDocument,
+  type BuilderDocument,
+  type BuilderStepId,
+} from "@/lib/builder-flow";
+
+type JobEntry = {
+  id: string;
+  title: string;
+  company: string;
+  entryMonth: string;
+  entryYear: string;
+  exitMonth: string;
+  exitYear: string;
+  descriptions: string[];
+};
+
+type EducationEntry = {
+  institution: string;
+  course: string;
+  qualification: string;
+  graduationMonth: string;
+  graduationYear: string;
+};
+
+type CertEntry = {
+  issuingOrg: string;
+  courseName: string;
+  issueMonth: string;
+  issueYear: string;
+};
+
+type BuilderDraft = {
+  documentType: BuilderDocument;
+  mode: "paste_cv" | "fill_form";
+  startMode: "create" | "upload";
+  experienceChoice: string;
+  experienceLevel: string;
+  firstName: string;
+  surname: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  location: string;
+  website: string;
+  targetRole: string;
+  targetCompany: string;
+  skills: string;
+  details: string;
+  careerGoals: string;
+  programOrDegree: string;
+  university: string;
+  pastedCV: string;
+  cvTemplate: CvTemplateId;
+  coverLetterTemplate: LetterTemplateId;
+  personalStatementTemplate: LetterTemplateId;
+  jobEntries: JobEntry[];
+  educationFields: EducationEntry[];
+  certificationFields: CertEntry[];
+  builderStep: BuilderStepId;
+  outputTitle: string;
+  outputContent: string;
+  format: "pdf";
+};
+
+const emptyJob = (): JobEntry => ({
+  id: String(Date.now()),
+  title: "",
+  company: "",
+  entryMonth: "",
+  entryYear: "",
+  exitMonth: "",
+  exitYear: "",
+  descriptions: [""],
+});
+
+function blankDraft(documentType: BuilderDocument): BuilderDraft {
+  return {
+    documentType,
+    mode: "fill_form",
+    startMode: "create",
+    experienceChoice: "",
+    experienceLevel: "entry",
+    firstName: "",
+    surname: "",
+    fullName: "",
+    email: "",
+    phone: "",
+    location: "",
+    website: "",
+    targetRole: "",
+    targetCompany: "",
+    skills: "",
+    details: "",
+    careerGoals: "",
+    programOrDegree: "",
+    university: "",
+    pastedCV: "",
+    cvTemplate: "clean",
+    coverLetterTemplate: "clean",
+    personalStatementTemplate: "serif",
+    jobEntries: [emptyJob()],
+    educationFields: [{ institution: "", course: "", qualification: "", graduationMonth: "", graduationYear: "" }],
+    certificationFields: [{ issuingOrg: "", courseName: "", issueMonth: "", issueYear: "" }],
+    builderStep: documentType === "cv" ? "start" : documentType === "cover_letter" ? "target" : "programme",
+    outputTitle: "",
+    outputContent: "",
+    format: "pdf",
+  };
+}
+
+const TEMPLATE_SWATCHES: Record<string, string[]> = {
+  navysidebar: ["#1D395D", "#C8A35E", "#EFF3F7"],
+  sidebar: ["#334155", "#E2E8F0", "#0F172A"],
+  navy: ["#17304C", "#C8A35E", "#F8FAFC"],
+  serif: ["#1F2937", "#94A3B8", "#FFFFFF"],
+  banded: ["#334155", "#CBD5E1", "#F8FAFC"],
+  clean: ["#059669", "#334155", "#FFFFFF"],
+  compact: ["#059669", "#0F172A", "#FFFFFF"],
+};
+
+export default function BuilderWizard({ documentType }: { documentType: BuilderDocument }) {
+  const [draft, setDraft] = useState<BuilderDraft>(() => blankDraft(documentType));
+  const [ready, setReady] = useState(false);
+  const [uploadStatus, setUploadStatus] = useState("");
+
+  const steps = useMemo(() => stepsForDocument(documentType, draft.startMode), [documentType, draft.startMode]);
+  const stepIndex = Math.max(0, steps.indexOf(draft.builderStep));
+  const step = steps[stepIndex] || steps[0];
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const saved = readGuestDraft<Partial<BuilderDraft>>();
+      const params = new URLSearchParams(window.location.search);
+      const requested = params.get("step") as BuilderStepId | null;
+      setDraft((current) => {
+        const next = saved && saved.documentType === documentType ? { ...blankDraft(documentType), ...saved, documentType } : current;
+        if (requested === "upload") {
+          next.startMode = "upload";
+          next.mode = "paste_cv";
+        }
+        if (requested && stepsForDocument(documentType, next.startMode).includes(requested)) {
+          next.builderStep = requested;
+        }
+        return next;
+      });
+      setReady(true);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [documentType]);
+
+  useEffect(() => {
+    if (!ready) return;
+    const fullName = `${draft.firstName} ${draft.surname}`.trim() || draft.fullName;
+    const targetRole = draft.targetRole || draft.jobEntries[0]?.title || draft.programOrDegree || "Professional";
+    writeGuestDraft({ ...draft, fullName, targetRole });
+    const url = new URL(window.location.href);
+    url.searchParams.set("step", draft.builderStep);
+    window.history.replaceState({}, "", `${url.pathname}?${url.searchParams.toString()}`);
+  }, [draft, ready]);
+
+  const update = (patch: Partial<BuilderDraft>) => setDraft((current) => ({ ...current, ...patch }));
+
+  const go = (direction: 1 | -1) => {
+    const nextIndex = stepIndex + direction;
+    if (nextIndex < 0) {
+      window.location.href = "/builder";
+      return;
+    }
+    if (nextIndex >= steps.length) return;
+    update({ builderStep: steps[nextIndex] });
+  };
+
+  const uploadCv = async (file: File) => {
+    setUploadStatus("Reading your CV...");
+    try {
+      const form = new FormData();
+      form.set("file", file);
+      const res = await fetch("/api/parse-cv", { method: "POST", body: form, credentials: "include" });
+      const data = await res.json();
+      if (!res.ok || !data.text) throw new Error(data.error || "Could not read that file.");
+      update({ pastedCV: String(data.text).slice(0, 12000), mode: "paste_cv", startMode: "upload" });
+      setUploadStatus("CV uploaded. We will reformat it and fill in your details.");
+    } catch (err) {
+      setUploadStatus(err instanceof Error ? err.message : "Could not read that file.");
+    }
+  };
+
+  if (!ready) {
+    return <main className="min-h-screen bg-[#070b18]" />;
+  }
+
+  if (step === "finalise") {
+    return (
+      <main className="min-h-screen bg-[#070b18] text-slate-100">
+        <LayoutThemeBar />
+        <div className="pt-20 px-4">
+          <button type="button" onClick={() => go(-1)} className="inline-flex items-center gap-2 text-sm text-slate-300 hover:text-white">
+            <ArrowLeft className="w-4 h-4" />
+            Back
+          </button>
+          <p className="mt-3 text-xs font-bold uppercase tracking-wider text-amber-400">
+            Step {steps.length} of {steps.length}
+          </p>
+        </div>
+        <DocumentStudio surface="finalise" forcedDocumentType={documentType} />
+      </main>
+    );
+  }
+
+  const title =
+    step === "start"
+      ? "How do you want to start?"
+      : step === "upload"
+        ? "Upload or paste your CV"
+        : step === "experience"
+          ? "How long have you been working?"
+          : step === "template"
+            ? "Pick a template"
+            : step === "contact"
+              ? "Heading and contact details"
+              : step === "work"
+                ? "Work history"
+                : step === "education"
+                  ? "Education"
+                  : step === "skills"
+                    ? "Skills"
+                    : step === "summary"
+                      ? documentType === "cv"
+                        ? "Summary"
+                        : "Your background"
+                      : step === "extras"
+                        ? "Optional extras"
+                        : step === "target"
+                          ? "Which job is this letter for?"
+                          : step === "programme"
+                            ? "Which programme are you applying for?"
+                            : "Motivation and goals";
+
+  return (
+    <main className="min-h-screen bg-[#070b18] text-slate-100 flex flex-col">
+      <LayoutThemeBar />
+      <header className="fixed top-[52px] left-0 right-0 z-40 border-b border-white/10 bg-[#070b18]/90 backdrop-blur-md">
+        <div className="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between">
+          <button type="button" onClick={() => go(-1)} className="inline-flex items-center gap-2 text-sm text-slate-300 hover:text-white" aria-label="Back">
+            <ArrowLeft className="w-4 h-4" />
+            Back
+          </button>
+          <Link href="/" className="inline-flex items-center">
+            <SiteLogo />
+          </Link>
+          <span className="text-xs font-bold text-amber-300">
+            Step {stepIndex + 1} of {steps.length}
+          </span>
+        </div>
+        <div className="h-1 bg-white/10">
+          <div className="h-1 bg-amber-500" style={{ width: `${((stepIndex + 1) / steps.length) * 100}%` }} />
+        </div>
+      </header>
+
+      <section className="flex-1 pt-36 pb-28 px-4">
+        <div className="max-w-3xl mx-auto">
+          <h1 className="text-3xl sm:text-4xl font-black text-white">{title}</h1>
+
+          {step === "start" && (
+            <div className="mt-8 grid gap-3">
+              <ChoiceCard
+                title="Create a new CV"
+                hint="Step by step, one question at a time."
+                onClick={() => update({ startMode: "create", mode: "fill_form", builderStep: "experience" })}
+              />
+              <ChoiceCard
+                title="Upload an existing CV"
+                hint="We'll reformat it and fill in your details."
+                onClick={() => update({ startMode: "upload", mode: "paste_cv", builderStep: "upload" })}
+              />
+            </div>
+          )}
+
+          {step === "upload" && (
+            <div className="mt-8 space-y-4">
+              <label className="block rounded-2xl border border-dashed border-amber-500/40 bg-amber-950/20 p-6 cursor-pointer">
+                <span className="font-bold text-white">Choose a PDF or Word CV</span>
+                <input
+                  type="file"
+                  accept=".pdf,.docx,.doc"
+                  className="hidden"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    if (file) void uploadCv(file);
+                  }}
+                />
+              </label>
+              <textarea
+                rows={8}
+                value={draft.pastedCV}
+                onChange={(event) => update({ pastedCV: event.target.value, mode: "paste_cv" })}
+                placeholder="Or paste your CV text here"
+                className="w-full rounded-2xl bg-black/40 border border-white/10 px-4 py-3 text-sm text-white"
+              />
+              {uploadStatus && <p className="text-sm text-amber-300">{uploadStatus}</p>}
+            </div>
+          )}
+
+          {step === "experience" && (
+            <div className="mt-8 grid gap-3">
+              {EXPERIENCE_CHOICES.map((choice) => (
+                <ChoiceCard
+                  key={choice.id}
+                  title={choice.label}
+                  hint={choice.hint}
+                  selected={draft.experienceChoice === choice.id}
+                  onClick={() =>
+                    update({
+                      experienceChoice: choice.id,
+                      experienceLevel: experienceLevelFromChoice(choice.id),
+                      builderStep: "template",
+                    })
+                  }
+                />
+              ))}
+            </div>
+          )}
+
+          {step === "template" && (
+            <div className="mt-8">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {(documentType === "cv" ? CV_TEMPLATES : LETTER_TEMPLATES)
+                  .slice()
+                  .sort((a, b) => {
+                    if (documentType !== "cv") return 0;
+                    const recommended = recommendedCvTemplates(draft.experienceLevel);
+                    return Number(recommended.includes(b.id)) - Number(recommended.includes(a.id));
+                  })
+                  .map((template) => {
+                    const selected =
+                      documentType === "cv"
+                        ? draft.cvTemplate === template.id
+                        : documentType === "cover_letter"
+                          ? draft.coverLetterTemplate === template.id
+                          : draft.personalStatementTemplate === template.id;
+                    return (
+                      <button
+                        key={template.id}
+                        type="button"
+                        onClick={() => {
+                          if (documentType === "cv") update({ cvTemplate: template.id as CvTemplateId });
+                          else if (documentType === "cover_letter") update({ coverLetterTemplate: template.id as LetterTemplateId });
+                          else update({ personalStatementTemplate: template.id as LetterTemplateId });
+                        }}
+                        className={`text-left rounded-2xl border overflow-hidden ${selected ? "border-amber-400" : "border-white/10"}`}
+                      >
+                        <div className="h-36 overflow-hidden bg-white pointer-events-none">
+                          <div className="origin-top-left scale-[0.38] w-[263%]">
+                            {documentType === "cv" ? (
+                              <CvPreview data={SAMPLE_CV} template={template.id as CvTemplateId} />
+                            ) : (
+                              <LetterPreview data={SAMPLE_COVER_LETTER} template={template.id as LetterTemplateId} />
+                            )}
+                          </div>
+                        </div>
+                        <div className="px-4 py-3 bg-[#0b1220]">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-sm font-bold text-white">{template.name}</span>
+                            <span className="flex gap-1">
+                              {(TEMPLATE_SWATCHES[template.id] || ["#d97706"]).map((colour) => (
+                                <span key={colour} className="w-3 h-3 rounded-full border border-white/20" style={{ background: colour }} />
+                              ))}
+                            </span>
+                          </div>
+                          {documentType === "cv" && recommendedCvTemplates(draft.experienceLevel).includes(template.id) ? (
+                            <p className="mt-1 text-[11px] text-amber-300">Recommended for your experience</p>
+                          ) : null}
+                        </div>
+                      </button>
+                    );
+                  })}
+              </div>
+              <button type="button" onClick={() => go(1)} className="mt-4 text-sm font-bold text-slate-300 hover:text-white">
+                Choose later
+              </button>
+            </div>
+          )}
+
+          {step === "contact" && (
+            <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Field label="First name" value={draft.firstName} onChange={(firstName) => update({ firstName })} />
+              <Field label="Surname" value={draft.surname} onChange={(surname) => update({ surname })} />
+              <Field label="City / town" value={draft.location} onChange={(location) => update({ location })} />
+              <Field label="Phone" value={draft.phone} onChange={(phone) => update({ phone })} />
+              <Field label="Email" value={draft.email} onChange={(email) => update({ email })} />
+              <Field label="LinkedIn or website (optional)" value={draft.website} onChange={(website) => update({ website })} />
+            </div>
+          )}
+
+          {step === "work" && (
+            <div className="mt-8 space-y-4">
+              {draft.jobEntries.map((job, index) => (
+                <div key={job.id} className="rounded-2xl border border-white/10 p-4 space-y-3">
+                  <Field label="Job title" value={job.title} onChange={(title) => updateJob(index, { title })} />
+                  <Field label="Employer" value={job.company} onChange={(company) => updateJob(index, { company })} />
+                  <div className="grid grid-cols-2 gap-3">
+                    <Field label="Start month" value={job.entryMonth} onChange={(entryMonth) => updateJob(index, { entryMonth })} />
+                    <Field label="Start year" value={job.entryYear} onChange={(entryYear) => updateJob(index, { entryYear })} />
+                    <Field label="End month" value={job.exitMonth} onChange={(exitMonth) => updateJob(index, { exitMonth })} />
+                    <Field label="End year" value={job.exitYear} onChange={(exitYear) => updateJob(index, { exitYear })} />
+                  </div>
+                  <label className="block text-xs font-medium text-slate-300">What did you do?</label>
+                  <textarea
+                    rows={3}
+                    value={job.descriptions.join("\n")}
+                    onChange={(event) => updateJob(index, { descriptions: event.target.value.split("\n") })}
+                    className="w-full rounded-xl bg-black/40 border border-white/10 px-3 py-2 text-sm text-white"
+                  />
+                </div>
+              ))}
+              <button
+                type="button"
+                onClick={() => update({ jobEntries: [...draft.jobEntries, emptyJob()] })}
+                className="text-sm font-bold text-amber-400"
+              >
+                Add another role
+              </button>
+            </div>
+          )}
+
+          {step === "education" && (
+            <div className="mt-8 space-y-4">
+              {draft.educationFields.map((item, index) => (
+                <div key={index} className="rounded-2xl border border-white/10 p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <Field label="Institution" value={item.institution} onChange={(institution) => updateEducation(index, { institution })} />
+                  <Field label="Course" value={item.course} onChange={(course) => updateEducation(index, { course })} />
+                  <Field label="Qualification" value={item.qualification} onChange={(qualification) => updateEducation(index, { qualification })} />
+                  <Field label="Graduation year" value={item.graduationYear} onChange={(graduationYear) => updateEducation(index, { graduationYear })} />
+                </div>
+              ))}
+            </div>
+          )}
+
+          {step === "skills" && (
+            <div className="mt-8">
+              <Field label="Skills, separated by commas" value={draft.skills} onChange={(skills) => update({ skills })} />
+            </div>
+          )}
+
+          {step === "summary" && (
+            <div className="mt-8">
+              <textarea
+                rows={6}
+                value={draft.details}
+                onChange={(event) => update({ details: event.target.value })}
+                placeholder="A short profile using only experience you actually have"
+                className="w-full rounded-2xl bg-black/40 border border-white/10 px-4 py-3 text-sm text-white"
+              />
+            </div>
+          )}
+
+          {step === "extras" && (
+            <div className="mt-8 space-y-4">
+              {draft.certificationFields.map((item, index) => (
+                <div key={index} className="rounded-2xl border border-white/10 p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <Field label="Issuing organisation" value={item.issuingOrg} onChange={(issuingOrg) => updateCert(index, { issuingOrg })} />
+                  <Field label="Certificate" value={item.courseName} onChange={(courseName) => updateCert(index, { courseName })} />
+                </div>
+              ))}
+              <Field label="Target role (optional)" value={draft.targetRole} onChange={(targetRole) => update({ targetRole })} />
+            </div>
+          )}
+
+          {step === "target" && (
+            <div className="mt-8 grid gap-3">
+              <Field label="Target job" value={draft.targetRole} onChange={(targetRole) => update({ targetRole })} />
+              <Field label="Company" value={draft.targetCompany} onChange={(targetCompany) => update({ targetCompany })} />
+            </div>
+          )}
+
+          {step === "programme" && (
+            <div className="mt-8 grid gap-3">
+              <Field label="Programme or degree" value={draft.programOrDegree} onChange={(programOrDegree) => update({ programOrDegree, targetRole: programOrDegree })} />
+              <Field label="University" value={draft.university} onChange={(university) => update({ university, targetCompany: university })} />
+            </div>
+          )}
+
+          {step === "motivation" && (
+            <div className="mt-8">
+              <textarea
+                rows={6}
+                value={draft.careerGoals}
+                onChange={(event) => update({ careerGoals: event.target.value })}
+                placeholder="Why this programme, and what you hope to do afterwards"
+                className="w-full rounded-2xl bg-black/40 border border-white/10 px-4 py-3 text-sm text-white"
+              />
+            </div>
+          )}
+        </div>
+      </section>
+
+      {step !== "start" && step !== "experience" && (
+        <div className="fixed bottom-0 left-0 right-0 border-t border-white/10 bg-[#070b18]/95 p-4">
+          <div className="max-w-3xl mx-auto">
+            <button
+              type="button"
+              onClick={() => go(1)}
+              className="w-full py-3.5 rounded-xl font-bold text-white bg-amber-600 hover:bg-amber-500"
+            >
+              Continue
+            </button>
+          </div>
+        </div>
+      )}
+    </main>
+  );
+
+  function updateJob(index: number, patch: Partial<JobEntry>) {
+    update({
+      jobEntries: draft.jobEntries.map((item, itemIndex) => (itemIndex === index ? { ...item, ...patch } : item)),
+    });
+  }
+
+  function updateEducation(index: number, patch: Partial<EducationEntry>) {
+    update({
+      educationFields: draft.educationFields.map((item, itemIndex) => (itemIndex === index ? { ...item, ...patch } : item)),
+    });
+  }
+
+  function updateCert(index: number, patch: Partial<CertEntry>) {
+    update({
+      certificationFields: draft.certificationFields.map((item, itemIndex) => (itemIndex === index ? { ...item, ...patch } : item)),
+    });
+  }
+}
+
+function ChoiceCard({
+  title,
+  hint,
+  selected,
+  onClick,
+}: {
+  title: string;
+  hint: string;
+  selected?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`w-full text-left rounded-2xl border p-5 ${selected ? "border-amber-400 bg-amber-500/10" : "border-white/10 bg-white/[0.03] hover:border-amber-500/40"}`}
+    >
+      <div className="text-lg font-bold text-white">{title}</div>
+      <p className="mt-1 text-sm text-slate-300">{hint}</p>
+    </button>
+  );
+}
+
+function Field({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  return (
+    <label className="block">
+      <span className="block text-xs font-medium text-slate-300 mb-1">{label}</span>
+      <input
+        type="text"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="w-full rounded-xl bg-black/40 border border-white/10 px-3 py-3 text-sm text-white"
+      />
+    </label>
+  );
+}

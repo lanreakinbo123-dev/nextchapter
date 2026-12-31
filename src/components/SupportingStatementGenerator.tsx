@@ -349,8 +349,8 @@ export default function SupportingStatementGenerator() {
           <div className="rounded-2xl p-6 border border-amber-500/40 bg-amber-950/30">
             <p className="text-base text-white leading-relaxed">If this application also needs a CV or cover letter, continue in the builder.</p>
             <div className="mt-4 flex flex-wrap gap-3">
-              <Link href="/#studio" className="inline-flex items-center justify-center px-5 py-3 rounded-xl font-black text-sm text-white bg-amber-600 hover:bg-amber-500">CREATE A CV</Link>
-              <Link href="/#studio" className="inline-flex items-center justify-center px-5 py-3 rounded-xl font-black text-sm text-white bg-white/10">CREATE A COVER LETTER</Link>
+              <Link href="/build/cv" className="inline-flex items-center justify-center px-5 py-3 rounded-xl font-black text-sm text-white bg-amber-600 hover:bg-amber-500">CREATE A CV</Link>
+              <Link href="/build/cover-letter" className="inline-flex items-center justify-center px-5 py-3 rounded-xl font-black text-sm text-white bg-white/10">CREATE A COVER LETTER</Link>
             </div>
           </div>
         </div>

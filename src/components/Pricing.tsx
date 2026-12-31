@@ -43,12 +43,12 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
       const res = await fetch("/api/auth/me", { credentials: "include" });
       const data = await res.json();
       if (!data.loggedIn) {
-        window.location.href = "/#studio";
+        window.location.href = "/build/cv";
         return;
       }
       if (data.email) setEmail(data.email);
     } catch {
-      window.location.href = "/#studio";
+      window.location.href = "/build/cv";
       return;
     }
     setCheckoutModalOpen(true);

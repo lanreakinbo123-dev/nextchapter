@@ -20,7 +20,7 @@ export default function PricingPage() {
           </Link>
         </div>
       </header>
-      <Pricing onScrollToStudio={() => { window.location.href = "/#studio"; }} />
+      <Pricing onScrollToStudio={() => { window.location.href = "/build/cv"; }} />
       <Footer />
     </main>
   );
