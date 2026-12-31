@@ -1,4 +1,16 @@
-export type CvTemplateId = "navysidebar" | "sidebar" | "navy" | "serif" | "banded" | "clean" | "compact";
+export type CvTemplateId =
+  | "navysidebar"
+  | "sidebar"
+  | "navy"
+  | "serif"
+  | "banded"
+  | "clean"
+  | "compact"
+  | "impact"
+  | "elegant"
+  | "timeline"
+  | "accentsidebar"
+  | "rightrail";
 
 export interface CvExperience {
   title: string;
@@ -49,7 +61,10 @@ export interface CvTemplateMeta {
   name: string;
   description: string;
   twoColumn: boolean;
+  isNew?: boolean;
 }
+
+export const NEW_CV_TEMPLATE_IDS: CvTemplateId[] = ["impact", "elegant", "timeline", "accentsidebar", "rightrail"];
 
 export const CV_TEMPLATES: CvTemplateMeta[] = [
   {
@@ -94,4 +109,47 @@ export const CV_TEMPLATES: CvTemplateMeta[] = [
     description: "Single-column with an emerald accent bar and tight spacing.",
     twoColumn: false,
   },
+  {
+    id: "impact",
+    name: "Impact Two-Column",
+    description: "White two-column CV with a bold name, accent headline, achievements, and skill tags.",
+    twoColumn: true,
+    isNew: true,
+  },
+  {
+    id: "elegant",
+    name: "Elegant Centred",
+    description: "Off-white layout with a centred letter-spaced name, bronze rule, and a slim contact column.",
+    twoColumn: true,
+    isNew: true,
+  },
+  {
+    id: "timeline",
+    name: "Minimal Timeline",
+    description: "Light grey page with a stacked name, date-column experience, and paired lower sections.",
+    twoColumn: false,
+    isNew: true,
+  },
+  {
+    id: "accentsidebar",
+    name: "Accent Sidebar",
+    description: "Light grey sidebar with gold accents, a work timeline, and a dark awards block.",
+    twoColumn: true,
+    isNew: true,
+  },
+  {
+    id: "rightrail",
+    name: "Bold Right Rail",
+    description: "Large stacked name with a right rail for contact, education, skills, and references.",
+    twoColumn: true,
+    isNew: true,
+  },
 ];
+
+export function isCvTemplateId(value: unknown): value is CvTemplateId {
+  return CV_TEMPLATES.some((template) => template.id === value);
+}
+
+export function isNewCvTemplate(id: string): boolean {
+  return NEW_CV_TEMPLATE_IDS.includes(id as CvTemplateId);
+}

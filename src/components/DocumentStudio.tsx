@@ -896,11 +896,25 @@ ${customSections
     if (documentType === "personal_statement" || documentType === "statement_of_purpose") setPersonalStatementTemplate(id);
   };
 
+  const letterTitle =
+    documentType === "cover_letter"
+      ? targetRole
+      : [programOrDegree, university].filter(Boolean).join(", ");
+  const letterHeadlineText =
+    documentType === "personal_statement"
+      ? `Personal Statement${letterTitle ? ` — ${letterTitle}` : ""}`
+      : documentType === "statement_of_purpose"
+        ? `Statement of Purpose${letterTitle ? ` — ${letterTitle}` : ""}`
+        : targetRole;
+
   const buildLetterData = (): LetterData => ({
     fullName: fullName || "Your Name",
     address: location,
     phone,
     email,
+    website,
+    title: letterTitle,
+    headline: letterHeadlineText,
     content: outputContent,
     documentType:
       documentType === "statement_of_purpose"
@@ -968,14 +982,7 @@ ${customSections
         ? { cvData: buildCvData(), template: cvTemplate, format: kind }
         : documentType === "cover_letter" || documentType === "personal_statement" || documentType === "statement_of_purpose"
           ? {
-              letterData: {
-                fullName: fullName || "Your Name",
-                address: location,
-                phone,
-                email,
-                content: outputContent,
-                documentType,
-              },
+              letterData: buildLetterData(),
               template: documentType === "cover_letter" ? coverLetterTemplate : personalStatementTemplate,
               documentType,
               format: kind,

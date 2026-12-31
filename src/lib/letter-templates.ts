@@ -1,4 +1,16 @@
-export type LetterTemplateId = "sidebar" | "navy" | "serif" | "banded" | "clean" | "compact";
+export type LetterTemplateId =
+  | "navysidebar"
+  | "sidebar"
+  | "navy"
+  | "serif"
+  | "banded"
+  | "clean"
+  | "compact"
+  | "impact"
+  | "elegant"
+  | "timeline"
+  | "accentsidebar"
+  | "rightrail";
 export type LetterDocumentType = "cover_letter" | "personal_statement" | "statement_of_purpose" | "supporting_statement";
 
 export interface LetterData {
@@ -8,15 +20,26 @@ export interface LetterData {
   email: string;
   content: string;
   documentType: LetterDocumentType;
+  title?: string;
+  headline?: string;
+  website?: string;
 }
 
 export interface LetterTemplateMeta {
   id: LetterTemplateId;
   name: string;
   description: string;
+  isNew?: boolean;
 }
 
+export const NEW_LETTER_TEMPLATE_IDS: LetterTemplateId[] = ["impact", "elegant", "timeline", "accentsidebar", "rightrail"];
+
 export const LETTER_TEMPLATES: LetterTemplateMeta[] = [
+  {
+    id: "navysidebar",
+    name: "Navy Sidebar",
+    description: "Letter layout with a navy header, gold rule, and a light contact column.",
+  },
   {
     id: "sidebar",
     name: "Executive Sidebar",
@@ -47,7 +70,49 @@ export const LETTER_TEMPLATES: LetterTemplateMeta[] = [
     name: "Accent Compact",
     description: "Single-column letter with an emerald accent bar and tight spacing.",
   },
+  {
+    id: "impact",
+    name: "Impact Two-Column",
+    description: "Letter layout with a bold name, accent headline, and a single-column body.",
+    isNew: true,
+  },
+  {
+    id: "elegant",
+    name: "Elegant Centred",
+    description: "Letter layout with a centred letter-spaced name, bronze rule, and a slim contact column.",
+    isNew: true,
+  },
+  {
+    id: "timeline",
+    name: "Minimal Timeline",
+    description: "Letter layout with a stacked name, contact at the top, and a single-column body.",
+    isNew: true,
+  },
+  {
+    id: "accentsidebar",
+    name: "Accent Sidebar",
+    description: "Letter layout with a gold-accent sidebar and a single-column body.",
+    isNew: true,
+  },
+  {
+    id: "rightrail",
+    name: "Bold Right Rail",
+    description: "Letter layout with a large stacked name and a right contact rail.",
+    isNew: true,
+  },
 ];
+
+export function isNewLetterTemplate(id: string): boolean {
+  return NEW_LETTER_TEMPLATE_IDS.includes(id as LetterTemplateId);
+}
+
+export function letterHeadline(data: LetterData): string {
+  if (data.headline?.trim()) return data.headline.trim();
+  if (data.documentType === "personal_statement") return data.title ? `Personal Statement — ${data.title}` : "Personal Statement";
+  if (data.documentType === "statement_of_purpose") return data.title ? `Statement of Purpose — ${data.title}` : "Statement of Purpose";
+  if (data.documentType === "supporting_statement") return "Supporting Statement";
+  return data.title || "";
+}
 
 export function isLetterTemplateId(value: unknown): value is LetterTemplateId {
   return LETTER_TEMPLATES.some((template) => template.id === value);

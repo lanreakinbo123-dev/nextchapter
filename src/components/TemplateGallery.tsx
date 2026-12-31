@@ -4,9 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import CvPreview from "@/components/CvPreview";
 import LetterPreview from "@/components/LetterPreview";
-import { CV_TEMPLATES, type CvTemplateId } from "@/lib/cv-templates";
+import { CV_TEMPLATES, isNewCvTemplate, type CvTemplateId } from "@/lib/cv-templates";
 import { LETTER_TEMPLATES, type LetterTemplateId } from "@/lib/letter-templates";
-import { SAMPLE_COVER_LETTER, SAMPLE_CV } from "@/lib/sample-documents";
+import { SAMPLE_COVER_LETTER, SAMPLE_CV, SAMPLE_CV_NEW } from "@/lib/sample-documents";
 
 type Slide =
   | { kind: "cv"; id: CvTemplateId; name: string }
@@ -124,7 +124,7 @@ export default function TemplateGallery({ compact = false }: { compact?: boolean
             <div className={`${compact ? "h-[180px] sm:h-[220px]" : "h-[280px] sm:h-[360px]"} overflow-hidden pointer-events-none bg-white`}>
               <div className="origin-top-left scale-[0.55] sm:scale-[0.62] w-[182%] sm:w-[162%]">
                 {slide.kind === "cv" ? (
-                  <CvPreview data={SAMPLE_CV} template={slide.id} />
+                  <CvPreview data={isNewCvTemplate(slide.id) ? SAMPLE_CV_NEW : SAMPLE_CV} template={slide.id} />
                 ) : (
                   <LetterPreview data={SAMPLE_COVER_LETTER} template={slide.id} />
                 )}
@@ -185,7 +185,7 @@ export default function TemplateGallery({ compact = false }: { compact?: boolean
               {open.kind === "cv" ? "Sample CV" : "Sample cover letter"} · {open.name} · fictitious preview
             </div>
             {open.kind === "cv" ? (
-              <CvPreview data={SAMPLE_CV} template={open.id} />
+              <CvPreview data={isNewCvTemplate(open.id) ? SAMPLE_CV_NEW : SAMPLE_CV} template={open.id} />
             ) : (
               <LetterPreview data={SAMPLE_COVER_LETTER} template={open.id} />
             )}

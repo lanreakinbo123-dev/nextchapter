@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Menu, X, ArrowRight, ChevronRight } from "lucide-react";
 import SiteLogo from "@/components/SiteLogo";
 import AuthPanel from "@/components/AuthPanel";
@@ -15,6 +17,8 @@ export default function Navbar({ onOpenPricingModal, onOpenStudio }: NavbarProps
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
   const [accountEmail, setAccountEmail] = useState<string | null>(null);
+  const pathname = usePathname();
+  const showHome = pathname !== "/";
 
   useEffect(() => {
     void fetch("/api/auth/me", { credentials: "include" })
@@ -32,10 +36,11 @@ export default function Navbar({ onOpenPricingModal, onOpenStudio }: NavbarProps
   }, []);
 
   const navLinks = [
+    ...(showHome ? [{ name: "Home", href: "/" }] : []),
     { name: "Builder", href: "/builder" },
-    { name: "How it works", href: "#how-it-works" },
+    { name: "How it works", href: showHome ? "/#how-it-works" : "#how-it-works" },
     { name: "Pricing", href: "/pricing" },
-    { name: "FAQ", href: "#faq" },
+    { name: "FAQ", href: showHome ? "/#faq" : "#faq" },
   ];
 
   return (
@@ -50,9 +55,9 @@ export default function Navbar({ onOpenPricingModal, onOpenStudio }: NavbarProps
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between">
             {/* Logo */}
-            <a href="#" className="flex items-center group">
+            <Link href="/" className="flex items-center group" aria-label="Home">
               <SiteLogo className="group-hover:opacity-90 transition-opacity duration-300" />
-            </a>
+            </Link>
 
             {/* Desktop Navigation */}
             <nav className="hidden lg:flex items-center gap-7">

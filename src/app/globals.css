@@ -283,6 +283,12 @@ html[data-layout="white"] [class*="from-amber-600"] {
   color: #ffffff !important;
 }
 
+.cv-document-text,
+.cv-document-text * {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 .cv-accent-preview .bg-\[\#1D395D\],
 .cv-accent-preview .bg-\[\#17304C\] {
   background-color: var(--cv-accent) !important;
