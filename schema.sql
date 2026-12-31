@@ -99,3 +99,50 @@ CREATE TABLE IF NOT EXISTS saved_drafts (
 );
 
 CREATE INDEX IF NOT EXISTS saved_drafts_email_idx ON saved_drafts (email);
+
+CREATE TABLE IF NOT EXISTS ai_requests (
+  id SERIAL PRIMARY KEY,
+  service_code TEXT NOT NULL,
+  provider TEXT NOT NULL,
+  model TEXT NOT NULL,
+  success BOOLEAN NOT NULL,
+  latency_ms INTEGER NOT NULL,
+  prompt_tokens INTEGER,
+  completion_tokens INTEGER,
+  total_tokens INTEGER,
+  estimated_cost_usd NUMERIC(12, 6),
+  error_code TEXT,
+  created_at TIMESTAMP DEFAULT NOW() NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS usage_limits (
+  id SERIAL PRIMARY KEY,
+  bucket_key TEXT NOT NULL,
+  service_code TEXT NOT NULL,
+  window_start TIMESTAMP NOT NULL,
+  hit_count INTEGER NOT NULL DEFAULT 0,
+  UNIQUE (bucket_key, service_code, window_start)
+);
+
+CREATE TABLE IF NOT EXISTS service_settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL,
+  updated_at TIMESTAMP DEFAULT NOW() NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS ats_reports (
+  id SERIAL PRIMARY KEY,
+  visitor_id TEXT,
+  email TEXT,
+  score INTEGER NOT NULL,
+  report_json TEXT NOT NULL,
+  created_at TIMESTAMP DEFAULT NOW() NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS interview_packs (
+  id SERIAL PRIMARY KEY,
+  visitor_id TEXT,
+  job_title TEXT NOT NULL,
+  pack_json TEXT NOT NULL,
+  created_at TIMESTAMP DEFAULT NOW() NOT NULL
+);

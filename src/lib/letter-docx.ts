@@ -11,6 +11,7 @@ import {
   WidthType,
 } from "docx";
 import { LetterData, LetterTemplateId, letterParagraphs } from "./letter-templates";
+import { letterContentChars, planPageFill, scaleFont, scaleSpacing, withPageFillScaleAsync } from "./page-fill";
 
 const NONE = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
 const NO_BORDERS = {
@@ -36,12 +37,12 @@ interface POpts {
 const p = (text: string, o: POpts = {}) =>
   new Paragraph({
     alignment: o.align,
-    spacing: { before: o.before ?? 0, after: o.after ?? 60 },
+    spacing: { before: scaleSpacing(o.before ?? 0), after: scaleSpacing(o.after ?? 60) },
     children: [
       new TextRun({
         text,
         bold: o.bold,
-        size: Math.round((o.size ?? 10) * 2),
+        size: Math.round(scaleFont(o.size ?? 10) * 2),
         color: o.color ?? "1F2937",
         characterSpacing: o.charSpacing ?? 0,
         font: o.font,
@@ -117,6 +118,14 @@ function sidebarTable(data: LetterData): Table {
 }
 
 export async function createLetterDocx(data: LetterData, template: LetterTemplateId): Promise<Buffer> {
+  const plan = planPageFill({ charCount: letterContentChars(data), kind: "letter" });
+  if (plan.applied) {
+    return withPageFillScaleAsync(plan, () => createLetterDocxUnscaled(data, template));
+  }
+  return createLetterDocxUnscaled(data, template);
+}
+
+async function createLetterDocxUnscaled(data: LetterData, template: LetterTemplateId): Promise<Buffer> {
   const children: (Paragraph | Table)[] = [];
 
   switch (template) {

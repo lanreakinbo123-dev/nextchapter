@@ -2,6 +2,8 @@
 
 import { Globe, Mail, MapPin, Phone } from "lucide-react";
 import { CvData, CvTemplateId } from "@/lib/cv-templates";
+import { cvContentChars } from "@/lib/page-fill";
+import PageFillFrame from "@/components/PageFillFrame";
 
 interface Props {
   data: CvData;
@@ -503,20 +505,33 @@ function CompactT({ d }: { d: CvData }) {
 }
 
 export default function CvPreview({ data, template }: Props) {
+  let preview: React.ReactNode = null;
   switch (template) {
     case "navysidebar":
-      return <NavySidebarT d={data} />;
+      preview = <NavySidebarT d={data} />;
+      break;
     case "sidebar":
-      return <SidebarT d={data} />;
+      preview = <SidebarT d={data} />;
+      break;
     case "navy":
-      return <NavyT d={data} />;
+      preview = <NavyT d={data} />;
+      break;
     case "serif":
-      return <SerifT d={data} />;
+      preview = <SerifT d={data} />;
+      break;
     case "banded":
-      return <BandedT d={data} />;
+      preview = <BandedT d={data} />;
+      break;
     case "clean":
-      return <CleanT d={data} />;
+      preview = <CleanT d={data} />;
+      break;
     case "compact":
-      return <CompactT d={data} />;
+      preview = <CompactT d={data} />;
+      break;
   }
+  return (
+    <PageFillFrame charCount={cvContentChars(data)} kind="cv">
+      {preview}
+    </PageFillFrame>
+  );
 }

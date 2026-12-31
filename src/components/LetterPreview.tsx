@@ -2,6 +2,8 @@
 
 import { Mail, MapPin, Phone } from "lucide-react";
 import { LetterData, LetterTemplateId, letterParagraphs } from "@/lib/letter-templates";
+import { letterContentChars } from "@/lib/page-fill";
+import PageFillFrame from "@/components/PageFillFrame";
 
 interface Props {
   data: LetterData;
@@ -141,18 +143,30 @@ function CompactLetter({ d }: { d: LetterData }) {
 }
 
 export default function LetterPreview({ data, template }: Props) {
+  let preview: React.ReactNode = null;
   switch (template) {
     case "sidebar":
-      return <SidebarLetter d={data} />;
+      preview = <SidebarLetter d={data} />;
+      break;
     case "navy":
-      return <NavyLetter d={data} />;
+      preview = <NavyLetter d={data} />;
+      break;
     case "serif":
-      return <SerifLetter d={data} />;
+      preview = <SerifLetter d={data} />;
+      break;
     case "banded":
-      return <BandedLetter d={data} />;
+      preview = <BandedLetter d={data} />;
+      break;
     case "clean":
-      return <CleanLetter d={data} />;
+      preview = <CleanLetter d={data} />;
+      break;
     case "compact":
-      return <CompactLetter d={data} />;
+      preview = <CompactLetter d={data} />;
+      break;
   }
+  return (
+    <PageFillFrame charCount={letterContentChars(data)} kind="letter">
+      {preview}
+    </PageFillFrame>
+  );
 }

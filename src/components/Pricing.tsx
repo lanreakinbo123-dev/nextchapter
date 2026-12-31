@@ -35,11 +35,23 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
   const [isSuccess, setIsSuccess] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
-  const handleOpenCheckout = (plan: "weekly" | "monthly") => {
+  const handleOpenCheckout = async (plan: "weekly" | "monthly") => {
     setCheckoutPlan(plan);
-    setCheckoutModalOpen(true);
     setIsSuccess(false);
     setErrorMsg("");
+    try {
+      const res = await fetch("/api/auth/me", { credentials: "include" });
+      const data = await res.json();
+      if (!data.loggedIn) {
+        window.location.href = "/#studio";
+        return;
+      }
+      if (data.email) setEmail(data.email);
+    } catch {
+      window.location.href = "/#studio";
+      return;
+    }
+    setCheckoutModalOpen(true);
   };
 
   const handleProcessPayment = async (e: React.FormEvent) => {
@@ -182,7 +194,7 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
                   "Priority AI Generation Speed & Advanced Formatting",
                   "Export Unlimited Editable .docx & Printable PDFs",
                   "WhatsApp Career Community & Feedback Access",
-                  "Money-Back Guarantee: First 48 Hours",
+                  "24-hour money-back guarantee",
                 ].map((feat, idx) => (
                   <div key={idx} className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-100 font-medium">
                     <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
@@ -388,7 +400,7 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
                 </button>
 
                 <p className="text-[10px] text-center text-slate-400">
-                  Instant activation. Cancel or downgrade anytime in your dashboard.
+                  Instant activation. 24-hour money-back guarantee: email mynextchapter4u@gmail.com within 24 hours with your Paystack reference.
                 </p>
               </form>
             ) : (
