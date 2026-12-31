@@ -5,8 +5,10 @@ import { extractJsonObject, validateInterviewPack, StructuredOutputError } from 
 import { parseUploadedDocument, DocumentParseError } from "../src/lib/parse-document";
 import { planPageFill, PAGE_FILL_MAX_SCALE, cvContentChars } from "../src/lib/page-fill";
 import { SAMPLE_SHORT_CV, SAMPLE_CV } from "../src/lib/sample-documents";
-import { getOpenAiModel } from "../src/lib/config";
+import { getOpenAiModel, isReasoningModel } from "../src/lib/config";
 import { estimateOpenAiCostUsd } from "../src/lib/ai/usage";
+import { buildChatCompletionBody, callOpenAi } from "../src/lib/ai/providers";
+import { createServer } from "node:http";
 import { jsPDF } from "jspdf";
 import { Document, Packer, Paragraph, TextRun } from "docx";
 
@@ -136,6 +138,76 @@ Excel, SQL, communication, analysis`;
   const lunaCost = estimateOpenAiCostUsd("gpt-6-luna", 1_000_000, 1_000_000);
   assert.equal(lunaCost, 0.6, "gpt-6-luna cost uses $0.10 input and $0.50 output per 1M tokens");
   assert.equal(estimateOpenAiCostUsd("gpt-4o-mini", 1_000_000, 1_000_000), 0, "retired mini pricing is no longer used");
+
+  assert.equal(isReasoningModel("gpt-6-luna"), true, "gpt-6-luna is treated as a reasoning model");
+  assert.equal(isReasoningModel("gpt-4o-mini"), false, "gpt-4o-mini is not treated as a reasoning model");
+  const lunaBody = buildChatCompletionBody({
+    model: "gpt-6-luna",
+    messages: [{ role: "user", content: "Hello" }],
+    temperature: 0.4,
+    jsonMode: true,
+  });
+  assert.equal("temperature" in lunaBody, false, "gpt-6-luna requests omit temperature");
+  assert.equal("top_p" in lunaBody, false, "gpt-6-luna requests omit top_p");
+  assert.equal("max_tokens" in lunaBody, false, "gpt-6-luna requests omit deprecated max_tokens");
+  const chatBody = buildChatCompletionBody({
+    model: "gpt-4o-mini",
+    messages: [{ role: "user", content: "Hello" }],
+    temperature: 0.4,
+  });
+  assert.equal(chatBody.temperature, 0.4, "non-reasoning models may still send temperature");
+
+  const captured: Array<Record<string, unknown>> = [];
+  const mock = createServer((req, res) => {
+    const chunks: Buffer[] = [];
+    req.on("data", (chunk) => chunks.push(chunk as Buffer));
+    req.on("end", () => {
+      const body = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}") as Record<string, unknown>;
+      captured.push(body);
+      if ("temperature" in body || "top_p" in body || "max_tokens" in body) {
+        res.writeHead(400, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({
+          error: {
+            message: "Unsupported value: 'temperature' does not support 0.4 with this model. Only the default (1) value is supported.",
+            type: "invalid_request_error",
+            param: "temperature",
+            code: "unsupported_value",
+          },
+        }));
+        return;
+      }
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({
+        model: "gpt-6-luna",
+        choices: [{ message: { content: "{\"ok\":true}" } }],
+        usage: { prompt_tokens: 3, completion_tokens: 4, total_tokens: 7 },
+      }));
+    });
+  });
+  await new Promise<void>((resolve) => mock.listen(4055, "127.0.0.1", () => resolve()));
+  const previousKey = process.env.OPENAI_API_KEY;
+  const previousBase = process.env.OPENAI_API_BASE;
+  const previousDouble = process.env.AI_TEST_DOUBLE;
+  process.env.OPENAI_API_KEY = "sk-test-luna-mock";
+  process.env.OPENAI_API_BASE = "http://127.0.0.1:4055";
+  delete process.env.AI_TEST_DOUBLE;
+  delete process.env.OPENAI_MODEL;
+  try {
+    const result = await callOpenAi([{ role: "user", content: "Return JSON" }], { temperature: 0.4, jsonMode: true });
+    assert.equal(result.model, "gpt-6-luna");
+    assert.equal(captured.length, 1, "mock OpenAI received one request");
+    assert.equal("temperature" in captured[0], false, "live-style gpt-6-luna call does not send temperature");
+    assert.equal("top_p" in captured[0], false, "live-style gpt-6-luna call does not send top_p");
+    assert.equal("max_tokens" in captured[0], false, "live-style gpt-6-luna call does not send max_tokens");
+  } finally {
+    mock.close();
+    if (previousKey === undefined) delete process.env.OPENAI_API_KEY;
+    else process.env.OPENAI_API_KEY = previousKey;
+    if (previousBase === undefined) delete process.env.OPENAI_API_BASE;
+    else process.env.OPENAI_API_BASE = previousBase;
+    if (previousDouble === undefined) delete process.env.AI_TEST_DOUBLE;
+    else process.env.AI_TEST_DOUBLE = previousDouble;
+  }
 
   console.log("All Phase 1 unit checks passed.");
 }

@@ -77,6 +77,17 @@ export async function completeAi(request: AiCompletionRequest): Promise<Provider
   }
 
   const errorCode = lastError instanceof AiProviderError ? lastError.code : "unknown";
+  if (lastError instanceof AiProviderError) {
+    console.error("AI request failed", {
+      serviceCode: request.serviceCode,
+      code: lastError.code,
+      status: lastError.status || null,
+      type: lastError.providerType || null,
+      providerCode: lastError.providerCode || null,
+      param: lastError.providerParam || null,
+      message: lastError.providerMessage || lastError.message,
+    });
+  }
   await logAiUsage({
     serviceCode: request.serviceCode,
     provider: getAiProviderId(),

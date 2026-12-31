@@ -104,6 +104,9 @@ async function main() {
     const atsBody = await ats.json();
     assert(ats.ok && typeof atsBody.score === "number", "ATS checker returns a score without login or payment");
     assert(atsBody.promoMessage === "Your CV has room for improvement. Let Next Chapter help you create a more professional, ATS-friendly CV that presents your experience and qualifications effectively.", "ATS result includes the required promo message");
+    assert(Array.isArray(atsBody.recommendations) && atsBody.recommendations.length > 0, "ATS checker returns recommendations");
+    assert(atsBody.aiEnriched === true, "ATS checker marks a successful AI review");
+    assert(Array.isArray(atsBody.aiRecommendations) && atsBody.aiRecommendations.some((item) => String(item).includes("skills section")), "ATS checker returns AI-generated recommendations");
     assert(!JSON.stringify(atsBody).toLowerCase().includes("paystack"), "ATS checker does not create a Paystack call");
 
     const badForm = new FormData();

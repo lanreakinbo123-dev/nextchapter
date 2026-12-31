@@ -60,7 +60,14 @@ export async function POST(req: NextRequest) {
     return res;
   } catch (err) {
     const missingKey = err instanceof AiProviderError && (err.code === "missing_key" || err.code === "freeai_disabled" || err.code === "freeai_privacy");
-    console.error("Interview prep failed:", err instanceof Error ? err.message : "unknown");
+    console.error("Interview prep failed:", {
+      code: err instanceof AiProviderError ? err.code : "unknown",
+      status: err instanceof AiProviderError ? err.status || null : null,
+      type: err instanceof AiProviderError ? err.providerType || null : null,
+      providerCode: err instanceof AiProviderError ? err.providerCode || null : null,
+      param: err instanceof AiProviderError ? err.providerParam || null : null,
+      message: err instanceof AiProviderError ? err.providerMessage || err.message : err instanceof Error ? err.message : "unknown",
+    });
     const res = NextResponse.json(
       {
         error: missingKey

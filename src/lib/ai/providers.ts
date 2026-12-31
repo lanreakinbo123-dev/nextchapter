@@ -2,9 +2,11 @@ import {
   getAiTimeoutMs,
   getFreeAiBaseUrl,
   getFreeAiModel,
+  getOpenAiBaseUrl,
   getOpenAiModel,
   isAiTestDoubleEnabled,
   isFreeAiEnabled,
+  isReasoningModel,
   type AiProviderId,
 } from "@/lib/config";
 
@@ -22,12 +24,103 @@ export type ProviderResult = {
 export class AiProviderError extends Error {
   code: string;
   retryable: boolean;
-  constructor(message: string, code: string, retryable = false) {
+  status?: number;
+  providerType?: string;
+  providerCode?: string;
+  providerParam?: string;
+  providerMessage?: string;
+  constructor(
+    message: string,
+    code: string,
+    retryable = false,
+    details: {
+      status?: number;
+      providerType?: string;
+      providerCode?: string;
+      providerParam?: string;
+      providerMessage?: string;
+    } = {}
+  ) {
     super(message);
     this.name = "AiProviderError";
     this.code = code;
     this.retryable = retryable;
+    this.status = details.status;
+    this.providerType = details.providerType;
+    this.providerCode = details.providerCode;
+    this.providerParam = details.providerParam;
+    this.providerMessage = details.providerMessage;
   }
+}
+
+export function buildChatCompletionBody(input: {
+  model: string;
+  messages: ChatMessage[];
+  temperature?: number;
+  jsonMode?: boolean;
+  maxCompletionTokens?: number;
+}): Record<string, unknown> {
+  const body: Record<string, unknown> = {
+    model: input.model,
+    messages: input.messages,
+  };
+  if (input.jsonMode) {
+    body.response_format = { type: "json_object" };
+  }
+  if (isReasoningModel(input.model)) {
+    // Luna and other GPT-5+/o-series models reject temperature, top_p, and max_tokens.
+    // Use max_completion_tokens only when a cap is required.
+    if (typeof input.maxCompletionTokens === "number" && input.maxCompletionTokens > 0) {
+      body.max_completion_tokens = input.maxCompletionTokens;
+    }
+    return body;
+  }
+  if (typeof input.temperature === "number") {
+    body.temperature = input.temperature;
+  }
+  return body;
+}
+
+function sanitizeProviderText(value: unknown, max = 300): string {
+  return String(value || "")
+    .replace(/sk-[a-zA-Z0-9_-]+/g, "[redacted]")
+    .replace(/Bearer\s+\S+/gi, "Bearer [redacted]")
+    .slice(0, max);
+}
+
+async function readProviderError(response: Response): Promise<{
+  type?: string;
+  code?: string;
+  param?: string;
+  message?: string;
+}> {
+  try {
+    const json = (await response.json()) as {
+      error?: { message?: string; type?: string; code?: string; param?: string };
+      message?: string;
+      type?: string;
+      code?: string;
+    };
+    const err = json.error || json;
+    return {
+      type: err.type ? sanitizeProviderText(err.type, 80) : undefined,
+      code: err.code ? sanitizeProviderText(err.code, 80) : undefined,
+      param: "param" in err && err.param ? sanitizeProviderText(err.param, 80) : undefined,
+      message: err.message ? sanitizeProviderText(err.message) : undefined,
+    };
+  } catch {
+    return {};
+  }
+}
+
+function logProviderFailure(status: number, details: { type?: string; code?: string; param?: string; message?: string }): void {
+  console.error("AI provider request failed", {
+    status,
+    type: details.type || null,
+    code: details.code || null,
+    param: details.param || null,
+    message: details.message || null,
+  });
 }
 
 function timeoutSignal(ms: number): AbortSignal {
@@ -41,10 +134,16 @@ async function postChatCompletions(input: {
   apiKey: string;
   model: string;
   messages: ChatMessage[];
-  temperature: number;
+  temperature?: number;
   jsonMode?: boolean;
 }): Promise<ProviderResult> {
   let response: Response;
+  const payload = buildChatCompletionBody({
+    model: input.model,
+    messages: input.messages,
+    temperature: input.temperature,
+    jsonMode: input.jsonMode,
+  });
   try {
     response = await fetch(input.url, {
       method: "POST",
@@ -52,12 +151,7 @@ async function postChatCompletions(input: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${input.apiKey}`,
       },
-      body: JSON.stringify({
-        model: input.model,
-        messages: input.messages,
-        temperature: input.temperature,
-        ...(input.jsonMode ? { response_format: { type: "json_object" } } : {}),
-      }),
+      body: JSON.stringify(payload),
       signal: timeoutSignal(getAiTimeoutMs()),
     });
   } catch (err) {
@@ -65,14 +159,23 @@ async function postChatCompletions(input: {
     throw new AiProviderError(aborted ? "The AI request timed out." : "The AI provider could not be reached.", aborted ? "timeout" : "network", true);
   }
 
-  if (response.status === 401 || response.status === 403) {
-    throw new AiProviderError("The AI provider rejected the server credentials.", "auth", false);
-  }
-  if (response.status === 429 || response.status >= 500) {
-    throw new AiProviderError("The AI provider is busy. Please try again.", "unavailable", true);
-  }
   if (!response.ok) {
-    throw new AiProviderError("The AI provider could not complete this request.", "provider_error", false);
+    const details = await readProviderError(response);
+    logProviderFailure(response.status, details);
+    const errorDetails = {
+      status: response.status,
+      providerType: details.type,
+      providerCode: details.code,
+      providerParam: details.param,
+      providerMessage: details.message,
+    };
+    if (response.status === 401 || response.status === 403) {
+      throw new AiProviderError("The AI provider rejected the server credentials.", "auth", false, errorDetails);
+    }
+    if (response.status === 429 || response.status >= 500) {
+      throw new AiProviderError("The AI provider is busy. Please try again.", "unavailable", true, errorDetails);
+    }
+    throw new AiProviderError("The AI provider could not complete this request.", "provider_error", false, errorDetails);
   }
 
   const json = (await response.json()) as {
@@ -100,11 +203,11 @@ export async function callOpenAi(messages: ChatMessage[], options: { temperature
     throw new AiProviderError("OPENAI_API_KEY is not configured.", "missing_key", false);
   }
   const result = await postChatCompletions({
-    url: "https://api.openai.com/v1/chat/completions",
+    url: `${getOpenAiBaseUrl()}/chat/completions`,
     apiKey,
     model: getOpenAiModel(),
     messages,
-    temperature: options.temperature ?? 0.4,
+    temperature: options.temperature,
     jsonMode: options.jsonMode,
   });
   return { ...result, provider: "openai" };
