@@ -76,13 +76,13 @@ function SidebarT({ d }: { d: CvData }) {
         <p className="mt-2 text-[11px] tracking-[0.35em] text-slate-400 uppercase">{d.title}</p>
       </div>
       <div className="mx-4 border-t border-slate-300" />
-      <div className="grid grid-cols-[34%_66%] min-h-[420px]">
+      <div className="grid grid-cols-[34%_66%] gap-4 min-h-[420px]">
         <div className="bg-slate-50 p-5 text-[10.5px] leading-relaxed">
           <SideHead>Contact</SideHead>
           {contactRows(d).map((r, i) => (
             <div key={i} className="flex items-center gap-2 py-0.5">
               <r.icon className="w-3 h-3 text-slate-400 shrink-0" />
-              <span>{r.text}</span>
+              <span className="min-w-0">{r.text}</span>
             </div>
           ))}
           <div className="border-b border-dashed border-slate-300 my-3" />
@@ -157,7 +157,7 @@ function NavySidebarT({ d }: { d: CvData }) {
           </div>
         )}
       </div>
-      <div className="grid grid-cols-[36%_64%] min-h-[480px]">
+      <div className="grid grid-cols-[36%_64%] gap-4 min-h-[480px]">
         <div className="bg-[#EFF3F7] px-5 py-6 text-[10.5px] leading-relaxed">
           <NavySidebarHead first>Education</NavySidebarHead>
           {d.education.map((e, i) => (
@@ -220,7 +220,7 @@ function NavyT({ d }: { d: CvData }) {
         <h1 className="text-2xl sm:text-3xl font-bold tracking-[0.25em] text-white uppercase">{d.fullName}</h1>
         <p className="mt-2 text-[11px] tracking-[0.3em] text-[#D9B45B] uppercase">{d.title}</p>
       </div>
-      <div className="grid grid-cols-[33%_67%] min-h-[420px]">
+      <div className="grid grid-cols-[33%_67%] gap-4 min-h-[420px]">
         <div className="p-5 text-[10.5px] leading-relaxed">
           <SideHead>Contact</SideHead>
           {contactRows(d).map((r, i) => (
@@ -228,7 +228,7 @@ function NavyT({ d }: { d: CvData }) {
               <span className="w-4 h-4 rounded-full bg-[#D9B45B]/25 text-[#8a6d2f] flex items-center justify-center shrink-0">
                 <r.icon className="w-2.5 h-2.5" />
               </span>
-              <span>{r.text}</span>
+              <span className="min-w-0">{r.text}</span>
             </div>
           ))}
           <div className="mt-4" />
@@ -294,7 +294,7 @@ function SerifT({ d }: { d: CvData }) {
           {contactRows(d).map((r, i) => (
             <div key={i} className="flex items-center gap-2 py-0.5">
               <r.icon className="w-3 h-3 text-slate-400 shrink-0" />
-              <span>{r.text}</span>
+              <span className="min-w-0">{r.text}</span>
             </div>
           ))}
           <SerifHead>Education</SerifHead>
@@ -372,7 +372,7 @@ function BandedT({ d }: { d: CvData }) {
         {contactRows(d).map((r, i) => (
           <div key={i} className="flex items-center gap-2">
             <r.icon className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-            <span>{r.text}</span>
+            <span className="min-w-0">{r.text}</span>
           </div>
         ))}
       </div>
@@ -600,7 +600,7 @@ export default function CvPreview({ data, template, accent }: Props) {
   }
   return (
     <PageFillFrame charCount={cvContentChars(previewData)} kind="cv">
-      <div className={accent ? "cv-accent-preview" : undefined} style={accent ? ({ ["--cv-accent"]: accent } as React.CSSProperties) : undefined}>
+      <div className={`cv-document-text${accent ? " cv-accent-preview" : ""}`} style={accent ? ({ ["--cv-accent"]: accent } as React.CSSProperties) : undefined}>
         {preview}
       </div>
     </PageFillFrame>

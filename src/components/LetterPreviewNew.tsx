@@ -37,7 +37,7 @@ export function NavySidebarLetter({ data }: { data: LetterData }) {
         {data.title ? <p className="mt-1 text-[11px] text-[#C5D4E6]">{data.title}</p> : null}
         <div className="mt-2 h-[2px] w-9 bg-[#C8A35E]" />
       </div>
-      <div className="grid grid-cols-[32%_68%] min-h-[480px]">
+      <div className="grid grid-cols-[32%_68%] gap-4 min-h-[480px]">
         <div className="bg-[#EFF3F7] p-4">
           <Contacts data={data} />
         </div>
@@ -78,7 +78,7 @@ export function ElegantLetter({ data, accent = "#B08D57" }: { data: LetterData; 
         {data.title ? <p className="mt-2 text-[10px] tracking-[0.28em] uppercase text-slate-500">{data.title}</p> : null}
         <div className="mt-3 h-px w-full" style={{ background: accent }} />
       </div>
-      <div className="mt-4 grid grid-cols-[30%_70%]">
+      <div className="mt-4 grid grid-cols-[30%_70%] gap-4">
         <div className="pr-4">
           <Contacts data={data} />
         </div>
@@ -116,7 +116,7 @@ export function TimelineLetter({ data }: { data: LetterData }) {
 export function AccentSidebarLetter({ data, accent = "#C8A35E" }: { data: LetterData; accent?: string }) {
   const { first, last } = splitName(data.fullName);
   return (
-    <div className="grid min-h-[560px] grid-cols-[32%_68%] bg-white font-sans text-slate-800">
+    <div className="grid min-h-[560px] grid-cols-[32%_68%] gap-4 bg-white font-sans text-slate-800">
       <aside className="bg-[#F3F4F6] px-4 py-6">
         <h1 className="text-[20px] leading-tight">
           <span className="font-light">{first}</span>
@@ -138,7 +138,7 @@ export function RightRailLetter({ data }: { data: LetterData }) {
   const { first, last } = splitName(data.fullName);
   return (
     <div className="bg-[#F3F4F6] px-6 py-6 font-sans text-slate-800">
-      <div className="grid grid-cols-[70%_30%]">
+      <div className="grid grid-cols-[70%_30%] gap-4">
         <div className="pr-5">
           <h1 className="text-[28px] font-black uppercase leading-[0.92]">
             {first}

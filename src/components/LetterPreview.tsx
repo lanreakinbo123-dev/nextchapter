@@ -45,14 +45,14 @@ function Body({ data, className }: { data: LetterData; className?: string }) {
 function SidebarLetter({ d }: { d: LetterData }) {
   return (
     <div className="font-sans text-slate-800">
-      <div className="grid grid-cols-[34%_66%] min-h-[480px]">
+      <div className="grid grid-cols-[34%_66%] gap-4 min-h-[480px]">
         <div className="bg-slate-50 p-5 text-[10.5px] leading-relaxed">
           <h1 className="text-lg font-semibold tracking-[0.18em] text-slate-700 uppercase leading-snug">{d.fullName}</h1>
           <div className="mt-3 space-y-1.5">
             {contactLines(d).map((row, index) => (
               <div key={index} className="flex items-start gap-2 py-0.5">
                 <row.icon className="w-3 h-3 text-slate-400 shrink-0 mt-0.5" />
-                <span>{row.text}</span>
+                <span className="min-w-0">{row.text}</span>
               </div>
             ))}
           </div>
@@ -193,7 +193,7 @@ export default function LetterPreview({ data, template, accent }: Props) {
   }
   return (
     <PageFillFrame charCount={letterContentChars(data)} kind="letter">
-      <div className={accent ? "cv-accent-preview" : undefined} style={accent ? ({ ["--cv-accent"]: accent } as React.CSSProperties) : undefined}>
+      <div className={`cv-document-text${accent ? " cv-accent-preview" : ""}`} style={accent ? ({ ["--cv-accent"]: accent } as React.CSSProperties) : undefined}>
         {preview}
       </div>
     </PageFillFrame>

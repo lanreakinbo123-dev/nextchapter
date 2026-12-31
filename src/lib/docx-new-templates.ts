@@ -21,6 +21,7 @@ import {
   splitName,
 } from "./cv-template-helpers";
 import { scaleFont, scaleSpacing } from "./page-fill";
+import { breakLongTokens } from "./text-wrap";
 
 const NONE = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
 const NO_BORDERS = { top: NONE, bottom: NONE, left: NONE, right: NONE, insideHorizontal: NONE, insideVertical: NONE };
@@ -51,12 +52,12 @@ function twoCol(left: Paragraph[], right: Paragraph[], leftPct: number, leftFill
           new TableCell({
             width: { size: leftPct, type: WidthType.PERCENTAGE },
             shading: leftFill ? { type: ShadingType.CLEAR, fill: leftFill } : undefined,
-            margins: { top: 80, bottom: 80, left: 80, right: 120 },
+            margins: { top: 80, bottom: 80, left: 80, right: 200 },
             children: left.length ? left : [p(" ")],
           }),
           new TableCell({
             width: { size: 100 - leftPct, type: WidthType.PERCENTAGE },
-            margins: { top: 80, bottom: 80, left: 120, right: 80 },
+            margins: { top: 80, bottom: 80, left: 200, right: 80 },
             children: right.length ? right : [p(" ")],
           }),
         ],
@@ -84,7 +85,7 @@ function certParas(data: CvData) {
 export async function createNewCvDocx(data: CvData, template: CvTemplateId): Promise<Buffer> {
   const { first, last } = splitName(data.fullName);
   const children: (Paragraph | Table)[] = [];
-  const contact = [data.phone, data.email, data.website, data.location].filter(Boolean).join("   ");
+  const contact = [data.phone, data.email, data.website, data.location].filter(Boolean).map((line) => breakLongTokens(line || "")).join("   ");
 
   if (template === "impact") {
     children.push(p(data.fullName.toUpperCase(), { bold: true, size: 20, after: 40 }));

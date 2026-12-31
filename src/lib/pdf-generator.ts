@@ -3,6 +3,7 @@ import jsPDF from "jspdf";
 import { CvData, CvTemplateId, visibleCustomSections } from "./cv-templates";
 import { renderAccentSidebar, renderElegant, renderImpact, renderRightRail, renderTimeline } from "./pdf-new-templates";
 import { applyPdfFontScale, cvContentChars, planPageFill, plainContentChars, withPageFillScale } from "./page-fill";
+import { wrapPdfText } from "./text-wrap";
 
 const PAGE_W = 595.28;
 const PAGE_H = 841.89;
@@ -12,7 +13,7 @@ const M = 42;
 const clean = (t: string) => (t || "").replace(/₦/g, "NGN").replace(/→/g, "->");
 
 function wrap(doc: jsPDF, text: string, width: number): string[] {
-  return doc.splitTextToSize(clean(text), width) as string[];
+  return wrapPdfText(doc, clean(text), width);
 }
 
 /* ------------------------------------------------------------------ */
@@ -724,8 +725,11 @@ function renderClean(doc: jsPDF, d: CvData) {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8);
   doc.setTextColor(120, 122, 130);
-  doc.text(clean([d.phone, d.email, d.location].filter(Boolean).join("   •   ")), M, y);
-  y += 8;
+  {
+    const contactLines = wrap(doc, [d.phone, d.email, d.location].filter(Boolean).join("   •   "), PAGE_W - 2 * M);
+    contactLines.forEach((line, index) => doc.text(line, M, y + index * 10));
+    y += Math.max(8, contactLines.length * 10);
+  }
   doc.setDrawColor(225, 227, 232);
   doc.setLineWidth(0.7);
   doc.line(M, y, PAGE_W - M, y);
@@ -852,8 +856,11 @@ function renderCompact(doc: jsPDF, d: CvData) {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(7.5);
   doc.setTextColor(115, 118, 126);
-  doc.text(clean([d.phone, d.email, d.location].filter(Boolean).join("  |  ")), M, y);
-  y += 6;
+  {
+    const contactLines = wrap(doc, [d.phone, d.email, d.location].filter(Boolean).join("  |  "), PAGE_W - 2 * M);
+    contactLines.forEach((line, index) => doc.text(line, M, y + index * 9));
+    y += Math.max(6, contactLines.length * 9);
+  }
   doc.setDrawColor(230, 231, 235);
   doc.setLineWidth(0.6);
   doc.line(M, y, PAGE_W - M, y);
@@ -966,7 +973,7 @@ function renderNavySidebar(doc: jsPDF, d: CvData) {
   const TITLE: RGB = [197, 212, 230];
   const CONTACT: RGB = [183, 198, 216];
 
-  const contacts = [d.email, d.phone, d.location, d.website].map(clean).filter(Boolean);
+  const contacts = [d.email, d.phone, d.location, d.website].filter(Boolean).flatMap((item) => wrap(doc, item || "", PAGE_W - headerPadX * 2));
   const headerPadX = 40;
   doc.setFont("helvetica", "bold");
   doc.setFontSize(22);

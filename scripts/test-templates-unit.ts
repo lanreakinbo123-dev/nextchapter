@@ -8,6 +8,7 @@ import { buildLetterPdfBuffer } from "../src/lib/letter-pdf";
 import { createLetterDocx } from "../src/lib/letter-docx";
 import { SAMPLE_COVER_LETTER, SAMPLE_CV_NEW, SAMPLE_PERSONAL_STATEMENT, SAMPLE_STATEMENT_OF_PURPOSE } from "../src/lib/sample-documents";
 import { recommendedCvTemplates, stepsForDocument } from "../src/lib/builder-flow";
+import { breakLongTokens } from "../src/lib/text-wrap";
 
 assert.equal(CV_TEMPLATES.length, 12);
 assert.equal(LETTER_TEMPLATES.length, 12);
@@ -22,6 +23,8 @@ assert.ok(recommendedCvTemplates("student").includes("clean"));
 assert.ok(recommendedCvTemplates("senior").includes("sidebar"));
 
 const pdfNeedles = ["Foundations", "VOLUNTEERING"];
+assert.ok(breakLongTokens("oluwaseun.adebayo-williams@examplemail.com").includes("\u200b"));
+assert.equal(SAMPLE_CV_NEW.email, "oluwaseun.adebayo-williams@examplemail.com");
 
 async function main() {
   for (const id of NEW_CV_TEMPLATE_IDS) {

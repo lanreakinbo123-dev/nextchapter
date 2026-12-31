@@ -9,6 +9,7 @@ import {
   referenceBlocks,
   splitName,
 } from "./cv-template-helpers";
+import { wrapPdfText } from "./text-wrap";
 
 const PAGE_W = 595.28;
 const PAGE_H = 841.89;
@@ -16,7 +17,7 @@ const M = 40;
 const clean = (t: string) => (t || "").replace(/₦/g, "NGN").replace(/→/g, "->");
 
 function wrap(doc: jsPDF, text: string, width: number): string[] {
-  return doc.splitTextToSize(clean(text), width) as string[];
+  return wrapPdfText(doc, clean(text), width);
 }
 
 function hex(colour: string): [number, number, number] {
@@ -55,8 +56,11 @@ export function renderImpact(doc: jsPDF, d: CvData, accent = "#2563EB") {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8);
   doc.setTextColor(80, 84, 92);
-  doc.text(clean(contactLine(d)), leftX, y);
-  y += 18;
+  {
+    const contactLines = wrap(doc, contactLine(d), PAGE_W - 2 * M);
+    contactLines.forEach((line, index) => doc.text(line, leftX, y + index * 10));
+    y += Math.max(18, contactLines.length * 10 + 8);
+  }
 
   const head = (label: string, x: number, width: number) => {
     ensure(22);
@@ -238,8 +242,11 @@ export function renderTimeline(doc: jsPDF, d: CvData, accent = "#1F2937") {
   doc.text(clean(d.title.toUpperCase()), M, y + 34);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8);
-  doc.text(clean(contactLine(d)), PAGE_W - M, y, { align: "right" });
-  y += 50;
+  {
+    const contactLines = wrap(doc, contactLine(d), 220);
+    contactLines.forEach((line, index) => doc.text(line, PAGE_W - M, y + index * 10, { align: "right" }));
+    y += Math.max(50, 34 + contactLines.length * 10 + 6);
+  }
 
   const rule = () => {
     doc.setDrawColor(190, 194, 200);
@@ -557,6 +564,8 @@ export function renderRightRail(doc: jsPDF, d: CvData) {
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
     doc.setTextColor(80, 84, 92);
-    doc.text(clean([d.website, d.email].filter(Boolean).join("  |  ")), PAGE_W / 2, PAGE_H - 28, { align: "center" });
+    wrap(doc, [d.website, d.email].filter(Boolean).join("  |  "), PAGE_W - 2 * M).forEach((line, index) => {
+      doc.text(line, PAGE_W / 2, PAGE_H - 28 + index * 10, { align: "center" });
+    });
   }
 }

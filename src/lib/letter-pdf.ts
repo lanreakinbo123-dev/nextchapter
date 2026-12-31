@@ -1,6 +1,7 @@
 import jsPDF from "jspdf";
 import { LetterData, LetterTemplateId, letterHeadline, letterParagraphs } from "./letter-templates";
 import { splitName } from "./cv-template-helpers";
+import { wrapPdfText } from "./text-wrap";
 import { applyPdfFontScale, getActiveSpacingScale, letterContentChars, planPageFill, scaleFont, withPageFillScale } from "./page-fill";
 
 const PAGE_W = 595.28;
@@ -10,7 +11,7 @@ const M = 42;
 const clean = (t: string) => (t || "").replace(/₦/g, "NGN").replace(/→/g, "->");
 
 function wrap(doc: jsPDF, text: string, width: number): string[] {
-  return doc.splitTextToSize(clean(text), width) as string[];
+  return wrapPdfText(doc, clean(text), width);
 }
 
 function headerLines(data: LetterData): string[] {
@@ -106,7 +107,7 @@ function renderNavy(doc: jsPDF, data: LetterData) {
   doc.setFontSize(9);
   doc.setTextColor(217, 180, 91);
   lines.forEach((line, index) => {
-    doc.text(clean(line), PAGE_W / 2, 60 + index * 13, { align: "center" });
+    wrap(doc, line, PAGE_W - 2 * M).forEach((part, partIndex) => doc.text(part, PAGE_W / 2, 60 + index * 13 + partIndex * 11, { align: "center" }));
   });
   writeBody(doc, data, M, bandH + 28, PAGE_W - 2 * M);
 }
@@ -119,10 +120,14 @@ function renderSerif(doc: jsPDF, data: LetterData) {
   doc.setFont("times", "normal");
   doc.setFontSize(10);
   doc.setTextColor(80, 82, 90);
-  headerLines(data).forEach((line, index) => {
-    doc.text(clean(line), PAGE_W / 2, M + 38 + index * 13, { align: "center" });
+  let serifY = M + 38;
+  headerLines(data).forEach((line) => {
+    wrap(doc, line, PAGE_W - 2 * M).forEach((part) => {
+      doc.text(part, PAGE_W / 2, serifY, { align: "center" });
+      serifY += 12;
+    });
   });
-  const lineY = M + 38 + headerLines(data).length * 13 + 8;
+  const lineY = serifY + 4;
   doc.setDrawColor(185, 185, 192);
   doc.setLineWidth(0.7);
   doc.line(M, lineY, PAGE_W - M, lineY);
@@ -136,10 +141,14 @@ function renderBanded(doc: jsPDF, data: LetterData) {
   doc.text(clean(data.fullName.toUpperCase()), PAGE_W / 2, M + 16, { align: "center", charSpace: 3 });
   doc.setFontSize(9);
   doc.setTextColor(120, 122, 130);
-  headerLines(data).forEach((line, index) => {
-    doc.text(clean(line), PAGE_W / 2, M + 34 + index * 12, { align: "center" });
+  let bandedY = M + 34;
+  headerLines(data).forEach((line) => {
+    wrap(doc, line, PAGE_W - 2 * M).forEach((part) => {
+      doc.text(part, PAGE_W / 2, bandedY, { align: "center" });
+      bandedY += 12;
+    });
   });
-  let y = M + 34 + headerLines(data).length * 12 + 12;
+  let y = bandedY + 12;
   doc.setFillColor(229, 231, 233);
   doc.rect(M, y, PAGE_W - 2 * M, 10, "F");
   writeBody(doc, data, M, y + 26, PAGE_W - 2 * M);
@@ -156,8 +165,10 @@ function renderClean(doc: jsPDF, data: LetterData) {
   doc.setFontSize(9);
   doc.setTextColor(110, 112, 120);
   headerLines(data).forEach((line) => {
-    doc.text(clean(line), M, y);
-    y += 12;
+    wrap(doc, line, PAGE_W - 2 * M).forEach((part) => {
+      doc.text(part, M, y);
+      y += 12;
+    });
   });
   y += 4;
   doc.setDrawColor(225, 227, 232);
@@ -182,8 +193,10 @@ function renderCompact(doc: jsPDF, data: LetterData) {
   doc.setFontSize(8.5);
   doc.setTextColor(90, 92, 100);
   headerLines(data).forEach((line) => {
-    doc.text(clean(line), M, y);
-    y += 11;
+    wrap(doc, line, PAGE_W - 2 * M).forEach((part) => {
+      doc.text(part, M, y);
+      y += 11;
+    });
   });
   y += 4;
   doc.setDrawColor(230, 231, 235);
@@ -255,8 +268,8 @@ function renderStyledLetter(doc: jsPDF, data: LetterData, template: LetterTempla
       doc.setFont("helvetica", "normal");
       doc.setFontSize(8);
       doc.setTextColor(70, 74, 82);
-      doc.text(clean(line), M, yL);
-      yL += 12;
+      wrap(doc, line, 150).forEach((part, partIndex) => doc.text(part, M, yL + partIndex * 10));
+      yL += Math.max(12, wrap(doc, line, 150).length * 10 + 2);
     });
   } else if (template === "timeline" || template === "rightrail") {
     doc.setFillColor(243, 244, 246);
@@ -279,8 +292,8 @@ function renderStyledLetter(doc: jsPDF, data: LetterData, template: LetterTempla
       contacts.forEach((line) => {
         doc.setFont("helvetica", "normal");
         doc.setFontSize(8);
-        doc.text(clean(line), 416, yR);
-        yR += 12;
+        wrap(doc, line, PAGE_W - 416 - 24).forEach((part, partIndex) => doc.text(part, 416, yR + partIndex * 10));
+        yR += Math.max(12, wrap(doc, line, PAGE_W - 416 - 24).length * 10 + 2);
       });
     }
   } else if (template === "accentsidebar") {
@@ -297,8 +310,8 @@ function renderStyledLetter(doc: jsPDF, data: LetterData, template: LetterTempla
     contacts.forEach((line) => {
       doc.setFont("helvetica", "normal");
       doc.setFontSize(8);
-      doc.text(clean(line), 18, yL);
-      yL += 12;
+      wrap(doc, line, 150).forEach((part, partIndex) => doc.text(part, 18, yL + partIndex * 10));
+      yL += Math.max(12, wrap(doc, line, 150).length * 10 + 2);
     });
     bodyX = 198;
     bodyW = PAGE_W - bodyX - M;
@@ -310,8 +323,8 @@ function renderStyledLetter(doc: jsPDF, data: LetterData, template: LetterTempla
     doc.setFontSize(8.5);
     doc.setTextColor(80, 84, 92);
     contacts.forEach((line) => {
-      doc.text(clean(line), M, y);
-      y += 11;
+      wrap(doc, line, PAGE_W - 2 * M).forEach((part, partIndex) => doc.text(part, M, y + partIndex * 10));
+      y += Math.max(11, wrap(doc, line, PAGE_W - 2 * M).length * 10 + 1);
     });
     y += 8;
   }

@@ -12,6 +12,7 @@ import {
 } from "docx";
 import { LetterData, LetterTemplateId, letterHeadline, letterParagraphs } from "./letter-templates";
 import { splitName } from "./cv-template-helpers";
+import { breakLongTokens } from "./text-wrap";
 import { letterContentChars, planPageFill, scaleFont, scaleSpacing, withPageFillScaleAsync } from "./page-fill";
 
 const NONE = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
@@ -72,7 +73,7 @@ function headerParas(
     .filter(Boolean)
     .forEach((line) => {
       out.push(
-        p(line, {
+        p(breakLongTokens(line), {
           align: options.align,
           size: 10,
           color: options.contactColor ?? "4B5563",
@@ -104,12 +105,12 @@ function sidebarTable(data: LetterData): Table {
           new TableCell({
             width: { size: 34, type: WidthType.PERCENTAGE },
             shading: { type: ShadingType.CLEAR, fill: "F5F6F8" },
-            margins: { top: 200, bottom: 200, left: 180, right: 160 },
+            margins: { top: 200, bottom: 200, left: 180, right: 220 },
             children: headerParas(data, { nameSize: 14, nameColor: "44464E", contactColor: "4B5563" }),
           }),
           new TableCell({
             width: { size: 66, type: WidthType.PERCENTAGE },
-            margins: { top: 200, bottom: 200, left: 200, right: 160 },
+            margins: { top: 200, bottom: 200, left: 240, right: 160 },
             children: bodyParas(data),
           }),
         ],
@@ -140,7 +141,7 @@ async function createLetterDocxUnscaled(data: LetterData, template: LetterTempla
       const headline = letterHeadline(data);
       children.push(p(template === "impact" || template === "rightrail" || template === "timeline" ? data.fullName.toUpperCase() : `${first} ${last}`.trim(), { bold: true, size: 18, after: 40 }));
       if (data.title) children.push(p(data.title, { size: 10, color: "4B5563", after: 40 }));
-      [data.phone, data.email, data.website, data.address].filter((line): line is string => Boolean(line)).forEach((line) => children.push(p(line, { size: 9.5, color: "4B5563", after: 30 })));
+      [data.phone, data.email, data.website, data.address].filter((line): line is string => Boolean(line)).forEach((line) => children.push(p(breakLongTokens(line), { size: 9.5, color: "4B5563", after: 30 })));
       if (data.documentType === "cover_letter") children.push(p("31 December 2026", { size: 10, color: "6B7280", before: 80 }));
       if (headline) children.push(p(headline, { bold: true, size: 11, before: 80, after: 120 }));
       children.push(...bodyParas(data));

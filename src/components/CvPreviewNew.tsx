@@ -50,11 +50,11 @@ function ContactBits({ d, accent }: { d: CvData; accent: string }) {
   return (
     <div className="flex flex-wrap gap-x-3 gap-y-1 text-[9.5px] text-slate-600">
       {rows.map((row) => (
-        <span key={row.text} className="inline-flex items-center gap-1">
+        <span key={row.text} className="inline-flex min-w-0 max-w-full items-center gap-1">
           <span style={{ color: accent }}>
             <Icon d={row.icon} />
           </span>
-          {row.text}
+          <span className="min-w-0">{row.text}</span>
         </span>
       ))}
     </div>
@@ -193,7 +193,7 @@ export function ElegantPreview({ d, accent }: { d: CvData; accent?: string }) {
         <p className="mt-2 text-[10px] tracking-[0.32em] uppercase text-slate-500">{d.title}</p>
         <div className="mt-3 h-px w-full" style={{ background: colour }} />
       </div>
-      <div className="mt-4 grid grid-cols-[30%_70%]">
+      <div className="mt-4 grid grid-cols-[30%_70%] gap-4">
         <div className="pr-4 text-[10px] leading-relaxed">
           <h3 className="text-[10px] tracking-[0.24em] uppercase font-semibold mb-2">Contact</h3>
           <ContactBits d={d} accent={colour} />
@@ -345,9 +345,9 @@ export function TimelinePreview({ d, accent }: { d: CvData; accent?: string }) {
             {references.length ? (
               <div>
                 <h3 className="text-[11px] font-bold tracking-[0.18em] uppercase">Reference</h3>
-                <div className="mt-1 grid grid-cols-2 gap-2 text-[10px]">
+                <div className="mt-1 grid grid-cols-2 gap-4 text-[10px]">
                   {references.slice(0, 2).map((block) => (
-                    <p key={block}>{block}</p>
+                    <p key={block} className="min-w-0">{block}</p>
                   ))}
                 </div>
               </div>
@@ -374,7 +374,7 @@ export function AccentSidebarPreview({ d, accent }: { d: CvData; accent?: string
   const references = referenceBlocks(d);
   const extras = leftoverCustomSections(d, ["Languages", "Language", "Awards", "Award", "References", "Reference", "Referees"]);
   return (
-    <div className="bg-white text-slate-800 font-sans grid grid-cols-[32%_68%] min-h-[640px]">
+    <div className="bg-white text-slate-800 font-sans grid grid-cols-[32%_68%] gap-4 min-h-[640px]">
       <aside className="bg-[#F3F4F6] px-4 py-6 flex flex-col">
         <h1 className="text-[22px] leading-tight">
           <span className="font-light">{first}</span>
@@ -410,7 +410,7 @@ export function AccentSidebarPreview({ d, accent }: { d: CvData; accent?: string
                 <span className="inline-flex h-5 w-5 items-center justify-center text-white" style={{ background: colour }}>
                   <Icon d={row.icon} className="w-3 h-3" />
                 </span>
-                <span>{row.text}</span>
+                <span className="min-w-0">{row.text}</span>
               </div>
             ))}
         </div>
@@ -464,7 +464,7 @@ export function AccentSidebarPreview({ d, accent }: { d: CvData; accent?: string
           ))}
         </div>
         <h3 className="mt-3 text-[11px] font-bold tracking-[0.18em] uppercase">Education</h3>
-        <div className="mt-2 grid grid-cols-2">
+        <div className="mt-2 grid grid-cols-2 gap-4">
           {d.education.map((item, index) => (
             <div key={`${item.course}-${item.institution}`} className={`text-[10px] ${index % 2 ? "pl-3 border-l border-slate-300" : "pr-3"}`}>
               <div className="font-bold">{item.course}</div>
@@ -476,9 +476,9 @@ export function AccentSidebarPreview({ d, accent }: { d: CvData; accent?: string
         {references.length ? (
           <>
             <h3 className="mt-4 text-[11px] font-bold tracking-[0.18em] uppercase">Reference</h3>
-            <div className="mt-2 grid grid-cols-3 gap-2 text-[9.5px]">
+            <div className="mt-2 grid grid-cols-3 gap-4 text-[9.5px]">
               {references.slice(0, 3).map((block) => (
-                <p key={block}>{block}</p>
+                <p key={block} className="min-w-0">{block}</p>
               ))}
             </div>
           </>
@@ -501,7 +501,7 @@ export function RightRailPreview({ d, accent }: { d: CvData; accent?: string }) 
   const extras = leftoverCustomSections(d, ["References", "Reference", "Referees"]);
   return (
     <div className="bg-[#F3F4F6] text-slate-800 px-6 py-6 font-sans">
-      <div className="grid grid-cols-[70%_30%]">
+      <div className="grid grid-cols-[70%_30%] gap-4">
         <div className="pr-5">
           <h1 className="text-[30px] font-black uppercase leading-[0.92]">
             {first}

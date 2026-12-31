@@ -6,9 +6,9 @@ export const SAMPLE_CV: CvData = {
   fullName: "Amaka Okonkwo",
   title: "Graduate Analyst (Sample)",
   phone: "+234 800 000 0001",
-  email: "amaka.sample@example.com",
+  email: "oluwaseun.adebayo-williams@examplemail.com",
   location: "Abuja, Nigeria",
-  website: "linkedin.com/in/amaka-sample",
+  website: "linkedin.com/in/oluwaseun-adebayo-williams-graduate-analyst",
   profile:
     "Sample profile for preview only. Amaka is a fictional graduate analyst used to show how a Next Chapter CV template looks when filled.",
   skills: ["Data Analysis", "SQL", "Stakeholder Updates", "Microsoft Excel", "Report Writing"],
@@ -43,6 +43,8 @@ export const SAMPLE_CV: CvData = {
 /** Richer fictitious sample used only by the five new CV templates. */
 export const SAMPLE_CV_NEW: CvData = {
   ...SAMPLE_CV,
+  email: "oluwaseun.adebayo-williams@examplemail.com",
+  website: "linkedin.com/in/oluwaseun-adebayo-williams-graduate-analyst",
   title: "Graduate Analyst",
   profile:
     "Sample profile for preview only. Amaka is a fictional graduate analyst used to show how a Next Chapter CV template looks when filled. She prepares clear reports and explains figures in plain language.",
@@ -83,7 +85,7 @@ export const SAMPLE_CV_NEW: CvData = {
     {
       heading: "References",
       content:
-        "Adaeze Sample, Programme Lead, Sample Civic Hub, ada.sample@example.com | Chinedu Example, Lecturer, Sample State University, tutor.sample@example.com",
+        "Adaeze Sample, Programme Lead, Sample Civic Hub, oluwaseun.adebayo-williams@examplemail.com | Chinedu Example, Lecturer, Sample State University, chinedu.example-okonkwo@examplemail.com",
     },
     { heading: "Volunteering", content: "Supported a community reading club in Abuja during NYSC." },
   ],
@@ -114,9 +116,9 @@ export const SAMPLE_COVER_LETTER: LetterData = {
   fullName: "Amaka Okonkwo",
   address: "Abuja, Nigeria",
   phone: "+234 800 000 0001",
-  email: "amaka.sample@example.com",
+  email: "oluwaseun.adebayo-williams@examplemail.com",
   title: "Graduate Analyst",
-  website: "linkedin.com/in/amaka-sample",
+  website: "linkedin.com/in/oluwaseun-adebayo-williams-graduate-analyst",
   documentType: "cover_letter",
   content: `Dear Hiring Team,
 
@@ -134,10 +136,10 @@ export const SAMPLE_STATEMENT_OF_PURPOSE: LetterData = {
   fullName: "Amaka Okonkwo",
   address: "Abuja, Nigeria",
   phone: "+234 800 000 0001",
-  email: "amaka.sample@example.com",
+  email: "oluwaseun.adebayo-williams@examplemail.com",
   title: "MSc Data Science, University of Leeds",
   headline: "Statement of Purpose — MSc Data Science, University of Leeds",
-  website: "linkedin.com/in/amaka-sample",
+  website: "linkedin.com/in/oluwaseun-adebayo-williams-graduate-analyst",
   documentType: "statement_of_purpose",
   content: `This is a fictitious sample Statement of Purpose for template preview only.
 
@@ -148,10 +150,10 @@ export const SAMPLE_PERSONAL_STATEMENT: LetterData = {
   fullName: "Amaka Okonkwo",
   address: "Abuja, Nigeria",
   phone: "+234 800 000 0001",
-  email: "amaka.sample@example.com",
+  email: "oluwaseun.adebayo-williams@examplemail.com",
   title: "MSc Data Science, University of Leeds",
   headline: "Personal Statement — MSc Data Science, University of Leeds",
-  website: "linkedin.com/in/amaka-sample",
+  website: "linkedin.com/in/oluwaseun-adebayo-williams-graduate-analyst",
   documentType: "personal_statement",
   content: `This is a fictitious sample personal statement for template preview only.
 

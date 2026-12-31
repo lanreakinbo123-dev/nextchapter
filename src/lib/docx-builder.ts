@@ -14,6 +14,7 @@ import {
 import { CvData, CvTemplateId, isNewCvTemplate, visibleCustomSections } from "./cv-templates";
 import { createNewCvDocx } from "./docx-new-templates";
 import { cvContentChars, planPageFill, plainContentChars, scaleFont, scaleSpacing, withPageFillScaleAsync } from "./page-fill";
+import { breakLongTokens } from "./text-wrap";
 
 /* ------------------------------------------------------------------ */
 /* Plain text → .docx (cover letters, personal statements, paste CV)   */
@@ -198,7 +199,7 @@ const sideHead = (t: string) =>
 
 const contactList = (d: CvData) =>
   [d.phone, d.email, d.website, d.location].filter(Boolean).map((c) =>
-    p(c, { size: 9, color: "4B5563", after: 60 })
+    p(breakLongTokens(c || ""), { size: 9, color: "4B5563", after: 60 })
   );
 
 const skillList = (d: CvData) =>
@@ -257,12 +258,12 @@ const twoCol = (
           new TableCell({
             width: { size: leftPct, type: WidthType.PERCENTAGE },
             shading: leftFill ? { type: ShadingType.CLEAR, fill: leftFill } : undefined,
-            margins: { top: 120, bottom: 120, left: 160, right: 160 },
+            margins: { top: 120, bottom: 120, left: 160, right: 220 },
             children: left,
           }),
           new TableCell({
             width: { size: 100 - leftPct, type: WidthType.PERCENTAGE },
-            margins: { top: 120, bottom: 120, left: 160, right: 160 },
+            margins: { top: 120, bottom: 120, left: 220, right: 160 },
             children: right,
           }),
         ],
@@ -317,7 +318,7 @@ async function createCvDocxUnscaled(data: CvData, template: CvTemplateId): Promi
         goldBar(),
         new Paragraph({ spacing: { after: 80 }, children: [] }),
       ];
-      const contacts = [data.email, data.phone, data.location, data.website].filter(Boolean).join("    ");
+      const contacts = [data.email, data.phone, data.location, data.website].filter(Boolean).map((c) => breakLongTokens(c || "")).join("    ");
       children.push(
         new Table({
           width: { size: 100, type: WidthType.PERCENTAGE },
@@ -521,8 +522,8 @@ async function createCvDocxUnscaled(data: CvData, template: CvTemplateId): Promi
       children.push(band("Contact Info"));
       children.push(
         twoCol(
-          [data.phone, data.email].filter(Boolean).map((c) => p(c, { size: 9.5, color: "4B5563", after: 60 })),
-          [data.location, data.website].filter(Boolean).map((c) => p(c, { size: 9.5, color: "4B5563", after: 60 })),
+          [data.phone, data.email].filter(Boolean).map((c) => p(breakLongTokens(c || ""), { size: 9.5, color: "4B5563", after: 60 })),
+          [data.location, data.website].filter(Boolean).map((c) => p(breakLongTokens(c || ""), { size: 9.5, color: "4B5563", after: 60 })),
           50
         )
       );
@@ -575,7 +576,7 @@ async function createCvDocxUnscaled(data: CvData, template: CvTemplateId): Promi
     case "clean": {
       children.push(p(data.fullName, { bold: true, size: 18, color: "14161A", after: 40 }));
       children.push(p(data.title.toUpperCase(), { bold: true, size: 9, color: "059669", charSpacing: 100, after: 60 }));
-      children.push(p([data.phone, data.email, data.location].filter(Boolean).join("   •   "), { size: 8.5, color: "7A7D85", after: 180 }));
+      children.push(p([data.phone, data.email, data.location].filter(Boolean).map((c) => breakLongTokens(c || "")).join("   •   "), { size: 8.5, color: "7A7D85", after: 180 }));
       children.push(heading("Profile"));
       children.push(p(data.profile, { size: 9.5 }));
       children.push(heading("Core Skills"));
@@ -601,7 +602,7 @@ async function createCvDocxUnscaled(data: CvData, template: CvTemplateId): Promi
         })
       );
       children.push(p(data.title.toUpperCase(), { bold: true, size: 8.5, color: "059669", charSpacing: 120, after: 60 }));
-      children.push(p([data.phone, data.email, data.location].filter(Boolean).join("  |  "), { size: 8, color: "7A7D85", after: 160 }));
+      children.push(p([data.phone, data.email, data.location].filter(Boolean).map((c) => breakLongTokens(c || "")).join("  |  "), { size: 8, color: "7A7D85", after: 160 }));
 
       const cHead = (t: string) =>
         new Paragraph({
