@@ -209,11 +209,7 @@ async function main() {
     try {
       process.kill(-child.pid, "SIGTERM");
     } catch {
-      try {
-      process.kill(-child.pid, "SIGTERM");
-    } catch {
       child.kill("SIGTERM");
-    }
     }
   }
 }
