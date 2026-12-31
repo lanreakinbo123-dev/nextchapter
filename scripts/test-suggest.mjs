@@ -98,6 +98,7 @@ async function main() {
     const statementItems = [...statementBody.motivation, ...statementBody.goals, ...(statementBody.experience || [])];
     assert(statementItems.every((item) => !String(item).includes("[") && !String(item).includes("]")), "statement suggestions contain no square brackets");
     assert(statementItems.join(" ").includes("University of Leeds"), "statement suggestions name the university");
+    assert(statementItems.join(" ").includes("the University of Leeds"), "statement suggestions use natural university wording");
     assert(statementBody.goals.every((item) => /will|aim|hope/i.test(item) && !/set a goal/i.test(item)), "statement goals use future tense");
     assert(statementItems.every((item) => /[.!?]$/.test(String(item).trim()) && String(item).split(/\s+/).length >= 8), "statement points are full sentences");
 

@@ -357,7 +357,8 @@ export function testDoubleResult(kind: "text" | "interview" | "ats" | "matcher" 
     const titleMatch = userContent.match(/Job title:\s*(.+)/i) || userContent.match(/Target role:\s*(.+)/i) || userContent.match(/Programme:\s*(.+)/i);
     const role = titleMatch?.[1]?.trim() || "";
     const company = userContent.match(/Company:\s*(.+)/i)?.[1]?.trim() || userContent.match(/Employer:\s*(.+)/i)?.[1]?.trim() || "the organisation";
-    const university = userContent.match(/University:\s*(.+)/i)?.[1]?.trim() || "the university";
+    const universityRaw = userContent.match(/University:\s*(.+)/i)?.[1]?.trim() || "the university";
+    const university = /^the\s/i.test(universityRaw) ? universityRaw : `the ${universityRaw}`;
     const programme = userContent.match(/Programme:\s*(.+)/i)?.[1]?.trim() || role || "this programme";
     const bank = findRoleBank(role);
     const summaryExtras = [

@@ -245,6 +245,12 @@ function roleTitle(input: SuggestInput): string {
   return clip(input.jobTitle || input.targetRole || input.programme || "", 80);
 }
 
+function universityPhrase(name: string): string {
+  const value = clip(name, 120);
+  if (!value) return "the university";
+  return /^the\s/i.test(value) ? value : `the ${value}`;
+}
+
 function twoSentenceSummary(summary: string, extra: string): string {
   const first = summary.trim().replace(/[.!?]+$/, "");
   if (sentenceCount(summary) >= 2) return summary.trim();
@@ -256,7 +262,7 @@ export function fallbackSuggestions(input: SuggestInput): SuggestPayload {
   const bank = findRoleBank(title);
   const employer = clip(input.employer || input.targetCompany || "the organisation", 80);
   const programme = clip(input.programme || "this programme", 120);
-  const university = clip(input.university || "the university", 120);
+  const university = universityPhrase(input.university || "");
   const extras = [
     "I focus on accurate work, clear updates, and results that colleagues can rely on.",
     "I use practical tools and careful checks so the people I support can trust the information I share.",
