@@ -9,6 +9,8 @@ import { createLetterDocx } from "@/lib/letter-docx";
 import { buildLetterPdfBuffer } from "@/lib/letter-pdf";
 import { isLetterTemplateId, LetterData, LetterTemplateId } from "@/lib/letter-templates";
 import { newExportToken, paymentRequiredResponse, readPaidAccess } from "@/lib/payment";
+import { readAccountSession } from "@/lib/account-auth";
+import { isPassActive, latestPaidSopStudentVisaPass } from "@/lib/sop-student-visa-orders";
 
 interface PendingExport {
   buffer: Buffer;
@@ -66,8 +68,16 @@ async function fetchFromDb(
   };
 }
 
+async function sopDownloadAllowed(req: NextRequest, body: { letterData?: { documentType?: string } }): Promise<boolean> {
+  if (body.letterData?.documentType !== "statement_of_purpose") return Boolean(readPaidAccess(req));
+  const session = readAccountSession(req);
+  if (!session) return false;
+  return isPassActive(await latestPaidSopStudentVisaPass(session.email));
+}
+
 export async function POST(req: NextRequest) {
-  if (!readPaidAccess(req)) {
+  const preview = await req.clone().json().catch(() => ({}));
+  if (!(await sopDownloadAllowed(req, preview))) {
     return paymentRequiredResponse();
   }
 

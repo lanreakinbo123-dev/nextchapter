@@ -14,7 +14,6 @@ export const PUBLIC_ROUTES = [
   "/build/personal-statement",
   "/build/statement-of-purpose",
   "/pricing",
-  "/supporting-statement-generator",
   "/linkedin-profile-optimiser",
   "/ats-cv-checker",
   "/interview-preparation",
@@ -47,21 +46,15 @@ export const PAGE_SEO = {
   },
   statementOfPurpose: {
     path: "/build/statement-of-purpose",
-    title: "Statement of Purpose Builder for Study | Next Chapter",
+    title: "Student Visa Statement of Purpose Builder | Next Chapter",
     description:
-      "Write a Statement of Purpose for a named programme and university. Use guided questions, preview the draft, then download PDF or Word.",
+      "Write a Student Visa Statement of Purpose for a named course and university. Fill the form free, then pay ₦10,000 for 7 days to generate and download.",
   },
   pricing: {
     path: "/pricing",
     title: "Weekly Pass and Monthly Pro Pricing | Next Chapter",
     description:
       "Weekly Pass is ₦5,000 and Monthly Pro is ₦20,000. Both unlock CV, cover letter, and statement downloads in PDF or Word, with a 24-hour guarantee.",
-  },
-  supportingStatement: {
-    path: "/supporting-statement-generator",
-    title: "Supporting Statement Generator | Next Chapter",
-    description:
-      "Create a supporting statement for any role, sector, or country. ₦10,000 buys a 7-day pass with editable preview and PDF or Word download.",
   },
   linkedin: {
     path: "/linkedin-profile-optimiser",
@@ -224,6 +217,12 @@ export function pricingJsonLd() {
       description: "Monthly pass unlocking CV, cover letter, and personal statement downloads in PDF or Word.",
       price: "20000",
       path: "/pricing",
+    }),
+    productJsonLd({
+      name: "Statement of Purpose (Student Visa)",
+      description: "Seven-day pass to generate and download a Student Visa Statement of Purpose.",
+      price: "10000",
+      path: "/build/statement-of-purpose",
     }),
   ];
 }

@@ -432,6 +432,19 @@ export function testDoubleResult(kind: "text" | "interview" | "ats" | "matcher" 
       }),
     };
   }
+  if (/STUDENT_VISA_SOP|final letter is between 700 and 900 words/i.test(userContent)) {
+    const expand = /final letter is between 700 and 900 words/i.test(userContent);
+    const paragraph = "The applicant is applying for the named course at the named university using only the facts already supplied in the draft. The statement stays formal, uses British English, and does not add universities, modules, financial figures, or job offers that were not provided.";
+    const repeats = expand ? 19 : 4;
+    return {
+      provider: "test-double",
+      model: "test-double",
+      promptTokens: 5,
+      completionTokens: expand ? 800 : 80,
+      totalTokens: expand ? 805 : 85,
+      text: Array.from({ length: repeats }, () => paragraph).join("\n\n"),
+    };
+  }
   return {
     provider: "test-double",
     model: "test-double",

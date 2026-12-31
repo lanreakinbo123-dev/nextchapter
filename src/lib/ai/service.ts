@@ -57,17 +57,21 @@ export async function completeAi(request: AiCompletionRequest): Promise<Provider
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
       const result = await invokeProvider({ ...request, messages });
-      await logAiUsage({
-        serviceCode: request.serviceCode,
-        provider: result.provider,
-        model: result.model,
-        success: true,
-        latencyMs: Date.now() - started,
-        promptTokens: result.promptTokens,
-        completionTokens: result.completionTokens,
-        totalTokens: result.totalTokens,
-        estimatedCostUsd: estimateOpenAiCostUsd(result.model, result.promptTokens, result.completionTokens),
-      });
+      try {
+        await logAiUsage({
+          serviceCode: request.serviceCode,
+          provider: result.provider,
+          model: result.model,
+          success: true,
+          latencyMs: Date.now() - started,
+          promptTokens: result.promptTokens,
+          completionTokens: result.completionTokens,
+          totalTokens: result.totalTokens,
+          estimatedCostUsd: estimateOpenAiCostUsd(result.model, result.promptTokens, result.completionTokens),
+        });
+      } catch (logErr) {
+        console.warn("Could not log AI usage:", logErr instanceof Error ? logErr.message : "unknown");
+      }
       return result;
     } catch (err) {
       lastError = err;
@@ -88,14 +92,18 @@ export async function completeAi(request: AiCompletionRequest): Promise<Provider
       message: lastError.providerMessage || lastError.message,
     });
   }
-  await logAiUsage({
-    serviceCode: request.serviceCode,
-    provider: getAiProviderId(),
-    model: "unknown",
-    success: false,
-    latencyMs: Date.now() - started,
-    errorCode,
-  });
+  try {
+    await logAiUsage({
+      serviceCode: request.serviceCode,
+      provider: getAiProviderId(),
+      model: "unknown",
+      success: false,
+      latencyMs: Date.now() - started,
+      errorCode,
+    });
+  } catch (logErr) {
+    console.warn("Could not log AI usage:", logErr instanceof Error ? logErr.message : "unknown");
+  }
   throw lastError instanceof Error ? lastError : new Error("AI request failed.");
 }
 

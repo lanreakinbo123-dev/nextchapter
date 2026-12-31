@@ -134,12 +134,21 @@ export const LINKEDIN_OPTIMISER_SERVICE = {
   durationMs: 7 * 24 * 60 * 60 * 1000,
 } as const;
 
+export const SOP_STUDENT_VISA_SERVICE = {
+  code: "sop_student_visa_week",
+  amountKobo: 1_000_000,
+  amountNaira: 10_000,
+  label: "Statement of Purpose (Student Visa)",
+  durationMs: 7 * 24 * 60 * 60 * 1000,
+} as const;
+
 export const SERVICE_CODES = {
   atsChecker: "ats_cv_checker",
   interviewPrep: "interview_preparation",
   jdMatcher: "jd_cv_matcher",
   supportingStatement: "supporting_statement_week",
   linkedInOptimiser: "linkedin_optimiser_week",
+  sopStudentVisa: "sop_student_visa_week",
   builderSuggest: "builder_suggest",
   weekly: "weekly",
   monthly: "monthly",

@@ -24,7 +24,9 @@
     "test:templates-unit": "tsx scripts/test-templates-unit.ts",
     "test:home": "node scripts/test-home.mjs",
     "test:seo-unit": "tsx scripts/test-seo-unit.ts",
-    "test:seo": "node scripts/test-seo.mjs"
+    "test:seo": "node scripts/test-seo.mjs",
+    "test:sop-unit": "tsx scripts/test-sop-unit.ts",
+    "test:sop-payment": "node scripts/test-sop-payment.mjs"
   },
   "dependencies": {
     "@types/canvas-confetti": "^1.9.0",

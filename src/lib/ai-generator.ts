@@ -1,4 +1,23 @@
 import { delimitUntrusted } from "@/lib/ai/prompt-guard";
+import {
+  SOP_GENERATION_ERROR,
+  buildStudentVisaSopLengthRetryPrompt,
+  buildStudentVisaSopPrompt,
+  containsPlaceholder,
+  countWords,
+  missingStudentVisaSopFields,
+  resolvedDestinationCountry,
+  sopWordCountNeedsRetry,
+  type StudentVisaSopInput,
+} from "@/lib/student-visa-sop";
+
+export class SopGenerationError extends Error {
+  retryable = true;
+  constructor(message = SOP_GENERATION_ERROR) {
+    super(message);
+    this.name = "SopGenerationError";
+  }
+}
 
 export interface GenerateRequest {
   documentType: "cv" | "cover_letter" | "personal_statement" | "statement_of_purpose";
@@ -22,6 +41,7 @@ export interface GenerateRequest {
   mode?: "paste_cv" | "fill_form";
   pastedCV?: string;
   correctionNote?: string;
+  studentVisaSop?: StudentVisaSopInput;
 }
 
 export interface GeneratedResult {
@@ -35,6 +55,20 @@ export interface GeneratedResult {
 }
 
 export function buildCareerDocumentMessages(data: GenerateRequest): Array<{ role: "system" | "user"; content: string }> {
+  if (data.documentType === "statement_of_purpose" && data.studentVisaSop) {
+    return [
+      {
+        role: "system",
+        content:
+          "You write Student Visa Statements of Purpose. Use only the supplied facts. Use British English. Do not use square brackets or placeholders. Return the statement only.",
+      },
+      {
+        role: "user",
+        content: delimitUntrusted("STUDENT_VISA_SOP", buildStudentVisaSopPrompt(data.studentVisaSop)),
+      },
+    ];
+  }
+
   const isStatement = data.documentType === "personal_statement" || data.documentType === "statement_of_purpose";
   const programme = data.programOrDegree || data.targetRole || "the supplied programme";
   const university = data.university || data.targetCompany || "the supplied institution";
@@ -108,7 +142,57 @@ export function buildCareerDocumentMessages(data: GenerateRequest): Array<{ role
   ];
 }
 
+async function generateStudentVisaSop(data: GenerateRequest): Promise<GeneratedResult> {
+  const { completeAi } = await import("@/lib/ai/service");
+  const first = await completeAi({
+    serviceCode: data.documentType,
+    containsRealUserData: true,
+    temperature: 0.7,
+    messages: buildCareerDocumentMessages(data),
+  });
+  let content = (first.text || "").trim();
+  if (!content || containsPlaceholder(content)) {
+    throw new SopGenerationError();
+  }
+
+  const words = countWords(content);
+  if (sopWordCountNeedsRetry(words)) {
+    const retry = await completeAi({
+      serviceCode: data.documentType,
+      containsRealUserData: true,
+      temperature: 0.7,
+      messages: [
+        {
+          role: "system",
+          content:
+            "You revise Student Visa Statements of Purpose. Use only facts already in the draft. Use British English. Do not use square brackets or placeholders. Return the statement only.",
+        },
+        {
+          role: "user",
+          content: delimitUntrusted("STUDENT_VISA_SOP_LENGTH", buildStudentVisaSopLengthRetryPrompt(content, words)),
+        },
+      ],
+    });
+    content = (retry.text || "").trim();
+    if (!content || containsPlaceholder(content)) {
+      throw new SopGenerationError();
+    }
+  }
+
+  return parseOpenAIResponse(data, content);
+}
+
 export async function generateCareerDocument(data: GenerateRequest): Promise<GeneratedResult> {
+  if (data.documentType === "statement_of_purpose" && data.studentVisaSop) {
+    try {
+      return await generateStudentVisaSop(data);
+    } catch (err) {
+      if (err instanceof SopGenerationError) throw err;
+      console.warn("Student Visa SoP generation failed:", err instanceof Error ? err.message : "unknown");
+      throw new SopGenerationError();
+    }
+  }
+
   try {
     const { completeAi } = await import("@/lib/ai/service");
     const result = await completeAi({
@@ -212,15 +296,27 @@ ${name}`;
   }
 
   if (data.documentType === "statement_of_purpose") {
-    const uni = data.university || "Target Institution";
-    const program = data.programOrDegree || "Target Programme";
-    const content = `Statement of Purpose
+    const sop = data.studentVisaSop;
+    const uni = sop?.university || data.university || "the named university";
+    const program = sop?.courseTitle || data.programOrDegree || "the named course";
+    const country = sop ? resolvedDestinationCountry(sop) : "the destination country";
+    const name = data.fullName || sop?.fullName || "the applicant";
+    const content = `The Visa Officer, ${country} Immigration Authority
 
-I am applying to ${program} at ${uni}. This statement sets out my academic and programme goals, my motivation for this course, the experience I can honestly draw on, and my plans after study.
+I am ${name}${sop?.nationality ? `, a citizen of ${sop.nationality}` : ""}. I am applying for a student visa to study ${program} at ${uni}${sop?.startDateDuration ? `, starting ${sop.startDateDuration}` : ""}.
 
-My preparation so far comes from the education, work, and community experience I have supplied. I want to use ${program} to deepen that foundation and contribute with the skills I already have.
+${sop?.highestQualification ? `My highest completed qualification is ${sop.highestQualification}.` : "My academic preparation is set out from the qualification I have supplied."}${sop?.workExperience ? ` ${sop.workExperience}` : ""}${sop?.studyGaps ? ` ${sop.studyGaps}` : ""}
 
-After completing the programme, I plan to apply what I learn in a practical setting and continue developing in this field. I would welcome the opportunity to pursue ${program} at ${uni}.`;
+${sop?.whyCourse || "This course matches the academic direction I have already started."} ${sop?.whyUniCountry || `${uni} in ${country} is the institution and destination I have chosen.`} ${sop?.whyNotHome || "Studying this course in my home country would not give me the same academic setting."}
+
+${sop?.immediatePlan || "After graduation I plan to return home and work in the field connected to this course."}${sop?.longTermGoal ? ` ${sop.longTermGoal}` : ""}${sop?.homeTies?.length ? ` My ties to my home country include ${sop.homeTies.join(", ")}.` : ""}${sop?.homeTiesNote ? ` ${sop.homeTiesNote}` : ""}
+
+${sop?.fundingSource ? `My studies will be funded through ${sop.fundingSource}.` : "My funding is arranged from the source I have supplied."}${sop?.costs ? ` The estimated cost is ${sop.costs}.` : ""}${sop?.financialDetails ? ` ${sop.financialDetails}` : ""}
+
+I will comply with the conditions of my student visa and with the academic regulations of ${uni}.
+
+Yours faithfully,
+${name}`;
 
     return {
       title: `${name} - Statement of Purpose for ${uni}`,

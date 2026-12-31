@@ -386,13 +386,13 @@ export default function DocumentStudio({
   const [programOrDegree, setProgramOrDegree] = useState("MSc Global Health & Data Systems");
   const [university, setUniversity] = useState("University of Leeds, United Kingdom");
   const [careerGoals, setCareerGoals] = useState("");
-  const [supportingStatements, setSupportingStatements] = useState<Array<{ id: number; title: string; jobTitle: string }>>([]);
-  const [supportingPassExpiry, setSupportingPassExpiry] = useState<string | null>(null);
+  const [sopDraft, setSopDraft] = useState<Record<string, unknown>>({});
   const [linkedInOptimisations, setLinkedInOptimisations] = useState<Array<{ id: number; title: string }>>([]);
   const [linkedInPassExpiry, setLinkedInPassExpiry] = useState<string | null>(null);
 
   // Output states
   const [isGenerating, setIsGenerating] = useState(false);
+  const [generateError, setGenerateError] = useState("");
   const [generationStep, setGenerationStep] = useState(0);
   const [outputTitle, setOutputTitle] = useState("Chioma Blessing Eze - Professional CV / Resume");
   const [outputContent, setOutputContent] = useState("");
@@ -600,6 +600,12 @@ export default function DocumentStudio({
 
   const refreshPaidStatus = async () => {
     try {
+      if (documentType === "statement_of_purpose" || forcedDocumentType === "statement_of_purpose") {
+        const res = await fetch("/api/sop-student-visa/access", { credentials: "include" });
+        const data = await res.json();
+        setIsPaid(Boolean(data.active));
+        return Boolean(data.active);
+      }
       const res = await fetch("/api/payments/status", { credentials: "include" });
       const data = await res.json();
       setIsPaid(Boolean(data.paid));
@@ -817,6 +823,7 @@ ${customSections
 
   const handleGenerateWithForm = async () => {
     setIsGenerating(true);
+    setGenerateError("");
     setGenerationStep(1);
     const stepInterval = setInterval(() => setGenerationStep((prev) => (prev < 4 ? prev + 1 : prev)), 450);
 
@@ -839,10 +846,23 @@ ${customSections
           careerGoals: careerGoals || details,
           programOrDegree,
           university,
+          ...sopDraft,
         }),
       });
       const data = await res.json();
       clearInterval(stepInterval);
+      if (res.status === 401 || data.code === "login_required") {
+        setAuthPrompt("tailor");
+        return;
+      }
+      if (res.status === 402 || data.code === "payment_required") {
+        setPaymentModalOpen(true);
+        return;
+      }
+      if (!res.ok || data.code === "sop_generation_unavailable") {
+        setGenerateError(data.error || "We couldn't write your statement just now. Please try again in a minute. You haven't lost your answers or your access.");
+        return;
+      }
       if (data.content) {
         // Cover letters and personal statements must keep the generated text.
         const nextContent = documentType === "cv" ? buildCVContent() : data.content;
@@ -863,6 +883,9 @@ ${customSections
     } catch (err) {
       console.error(err);
       clearInterval(stepInterval);
+      if (documentType === "statement_of_purpose") {
+        setGenerateError("We couldn't write your statement just now. Please try again in a minute. You haven't lost your answers or your access.");
+      }
     } finally {
       setIsGenerating(false);
       setGenerationStep(0);
@@ -1014,6 +1037,7 @@ ${customSections
     if (snapshot.personalStatementTemplate) setPersonalStatementTemplate(snapshot.personalStatementTemplate);
     if (snapshot.programOrDegree) setProgramOrDegree(snapshot.programOrDegree);
     if (snapshot.university) setUniversity(snapshot.university);
+    setSopDraft(snapshot as unknown as Record<string, unknown>);
     if (Array.isArray(snapshot.jobEntries) && snapshot.jobEntries.length) setJobEntries(snapshot.jobEntries);
     if (Array.isArray(snapshot.educationFields) && snapshot.educationFields.length) setEducationFields(snapshot.educationFields);
     if (Array.isArray(snapshot.certificationFields) && snapshot.certificationFields.length) {
@@ -1137,16 +1161,6 @@ ${customSections
             }
           } else {
             await refreshDrafts();
-          }
-          try {
-            const supportingRes = await fetch("/api/supporting-statement/statements", { credentials: "include" });
-            if (supportingRes.ok) {
-              const supportingData = await supportingRes.json();
-              setSupportingStatements(Array.isArray(supportingData.statements) ? supportingData.statements : []);
-              setSupportingPassExpiry(supportingData.access?.expiresAt || null);
-            }
-          } catch {
-            /* supporting statement history is optional when the service flag is off */
           }
           try {
             const linkedInRes = await fetch("/api/linkedin-optimiser/optimisations", { credentials: "include" });
@@ -1321,9 +1335,10 @@ ${customSections
 
     void (async () => {
       try {
-        const res = await fetch("/api/payments/status", { credentials: "include" });
+        const sopFlow = forcedDocumentType === "statement_of_purpose";
+        const res = await fetch(sopFlow ? "/api/sop-student-visa/access" : "/api/payments/status", { credentials: "include" });
         const data = await res.json();
-        if (!cancelled) setIsPaid(Boolean(data.paid));
+        if (!cancelled) setIsPaid(Boolean(sopFlow ? data.active : data.paid));
       } catch {
         if (!cancelled) setIsPaid(false);
       }
@@ -1333,7 +1348,7 @@ ${customSections
       setVerifyingPayment(true);
       setPaymentModalOpen(true);
       try {
-        const res = await fetch("/api/payments/verify", {
+        const res = await fetch(forcedDocumentType === "statement_of_purpose" ? "/api/sop-student-visa/verify" : "/api/payments/verify", {
           method: "POST",
           credentials: "include",
           headers: { "Content-Type": "application/json" },
@@ -1411,7 +1426,7 @@ ${customSections
       } catch {
         /* storage unavailable */
       }
-      const res = await fetch("/api/payments/initialize", {
+      const res = await fetch(documentType === "statement_of_purpose" ? "/api/sop-student-visa/checkout" : "/api/payments/initialize", {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
@@ -1438,7 +1453,7 @@ ${customSections
     setVerifyingPayment(true);
     setPaymentError("");
     try {
-      const res = await fetch("/api/payments/verify", {
+      const res = await fetch(documentType === "statement_of_purpose" ? "/api/sop-student-visa/verify" : "/api/payments/verify", {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
@@ -1658,24 +1673,6 @@ ${customSections
                 ))}
               </div>
             )}
-            {(supportingStatements.length > 0 || supportingPassExpiry) && (
-              <div className="mb-4 space-y-2">
-                <h4 className="text-sm font-bold text-white">Supporting statements</h4>
-                {supportingPassExpiry && (
-                  <p className="text-[11px] text-slate-400">Pass window ends {new Date(supportingPassExpiry).toLocaleString()}</p>
-                )}
-                {supportingStatements.map((item) => (
-                  <a
-                    key={item.id}
-                    href={`/supporting-statement-generator?id=${item.id}`}
-                    className="block p-3 rounded-xl border border-white/10 bg-white/[0.03] hover:border-amber-500/40"
-                  >
-                    <div className="text-sm font-bold text-white">{item.title}</div>
-                    <div className="text-[11px] text-slate-400 mt-1">{item.jobTitle}</div>
-                  </a>
-                ))}
-              </div>
-            )}
             {drafts.length === 0 ? (
               <p className="text-sm text-slate-300">No saved documents yet. Start a new one and it will save automatically.</p>
             ) : (
@@ -1711,6 +1708,7 @@ ${customSections
             >
               {isGenerating ? "Creating your document..." : "Create my document"}
             </button>
+            {generateError ? <p className="mt-3 text-sm text-amber-300">{generateError}</p> : null}
           </div>
         ) : null}
         {surface !== "finalise" ? (
@@ -2208,6 +2206,7 @@ ${customSections
                   </>
                 )}
               </button>
+              {generateError ? <p className="text-sm text-amber-300">{generateError}</p> : null}
             </div>
 
             {/* Right: Preview */}
@@ -2401,12 +2400,19 @@ ${customSections
               </div>
               <h3 className="text-xl font-black text-white mt-3">Your Download Is Locked</h3>
               <p className="text-xs text-slate-300 mt-2 leading-relaxed">
-                Your document is ready and looks great. Complete a subscription payment to instantly
-                unlock <strong className="text-amber-300">PDF & MS Word downloads</strong> in all 6 formats.
+                {documentType === "statement_of_purpose"
+                  ? "Generating and downloading this Student Visa Statement of Purpose needs a ₦10,000 pass for 7 days. A Weekly or Monthly pass does not unlock it."
+                  : "Your document is ready and looks great. Complete a subscription payment to instantly unlock PDF and MS Word downloads."}
               </p>
             </div>
 
-            {/* Plan selection */}
+            {documentType === "statement_of_purpose" ? (
+              <div className="mb-4 rounded-xl border border-amber-400/60 bg-amber-500/15 p-4">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-amber-300">Student Visa Statement of Purpose</div>
+                <div className="text-lg font-extrabold text-white mt-1">₦10,000</div>
+                <div className="text-[10px] text-slate-400">7 days of access</div>
+              </div>
+            ) : (
             <div className="grid grid-cols-2 gap-3 mb-4">
               <button
                 type="button"
@@ -2438,6 +2444,7 @@ ${customSections
                 <div className="text-[10px] text-slate-400">30 days of unlimited downloads</div>
               </button>
             </div>
+            )}
 
             {/* Step 1: Pay via Paystack */}
             <div className="mb-3">
@@ -2463,7 +2470,9 @@ ${customSections
               <span>
                 {startingCheckout
                   ? "Opening Paystack..."
-                  : `Pay ${payPlan === "monthly" ? "₦20,000" : "₦5,000"} with Paystack`}
+                  : documentType === "statement_of_purpose"
+                    ? "Pay ₦10,000 for 7 days"
+                    : `Pay ${payPlan === "monthly" ? "₦20,000" : "₦5,000"} with Paystack`}
               </span>
             </button>
 

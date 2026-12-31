@@ -191,7 +191,7 @@ async function main() {
     const generateBody = await generate.json();
     assert(generate.ok && generateBody.content, "existing CV generation still returns content");
 
-    for (const documentType of ["cover_letter", "personal_statement", "statement_of_purpose"]) {
+    for (const documentType of ["cover_letter", "personal_statement"]) {
       const letter = await fetch(`${APP}/api/generate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -206,6 +206,13 @@ async function main() {
       const letterBody = await letter.json();
       assert(letter.ok && letterBody.content, `${documentType} generation still returns content`);
     }
+
+    const sopGenerate = await fetch(`${APP}/api/generate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ documentType: "statement_of_purpose", fullName: "Amaka Okonkwo" }),
+    });
+    assert(sopGenerate.status === 400 || sopGenerate.status === 401 || sopGenerate.status === 402, "unpaid student visa SoP generation is blocked");
 
     const staticDir = path.join(ROOT, ".next", "static");
     const files = await walk(staticDir);

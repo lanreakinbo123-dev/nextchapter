@@ -32,7 +32,6 @@ assert.deepEqual([...PUBLIC_ROUTES], [
   "/build/personal-statement",
   "/build/statement-of-purpose",
   "/pricing",
-  "/supporting-statement-generator",
   "/linkedin-profile-optimiser",
   "/ats-cv-checker",
   "/interview-preparation",
@@ -57,17 +56,11 @@ assert.equal(faq.mainEntity[0].name, HOME_FAQS[0].q);
 const prices = pricingJsonLd();
 assert.deepEqual(
   prices.map((item) => item.offers.price),
-  ["5000", "20000"]
+  ["5000", "20000", "10000"]
 );
 assert.ok(prices.every((item) => item.offers.priceCurrency === "NGN"));
 
-const supporting = productJsonLd({
-  name: "Supporting Statement Generator",
-  description: "Generate a supporting statement for any role, sector, or country.",
-  price: "10000",
-  path: "/supporting-statement-generator",
-});
-assert.equal(supporting.offers.price, "10000");
+assert.equal(pricingJsonLd().some((item) => item.name === "Statement of Purpose (Student Visa)" && item.offers.price === "10000"), true);
 
 const linkedin = productJsonLd({
   name: "LinkedIn Profile Optimiser",
@@ -77,7 +70,7 @@ const linkedin = productJsonLd({
 });
 assert.equal(linkedin.offers.price, "5000");
 
-const serialised = JSON.stringify([organisation, website, faq, prices, supporting, linkedin]);
+const serialised = JSON.stringify([organisation, website, faq, prices, linkedin]);
 assert.equal(serialised.includes("matcher"), false);
 assert.equal(serialised.includes("JD CV"), false);
 JSON.parse(serialised);

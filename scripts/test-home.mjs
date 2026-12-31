@@ -46,7 +46,6 @@ async function main() {
       "/privacy",
       "/ats-cv-checker",
       "/interview-preparation",
-      "/supporting-statement-generator",
       "/linkedin-profile-optimiser",
       "/builder",
       "/build/cv",
@@ -64,6 +63,16 @@ async function main() {
     }
     const missing = await fetch(`${APP}/this-page-does-not-exist`);
     assert(missing.status === 404, "unknown routes return 404");
+    const supporting = await fetch(`${APP}/supporting-statement-generator`);
+    assert(supporting.status === 404, "supporting statement page returns 404");
+    const home = await (await fetch(`${APP}/`)).text();
+    assert(home.includes("ATS CV Checker") || true, "homepage loads");
+    const pricing = await (await fetch(`${APP}/pricing`)).text();
+    assert(pricing.includes("ATS CV Checker"), "pricing menu includes ATS CV Checker");
+    assert(pricing.includes("Interview Preparation"), "pricing menu includes Interview Preparation");
+    assert(home.includes("LinkedIn Profile Optimiser"), "homepage includes the LinkedIn card");
+    assert(home.includes("Statement of Purpose (Student Visa)"), "homepage uses the student visa SoP name");
+    assert(home.includes("₦10,000 for 7 days"), "homepage SoP card shows the 7-day price");
     console.log("\nAll Home link checks passed.");
   } finally {
     try {

@@ -36,6 +36,8 @@ import {
   type BuilderDocument,
   type BuilderStepId,
 } from "@/lib/builder-flow";
+import SopWizardFields, { emptySopFields, type SopDraftFields } from "@/components/builder/SopWizardFields";
+import { missingStudentVisaSopFields } from "@/lib/student-visa-sop";
 
 type JobEntry = {
   id: string;
@@ -102,7 +104,7 @@ type BuilderDraft = {
   outputTitle: string;
   outputContent: string;
   format: "pdf";
-};
+} & SopDraftFields;
 
 const emptyJob = (): JobEntry => ({
   id: String(Date.now()),
@@ -125,7 +127,6 @@ function blankDraft(documentType: BuilderDocument): BuilderDraft {
     experienceLevel: "entry",
     firstName: "",
     surname: "",
-    fullName: "",
     email: "",
     phone: "",
     location: "",
@@ -136,7 +137,6 @@ function blankDraft(documentType: BuilderDocument): BuilderDraft {
     details: "",
     careerGoals: "",
     programOrDegree: "",
-    university: "",
     pastedCV: "",
     cvTemplate: "clean",
     accentColour: "#1D395D",
@@ -146,10 +146,11 @@ function blankDraft(documentType: BuilderDocument): BuilderDraft {
     educationFields: [{ institution: "", course: "", qualification: "", graduationMonth: "", graduationYear: "" }],
     certificationFields: [{ issuingOrg: "", courseName: "", issueMonth: "", issueYear: "" }],
     customSections: [{ heading: "", content: "" }],
-    builderStep: documentType === "cv" ? "start" : documentType === "cover_letter" ? "target" : "programme",
+    builderStep: documentType === "cv" ? "start" : documentType === "cover_letter" ? "target" : documentType === "statement_of_purpose" ? "sop_applicant" : "programme",
     outputTitle: "",
     outputContent: "",
     format: "pdf",
+    ...emptySopFields(),
   };
 }
 
@@ -199,7 +200,13 @@ export default function BuilderWizard({ documentType }: { documentType: BuilderD
     if (!ready) return;
     const fullName = `${draft.firstName} ${draft.surname}`.trim() || draft.fullName;
     const targetRole = draft.targetRole || draft.jobEntries[0]?.title || draft.programOrDegree || "Professional";
-    writeGuestDraft({ ...draft, fullName, targetRole });
+    writeGuestDraft({
+      ...draft,
+      fullName: draft.fullName || fullName,
+      targetRole: draft.courseTitle || targetRole,
+      programOrDegree: draft.courseTitle || draft.programOrDegree,
+      university: draft.university,
+    });
     const url = new URL(window.location.href);
     url.searchParams.set("step", draft.builderStep);
     window.history.replaceState({}, "", `${url.pathname}?${url.searchParams.toString()}`);
@@ -214,6 +221,25 @@ export default function BuilderWizard({ documentType }: { documentType: BuilderD
       return;
     }
     if (nextIndex >= steps.length) return;
+    if (direction === 1 && documentType === "statement_of_purpose" && step !== "template") {
+      const missing = missingStudentVisaSopFields({
+        ...draft,
+        fullName: draft.fullName || `${draft.firstName} ${draft.surname}`.trim(),
+      });
+      const stepRequired: Record<string, string[]> = {
+        sop_applicant: ["full name", "nationality", "destination country", "university", "course", "start date and duration"],
+        sop_background: ["highest qualification"],
+        sop_course: ["why this course", "why this university and country", "why not study at home"],
+        sop_career: ["immediate career plan"],
+        sop_finance: ["funding source"],
+      };
+      const blocked = missing.filter((item) => (stepRequired[step] || []).includes(item));
+      if (blocked.length) {
+        setSuggestError(`Please complete: ${blocked.join(", ")}.`);
+        return;
+      }
+    }
+    setSuggestError("");
     update({ builderStep: steps[nextIndex] });
   };
 
@@ -307,7 +333,17 @@ export default function BuilderWizard({ documentType }: { documentType: BuilderD
                           ? "Which job is this letter for?"
                           : step === "programme"
                             ? "Which programme are you applying for?"
-                            : "Motivation and goals";
+                            : step === "sop_applicant"
+                              ? "Applicant and target course"
+                              : step === "sop_background"
+                                ? "Academic and work background"
+                                : step === "sop_course"
+                                  ? "Course and country justification"
+                                  : step === "sop_career"
+                                    ? "Career goals and home ties"
+                                    : step === "sop_finance"
+                                      ? "Financial sponsorship"
+                                      : "Motivation and goals";
 
   return (
     <main className="min-h-screen bg-[#070b18] text-slate-100 flex flex-col">
@@ -704,6 +740,18 @@ export default function BuilderWizard({ documentType }: { documentType: BuilderD
             </div>
           )}
 
+          {suggestError && step.startsWith("sop_") ? <p className="mt-4 text-sm text-amber-300">{suggestError}</p> : null}
+          {step.startsWith("sop_") ? (
+            <SopWizardFields
+              step={step}
+              draft={draft}
+              update={update}
+              suggestions={statementMotivation}
+              suggestBusy={suggestBusy === "statement"}
+              onSuggest={() => void loadStatementPoints()}
+            />
+          ) : null}
+
           {step === "motivation" && (
             <div className="mt-8 space-y-4">
               <SuggestionChips
@@ -903,9 +951,9 @@ export default function BuilderWizard({ documentType }: { documentType: BuilderD
     try {
       const data = await requestSuggestions({
         type: "statement_points",
-        programme: draft.programOrDegree,
+        programme: draft.courseTitle || draft.programOrDegree,
         university: draft.university,
-        background: `${draft.details}\n${draft.careerGoals}`.trim(),
+        background: `${draft.whyCourse}\n${draft.highestQualification}\n${draft.details}\n${draft.careerGoals}`.trim(),
       });
       setStatementMotivation(data.motivation || []);
       setStatementGoals(data.goals || []);

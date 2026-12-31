@@ -9,7 +9,7 @@ export default function Hero() {
           Build your next chapter
         </h1>
         <p className="mt-4 text-base sm:text-lg text-slate-300 leading-relaxed">
-          Create a CV, cover letter, personal statement, or Statement of Purpose, one clear step at a time.
+          Create a CV, cover letter, personal statement, or Statement of Purpose (Student Visa), one clear step at a time.
         </p>
         <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
           <Link
@@ -37,8 +37,12 @@ export default function Hero() {
             <p className="mt-1 text-xs text-slate-300">Scholarship, MSc, or visa statement.</p>
           </Link>
           <Link href="/build/statement-of-purpose" className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 hover:border-amber-500/40">
-            <div className="text-sm font-bold text-white">Statement of Purpose</div>
-            <p className="mt-1 text-xs text-slate-300">Programme goals, motivation, and plans.</p>
+            <div className="text-sm font-bold text-white">Statement of Purpose (Student Visa)</div>
+            <p className="mt-1 text-xs text-slate-300">Student visa SoP for a named course. ₦10,000 for 7 days.</p>
+          </Link>
+          <Link href="/linkedin-profile-optimiser" className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 hover:border-amber-500/40 sm:col-start-3">
+            <div className="text-sm font-bold text-white">LinkedIn Profile Optimiser</div>
+            <p className="mt-1 text-xs text-slate-300">Headline, About, experience, and keywords. ₦5,000 for 7 days.</p>
           </Link>
         </div>
       </div>

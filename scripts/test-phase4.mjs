@@ -358,9 +358,9 @@ async function main() {
     const matcherPage = await fetch(`${APP}/job-description-cv-matcher`);
     assert(matcherPage.status === 404, "matcher page stays removed");
     const supportingPage = await fetch(`${APP}/supporting-statement-generator`);
-    assert(supportingPage.ok, "supporting statement page still loads");
+    assert(supportingPage.status === 404, "supporting statement page is removed");
 
-    for (const documentType of ["cv", "cover_letter", "personal_statement", "statement_of_purpose"]) {
+    for (const documentType of ["cv", "cover_letter", "personal_statement"]) {
       const generate = await fetch(`${APP}/api/generate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

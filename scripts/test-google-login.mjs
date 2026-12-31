@@ -231,7 +231,7 @@ async function main() {
       email_verified: true,
       sub: `sub-next-${Date.now()}`,
     };
-    const nextStart = await fetch(`${APP}/api/auth/google?next=${encodeURIComponent("/supporting-statement-generator")}`, { redirect: "manual" });
+    const nextStart = await fetch(`${APP}/api/auth/google?next=${encodeURIComponent("/linkedin-profile-optimiser")}`, { redirect: "manual" });
     const nextCookie = cookieFrom(nextStart, "nc_google_oauth");
     const nextGoogle = await fetch(nextStart.headers.get("location") || "", { redirect: "manual" });
     const nextCallback = await fetch(nextGoogle.headers.get("location") || "", {
@@ -239,7 +239,7 @@ async function main() {
       headers: { Cookie: nextCookie },
     });
     const nextLocation = nextCallback.headers.get("location") || "";
-    assert(nextLocation.includes("/supporting-statement-generator"), "Google sign-in returns to the paid service that started login");
+    assert(nextLocation.includes("/linkedin-profile-optimiser"), "Google sign-in returns to the paid service that started login");
     assert(!nextLocation.includes("auth_error="), "Google return path does not add an auth error");
     for (const nextPath of ["/linkedin-profile-optimiser", "/pricing", "/build/cv?step=finalise"]) {
       nextProfile = {

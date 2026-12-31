@@ -4,9 +4,18 @@ import { CvData, CvTemplateId } from "@/lib/cv-templates";
 import { createLetterDocx } from "@/lib/letter-docx";
 import { isLetterTemplateId, LetterData, LetterTemplateId } from "@/lib/letter-templates";
 import { paymentRequiredResponse, readPaidAccess } from "@/lib/payment";
+import { readAccountSession } from "@/lib/account-auth";
+import { isPassActive, latestPaidSopStudentVisaPass } from "@/lib/sop-student-visa-orders";
 
 export async function POST(req: NextRequest) {
-  if (!readPaidAccess(req)) {
+  const preview = await req.clone().json().catch(() => ({} as { letterData?: { documentType?: string } }));
+  const sopDownload = preview.letterData?.documentType === "statement_of_purpose";
+  if (sopDownload) {
+    const session = readAccountSession(req);
+    if (!session || !isPassActive(await latestPaidSopStudentVisaPass(session.email))) {
+      return paymentRequiredResponse();
+    }
+  } else if (!readPaidAccess(req)) {
     return paymentRequiredResponse();
   }
 

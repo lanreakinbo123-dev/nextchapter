@@ -15,6 +15,11 @@ export type BuilderStepId =
   | "target"
   | "programme"
   | "motivation"
+  | "sop_applicant"
+  | "sop_background"
+  | "sop_course"
+  | "sop_career"
+  | "sop_finance"
   | "finalise";
 
 export const BUILDER_DOCUMENTS: Array<{
@@ -26,7 +31,7 @@ export const BUILDER_DOCUMENTS: Array<{
   { id: "cv", slug: "cv", label: "CV", cta: "Create a CV" },
   { id: "cover_letter", slug: "cover-letter", label: "Cover letter", cta: "Cover letter" },
   { id: "personal_statement", slug: "personal-statement", label: "Personal statement", cta: "Personal statement" },
-  { id: "statement_of_purpose", slug: "statement-of-purpose", label: "Statement of Purpose", cta: "Statement of Purpose" },
+  { id: "statement_of_purpose", slug: "statement-of-purpose", label: "Statement of Purpose (Student Visa)", cta: "Statement of Purpose (Student Visa)" },
 ];
 
 export const EXPERIENCE_CHOICES = [
@@ -67,6 +72,9 @@ export function stepsForDocument(documentType: BuilderDocument, startMode: "crea
   }
   if (documentType === "cover_letter") {
     return ["target", "contact", "summary", "template", "finalise"];
+  }
+  if (documentType === "statement_of_purpose") {
+    return ["sop_applicant", "sop_background", "sop_course", "sop_career", "sop_finance", "template", "finalise"];
   }
   return ["programme", "contact", "motivation", "summary", "template", "finalise"];
 }

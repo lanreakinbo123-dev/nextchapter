@@ -1,9 +1,7 @@
 import { NextResponse } from "next/server";
-import { getAtsRateLimit, getInterviewRateLimit, getUploadMaxBytes, isFreeAiEnabled, LINKEDIN_OPTIMISER_SERVICE, SUPPORTING_STATEMENT_SERVICE } from "@/lib/config";
+import { getAtsRateLimit, getInterviewRateLimit, getUploadMaxBytes, isFreeAiEnabled, LINKEDIN_OPTIMISER_SERVICE, SOP_STUDENT_VISA_SERVICE } from "@/lib/config";
 import { readServiceSettingInt } from "@/lib/phase1-db";
-import { isSupportingStatementEnabled } from "@/lib/phase3-db";
 import { isLinkedInOptimiserEnabled } from "@/lib/phase4-db";
-
 export const dynamic = "force-dynamic";
 
 export async function GET() {
@@ -16,8 +14,9 @@ export async function GET() {
     uploadMaxBytes: getUploadMaxBytes(),
     atsRateLimit: await readServiceSettingInt("ats_rate_limit", ats.limit),
     interviewRateLimit: await readServiceSettingInt("interview_rate_limit", interview.limit),
-    supportingStatement: await isSupportingStatementEnabled(),
-    supportingStatementPriceNaira: SUPPORTING_STATEMENT_SERVICE.amountNaira,
+    supportingStatement: false,
+    sopStudentVisa: true,
+    sopStudentVisaPriceNaira: SOP_STUDENT_VISA_SERVICE.amountNaira,
     linkedInOptimiser: await isLinkedInOptimiserEnabled(),
     linkedInOptimiserPriceNaira: LINKEDIN_OPTIMISER_SERVICE.amountNaira,
   });
