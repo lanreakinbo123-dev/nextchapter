@@ -146,6 +146,21 @@ To switch it off without a code change:
 
 Leave `FEATURE_SUPPORTING_STATEMENT` unset to keep the default on.
 
+### LinkedIn Profile Optimiser (₦5,000 / 7 days)
+
+The LinkedIn Profile Optimiser is on by default after deploy. Checkout sends exactly
+`500000` kobo, currency `NGN`, and metadata `service_code=linkedin_optimiser_week`.
+₦5,000 is also the CV Weekly Pass price, so entitlement is decided by service code,
+never by amount. A LinkedIn payment does not unlock CV downloads, and a CV Weekly
+Pass does not unlock LinkedIn downloads.
+
+To switch it off without a code change:
+
+- Set `FEATURE_LINKEDIN_OPTIMISER=false` on the host, or
+- Set `service_settings.feature_linkedin_optimiser` to `0`
+
+Leave `FEATURE_LINKEDIN_OPTIMISER` unset to keep the default on.
+
 ### Recommended Paystack dashboard settings
 
 These hosted payment pages do not currently send customers back to nextchaptercv.com.

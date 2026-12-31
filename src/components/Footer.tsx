@@ -8,6 +8,7 @@ import SiteLogo from "@/components/SiteLogo";
 export default function Footer() {
   const [jdMatcherEnabled, setJdMatcherEnabled] = useState(false);
   const [supportingStatementEnabled, setSupportingStatementEnabled] = useState(false);
+  const [linkedInOptimiserEnabled, setLinkedInOptimiserEnabled] = useState(false);
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -18,10 +19,12 @@ export default function Footer() {
       .then((data) => {
         setJdMatcherEnabled(Boolean(data.jdMatcher));
         setSupportingStatementEnabled(Boolean(data.supportingStatement));
+        setLinkedInOptimiserEnabled(Boolean(data.linkedInOptimiser));
       })
       .catch(() => {
         setJdMatcherEnabled(false);
         setSupportingStatementEnabled(false);
+        setLinkedInOptimiserEnabled(false);
       });
   }, []);
 
@@ -42,6 +45,9 @@ export default function Footer() {
             ) : null}
             {supportingStatementEnabled ? (
               <Link href="/supporting-statement-generator" className="hover:text-amber-400 transition-colors">Supporting Statement · ₦10,000</Link>
+            ) : null}
+            {linkedInOptimiserEnabled ? (
+              <Link href="/linkedin-profile-optimiser" className="hover:text-amber-400 transition-colors">LinkedIn Optimiser · ₦5,000</Link>
             ) : null}
             <Link href="/#faq" className="hover:text-amber-400 transition-colors">FAQ</Link>
             <Link href="/privacy" className="hover:text-amber-400 transition-colors">Privacy</Link>

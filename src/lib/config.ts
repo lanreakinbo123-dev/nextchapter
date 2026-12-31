@@ -93,6 +93,14 @@ export function isJdMatcherEnvEnabled(): boolean {
 }
 
 /** Explicit FEATURE_SUPPORTING_STATEMENT override. Null means the env var is unset. */
+export function linkedInOptimiserEnvOverride(): boolean | null {
+  const raw = (process.env.FEATURE_LINKEDIN_OPTIMISER || "").trim().toLowerCase();
+  if (!raw) return null;
+  if (raw === "0" || raw === "false" || raw === "no" || raw === "off") return false;
+  if (raw === "1" || raw === "true" || raw === "yes" || raw === "on") return true;
+  return null;
+}
+
 export function supportingStatementEnvOverride(): boolean | null {
   const raw = (process.env.FEATURE_SUPPORTING_STATEMENT || "").trim().toLowerCase();
   if (!raw) return null;
@@ -118,11 +126,20 @@ export const SUPPORTING_STATEMENT_SERVICE = {
   durationMs: 7 * 24 * 60 * 60 * 1000,
 } as const;
 
+export const LINKEDIN_OPTIMISER_SERVICE = {
+  code: "linkedin_optimiser_week",
+  amountKobo: 500_000,
+  amountNaira: 5_000,
+  label: "LinkedIn Profile Optimiser",
+  durationMs: 7 * 24 * 60 * 60 * 1000,
+} as const;
+
 export const SERVICE_CODES = {
   atsChecker: "ats_cv_checker",
   interviewPrep: "interview_preparation",
   jdMatcher: "jd_cv_matcher",
   supportingStatement: "supporting_statement_week",
+  linkedInOptimiser: "linkedin_optimiser_week",
   weekly: "weekly",
   monthly: "monthly",
 } as const;
@@ -139,4 +156,6 @@ export const DEFAULT_SERVICE_SETTINGS = {
   jd_matcher_price_naira: 2000,
   feature_supporting_statement: 1,
   supporting_statement_price_naira: 10000,
+  feature_linkedin_optimiser: 1,
+  linkedin_optimiser_price_naira: 5000,
 } as const;

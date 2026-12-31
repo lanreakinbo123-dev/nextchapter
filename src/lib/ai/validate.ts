@@ -147,6 +147,45 @@ export function validateJdMatchAiNotes(value: unknown): JdMatchAiNotes {
   };
 }
 
+export type LinkedInOptimisation = {
+  headline: string;
+  about: string;
+  experience: Array<{ role: string; description: string }>;
+  skills: string[];
+  keywords: string[];
+  achievements: string[];
+  recommendations: string[];
+};
+
+export function validateLinkedInOptimisation(value: unknown): LinkedInOptimisation {
+  if (!value || typeof value !== "object") {
+    throw new StructuredOutputError("LinkedIn optimisation must be a JSON object.");
+  }
+  const row = value as Record<string, unknown>;
+  const experienceRaw = Array.isArray(row.experience) ? row.experience : [];
+  if (experienceRaw.length < 1) {
+    throw new StructuredOutputError("Need at least one experience description.");
+  }
+  return {
+    headline: asString(row.headline, "headline"),
+    about: asString(row.about, "about"),
+    experience: experienceRaw.map((item, index) => {
+      if (!item || typeof item !== "object") {
+        throw new StructuredOutputError(`Invalid experience[${index}]`);
+      }
+      const exp = item as Record<string, unknown>;
+      return {
+        role: asString(exp.role, `experience[${index}].role`),
+        description: asString(exp.description, `experience[${index}].description`),
+      };
+    }),
+    skills: asStringArray(row.skills, "skills", 1),
+    keywords: asStringArray(row.keywords, "keywords", 1),
+    achievements: asStringArray(row.achievements, "achievements", 1),
+    recommendations: asStringArray(row.recommendations, "recommendations", 1),
+  };
+}
+
 export function validateAtsAiNotes(value: unknown): AtsAiNotes {
   if (!value || typeof value !== "object") {
     throw new StructuredOutputError("ATS notes must be a JSON object.");

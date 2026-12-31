@@ -17,7 +17,7 @@ export type AiCompletionRequest = {
   temperature?: number;
   jsonMode?: boolean;
   containsRealUserData?: boolean;
-  testDoubleKind?: "text" | "interview" | "ats" | "matcher" | "supporting";
+  testDoubleKind?: "text" | "interview" | "ats" | "matcher" | "supporting" | "linkedin";
 };
 
 function withGuard(messages: ChatMessage[]): ChatMessage[] {
