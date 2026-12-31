@@ -50,6 +50,7 @@ type PaystackTransaction = {
   customer?: { email?: string; id?: number; customer_code?: string };
   plan?: { amount?: number; interval?: string; name?: string } | string | null;
   plan_object?: { amount?: number; interval?: string; name?: string };
+  metadata?: unknown;
 };
 
 export function getPaystackSecret(): string {
@@ -83,8 +84,46 @@ function isWeeklyAmount(value: number): boolean {
   return value === PLANS.weekly.amountKobo || value === LEGACY_WEEKLY_AMOUNT_KOBO;
 }
 
+/** ₦2,000 matcher payments, including typical Paystack fees, stay below the ₦5,000 weekly pass. */
+export const JD_MATCHER_AMOUNT_KOBO = 200_000;
+
+export function isJdMatcherAmount(value: number): boolean {
+  return value >= JD_MATCHER_AMOUNT_KOBO && value < PLANS.weekly.amountKobo;
+}
+
+export function metadataServiceCode(tx: { metadata?: unknown } | null | undefined): string {
+  const metadata = tx?.metadata;
+  if (!metadata) return "";
+  if (typeof metadata === "string") {
+    try {
+      const parsed = JSON.parse(metadata) as { service_code?: unknown; serviceCode?: unknown };
+      return String(parsed.service_code || parsed.serviceCode || "").trim();
+    } catch {
+      return "";
+    }
+  }
+  if (typeof metadata === "object") {
+    const row = metadata as { service_code?: unknown; serviceCode?: unknown };
+    return String(row.service_code || row.serviceCode || "").trim();
+  }
+  return "";
+}
+
+export function isJdMatcherTransaction(tx: {
+  amount?: number;
+  requested_amount?: number;
+  metadata?: unknown;
+} | null | undefined): boolean {
+  if (!tx) return false;
+  if (metadataServiceCode(tx) === "jd_cv_matcher") return true;
+  const amounts = [tx.requested_amount, tx.amount].filter((n): n is number => typeof n === "number" && n > 0);
+  return amounts.some((value) => isJdMatcherAmount(value));
+}
+
 export function planFromAmounts(amount?: number | null, requestedAmount?: number | null): PlanId | null {
   const candidates = [requestedAmount, amount].filter((n): n is number => typeof n === "number" && n > 0);
+  // Never treat a ₦2,000 matcher payment as a weekly or monthly pass.
+  if (candidates.some((value) => isJdMatcherAmount(value))) return null;
   for (const value of candidates) {
     if (value === PLANS.monthly.amountKobo) return "monthly";
     if (isWeeklyAmount(value)) return "weekly";
@@ -92,6 +131,7 @@ export function planFromAmounts(amount?: number | null, requestedAmount?: number
   // Customer-paid Paystack fees can make `amount` slightly higher than the plan price.
   const basis = candidates[0];
   if (!basis) return null;
+  if (isJdMatcherAmount(basis)) return null;
   if (basis >= PLANS.monthly.amountKobo && basis < Math.round(PLANS.monthly.amountKobo * 1.15)) {
     return "monthly";
   }
@@ -114,6 +154,9 @@ export function accessFromTransaction(tx: PaystackTransaction): PaidAccess | { e
   }
   if ((tx.currency || "NGN").toUpperCase() !== "NGN") {
     return { error: "This payment is not in Nigerian Naira." };
+  }
+  if (isJdMatcherTransaction(tx)) {
+    return { error: "This payment is for the Job Description CV Matcher, not a weekly or monthly pass." };
   }
   const plan = planFromAmounts(tx.amount, tx.requested_amount);
   if (!plan) {
@@ -158,28 +201,30 @@ async function paystackPost(path: string, body: Record<string, unknown>): Promis
   return { ok: res.ok, status: res.status, json };
 }
 
-export function checkoutCallbackUrl(req: NextRequest): string {
+export function checkoutCallbackUrl(req: NextRequest, path = "/"): string {
+  const safePath = path.startsWith("/") ? path : `/${path}`;
   const host = (req.headers.get("x-forwarded-host") || req.headers.get("host") || "").split(",")[0].trim();
   const protoHeader = (req.headers.get("x-forwarded-proto") || "").split(",")[0].trim();
   const local = host.startsWith("localhost") || host.startsWith("127.0.0.1");
   const proto = protoHeader || (local ? "http" : "https");
   if (host && (local || host.includes("nextchaptercv.com") || host.includes("localhost"))) {
-    return `${proto}://${host}/`;
+    return `${proto}://${host}${safePath === "/" ? "/" : safePath}`;
   }
-  if (host) return `${proto}://${host}/`;
-  return "https://nextchaptercv.com/";
+  if (host) return `${proto}://${host}${safePath === "/" ? "/" : safePath}`;
+  return `https://nextchaptercv.com${safePath === "/" ? "/" : safePath}`;
 }
 
 export function newCheckoutReference(): string {
   return `nc_${Date.now()}_${randomBytes(8).toString("hex")}`;
 }
 
-export async function initializePaystackTransaction(input: {
+export async function initializePaystackCharge(input: {
   email: string;
-  plan: PlanId;
+  amountKobo: number;
   callbackUrl: string;
   reference: string;
   metadata?: Record<string, unknown>;
+  customFields?: Array<{ display_name: string; variable_name: string; value: string }>;
 }): Promise<{ authorizationUrl: string; accessCode: string; reference: string } | { error: string; retryable?: boolean }> {
   if (!isPaystackConfigured()) {
     return { error: "Payment checkout is not configured on the server yet.", retryable: true };
@@ -188,23 +233,19 @@ export async function initializePaystackTransaction(input: {
   if (!email || !email.includes("@")) {
     return { error: "Enter the email address you want on the Paystack receipt." };
   }
-  const plan = PLANS[input.plan];
-  if (!plan) {
-    return { error: "Choose the ₦5,000 weekly pass or the ₦20,000 monthly pass." };
+  if (!Number.isFinite(input.amountKobo) || input.amountKobo <= 0) {
+    return { error: "The server could not determine the checkout amount." };
   }
 
   try {
     const { ok, status, json } = await paystackPost("/transaction/initialize", {
       email,
-      amount: plan.amountKobo,
+      amount: input.amountKobo,
       currency: "NGN",
       reference: input.reference,
       callback_url: input.callbackUrl,
       metadata: {
-        plan: input.plan,
-        custom_fields: [
-          { display_name: "Plan", variable_name: "plan", value: plan.label },
-        ],
+        custom_fields: input.customFields || [],
         ...(input.metadata || {}),
       },
     });
@@ -225,6 +266,30 @@ export async function initializePaystackTransaction(input: {
   } catch {
     return { error: "Paystack could not start checkout. Please try again shortly.", retryable: true };
   }
+}
+
+export async function initializePaystackTransaction(input: {
+  email: string;
+  plan: PlanId;
+  callbackUrl: string;
+  reference: string;
+  metadata?: Record<string, unknown>;
+}): Promise<{ authorizationUrl: string; accessCode: string; reference: string } | { error: string; retryable?: boolean }> {
+  const plan = PLANS[input.plan];
+  if (!plan) {
+    return { error: "Choose the ₦5,000 weekly pass or the ₦20,000 monthly pass." };
+  }
+  return initializePaystackCharge({
+    email: input.email,
+    amountKobo: plan.amountKobo,
+    callbackUrl: input.callbackUrl,
+    reference: input.reference,
+    customFields: [{ display_name: "Plan", variable_name: "plan", value: plan.label }],
+    metadata: {
+      plan: input.plan,
+      ...(input.metadata || {}),
+    },
+  });
 }
 
 async function paystackGet(path: string): Promise<{ ok: boolean; status: number; json: any }> {
@@ -270,6 +335,36 @@ export async function verifyPaystackReference(reference: string): Promise<PaidAc
       return { error: "Paystack could not find that transaction reference." };
     }
     return accessFromTransaction(json.data as PaystackTransaction);
+  } catch {
+    return { error: "Paystack could not be reached. Please try again shortly.", retryable: true };
+  }
+}
+
+export async function fetchPaystackTransaction(
+  reference: string
+): Promise<PaystackTransaction | { error: string; retryable?: boolean }> {
+  if (!isPaystackConfigured()) {
+    return {
+      error: "Payment verification is not configured on the server yet.",
+      retryable: true,
+    };
+  }
+  const cleaned = reference.trim();
+  if (!cleaned || cleaned.length > 120) {
+    return { error: "Enter the transaction reference from your Paystack receipt." };
+  }
+  try {
+    const { ok, status, json } = await paystackGet(`/transaction/verify/${encodeURIComponent(cleaned)}`);
+    if (status === 401 || status === 403) {
+      return { error: "Paystack rejected the server secret key.", retryable: true };
+    }
+    if (!ok || !json?.status || !json?.data) {
+      if (status >= 500 || status === 0) {
+        return { error: "Paystack could not be reached. Please try again shortly.", retryable: true };
+      }
+      return { error: "Paystack could not find that transaction reference." };
+    }
+    return json.data as PaystackTransaction;
   } catch {
     return { error: "Paystack could not be reached. Please try again shortly.", retryable: true };
   }

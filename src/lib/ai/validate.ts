@@ -125,6 +125,28 @@ export type AtsAiNotes = {
   keywordNotes: string[];
 };
 
+export type JdMatchAiNotes = {
+  recommendations: string[];
+  missingExperience: string[];
+  improvementNotes: string[];
+};
+
+export function validateJdMatchAiNotes(value: unknown): JdMatchAiNotes {
+  if (!value || typeof value !== "object") {
+    throw new StructuredOutputError("Matcher notes must be a JSON object.");
+  }
+  const row = value as Record<string, unknown>;
+  return {
+    recommendations: asStringArray(row.recommendations, "recommendations", 1),
+    missingExperience: Array.isArray(row.missingExperience)
+      ? row.missingExperience.filter((item): item is string => typeof item === "string" && Boolean(item.trim())).map((item) => item.trim())
+      : [],
+    improvementNotes: Array.isArray(row.improvementNotes)
+      ? row.improvementNotes.filter((item): item is string => typeof item === "string" && Boolean(item.trim())).map((item) => item.trim())
+      : [],
+  };
+}
+
 export function validateAtsAiNotes(value: unknown): AtsAiNotes {
   if (!value || typeof value !== "object") {
     throw new StructuredOutputError("ATS notes must be a JSON object.");

@@ -235,7 +235,7 @@ export async function callFreeAi(messages: ChatMessage[], options: { temperature
   return { ...result, provider: "freeai" };
 }
 
-export function testDoubleResult(kind: "text" | "interview" | "ats", userContent: string): ProviderResult {
+export function testDoubleResult(kind: "text" | "interview" | "ats" | "matcher", userContent: string): ProviderResult {
   if (!isAiTestDoubleEnabled()) {
     throw new AiProviderError("AI test double is disabled.", "test_double_disabled", false);
   }
@@ -286,6 +286,23 @@ export function testDoubleResult(kind: "text" | "interview" | "ats", userContent
           "How is the team structured?",
           "What are the next steps in the process?",
         ],
+      }),
+    };
+  }
+  if (kind === "matcher") {
+    return {
+      provider: "test-double",
+      model: "test-double",
+      promptTokens: 9,
+      completionTokens: 14,
+      totalTokens: 23,
+      text: JSON.stringify({
+        recommendations: [
+          "Mirror the job description's required skills in your skills section using only experience you actually have.",
+          "Add a short profile line that names the target role and two matching strengths from your CV.",
+        ],
+        missingExperience: ["The job description asks for stakeholder reporting that is not clearly evidenced on the CV."],
+        improvementNotes: ["Use the employer's keywords where they honestly describe your existing work."],
       }),
     };
   }

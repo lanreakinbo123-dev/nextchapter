@@ -368,6 +368,8 @@ export default function DocumentStudio() {
   });
   const [programOrDegree, setProgramOrDegree] = useState("MSc Global Health & Data Systems");
   const [university, setUniversity] = useState("University of Leeds, United Kingdom");
+  const [careerGoals, setCareerGoals] = useState("");
+  const [matcherReports, setMatcherReports] = useState<Array<{ reference: string; score: number; createdAt: string }>>([]);
 
   // Output states
   const [isGenerating, setIsGenerating] = useState(false);
@@ -763,7 +765,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
           skills: skills.split(",").map(s => s.trim()).filter(Boolean),
           experienceDetails: combinedText,
           education: educationFields.map(ed => `${ed.qualification} — ${ed.course} — ${ed.institution}`).join("; "),
-          careerGoals: details,
+          careerGoals: careerGoals || details,
           programOrDegree,
           university,
         }),
@@ -808,7 +810,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
           skills: skills.split(",").map(s => s.trim()).filter(Boolean),
           experienceDetails: buildFullExperienceBlock() + "\n\nEducation: " + educationFields.map(ed => `${ed.qualification} — ${ed.course} — ${ed.institution}`).join("; "),
           education: educationFields.map(ed => `${ed.qualification} — ${ed.course} — ${ed.institution} — ${ed.graduationMonth} ${ed.graduationYear}`).join("; "),
-          careerGoals: details,
+          careerGoals: careerGoals || details,
           programOrDegree,
           university,
         }),
@@ -1096,6 +1098,15 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
             }
           } else {
             await refreshDrafts();
+          }
+          try {
+            const matcherRes = await fetch("/api/jd-matcher/reports", { credentials: "include" });
+            if (matcherRes.ok) {
+              const matcherData = await matcherRes.json();
+              setMatcherReports(Array.isArray(matcherData.reports) ? matcherData.reports : []);
+            }
+          } catch {
+            /* matcher history is optional when the service flag is off */
           }
         } else {
           const guest = readGuestDraft<StudioSnapshot>();
@@ -1534,6 +1545,21 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
               <h3 className="text-lg font-bold text-white">Your saved documents</h3>
               <button type="button" onClick={() => void startNewDocument()} className="px-3 py-2 rounded-lg text-xs font-bold text-white bg-amber-600 hover:bg-amber-500">New document</button>
             </div>
+            {matcherReports.length > 0 && (
+              <div className="mb-4 space-y-2">
+                <h4 className="text-sm font-bold text-white">CV matcher reports</h4>
+                {matcherReports.map((item) => (
+                  <a
+                    key={item.reference}
+                    href={`/job-description-cv-matcher?reference=${encodeURIComponent(item.reference)}`}
+                    className="block p-3 rounded-xl border border-white/10 bg-white/[0.03] hover:border-amber-500/40"
+                  >
+                    <div className="text-sm font-bold text-white">Matching report · {item.score}/100</div>
+                    <div className="text-[11px] text-slate-400 mt-1">{item.reference}</div>
+                  </a>
+                ))}
+              </div>
+            )}
             {drafts.length === 0 ? (
               <p className="text-sm text-slate-300">No saved documents yet. Start a new one and it will save automatically.</p>
             ) : (
@@ -2009,6 +2035,10 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
                     <div>
                       <label className="block text-xs font-medium text-slate-300 mb-1">University</label>
                       <input type="text" value={university} onChange={e => setUniversity(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-amber-500" placeholder="e.g. University of Leeds" />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-medium text-slate-300 mb-1">Career goals (optional)</label>
+                      <textarea rows={2} value={careerGoals} onChange={e => setCareerGoals(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-white text-sm focus:outline-none focus:border-amber-500 resize-none" placeholder="What you want to do after this programme or application" />
                     </div>
                   </div>
                 )}

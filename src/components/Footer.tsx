@@ -1,13 +1,22 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUp } from "lucide-react";
 import SiteLogo from "@/components/SiteLogo";
 
 export default function Footer() {
+  const [jdMatcherEnabled, setJdMatcherEnabled] = useState(false);
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+
+  useEffect(() => {
+    void fetch("/api/service-config")
+      .then((res) => res.json())
+      .then((data) => setJdMatcherEnabled(Boolean(data.jdMatcher)))
+      .catch(() => setJdMatcherEnabled(false));
+  }, []);
 
   return (
     <footer className="border-t border-white/10 bg-[#05080e] text-slate-400 text-sm">
@@ -21,6 +30,9 @@ export default function Footer() {
             <Link href="/pricing" className="hover:text-amber-400 transition-colors">₦5,000 / ₦20,000</Link>
             <Link href="/ats-cv-checker" className="hover:text-amber-400 transition-colors">ATS CV Checker</Link>
             <Link href="/interview-preparation" className="hover:text-amber-400 transition-colors">Interview Preparation</Link>
+            {jdMatcherEnabled ? (
+              <Link href="/job-description-cv-matcher" className="hover:text-amber-400 transition-colors">CV Matcher · ₦2,000</Link>
+            ) : null}
             <Link href="/#faq" className="hover:text-amber-400 transition-colors">FAQ</Link>
             <Link href="/privacy" className="hover:text-amber-400 transition-colors">Privacy</Link>
             <Link href="/refund-policy" className="hover:text-amber-400 transition-colors">24-hour guarantee</Link>

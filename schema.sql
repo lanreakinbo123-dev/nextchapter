@@ -146,3 +146,38 @@ CREATE TABLE IF NOT EXISTS interview_packs (
   pack_json TEXT NOT NULL,
   created_at TIMESTAMP DEFAULT NOW() NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS service_orders (
+  id SERIAL PRIMARY KEY,
+  reference TEXT UNIQUE NOT NULL,
+  email TEXT NOT NULL,
+  service_code TEXT NOT NULL,
+  amount_kobo INTEGER NOT NULL,
+  amount_naira INTEGER NOT NULL,
+  currency TEXT DEFAULT 'NGN' NOT NULL,
+  status TEXT DEFAULT 'pending' NOT NULL,
+  price_snapshot TEXT NOT NULL,
+  payload TEXT NOT NULL,
+  paystack_reference TEXT,
+  last_error TEXT,
+  analysis_count INTEGER DEFAULT 0 NOT NULL,
+  paid_at TIMESTAMP,
+  created_at TIMESTAMP DEFAULT NOW() NOT NULL,
+  updated_at TIMESTAMP DEFAULT NOW() NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS service_orders_email_idx ON service_orders (email, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS jd_match_reports (
+  id SERIAL PRIMARY KEY,
+  order_id INTEGER NOT NULL,
+  email TEXT NOT NULL,
+  reference TEXT NOT NULL,
+  cv_hash TEXT NOT NULL,
+  jd_hash TEXT NOT NULL,
+  score INTEGER NOT NULL,
+  report_json TEXT NOT NULL,
+  created_at TIMESTAMP DEFAULT NOW() NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS jd_match_reports_email_idx ON jd_match_reports (email, created_at DESC);

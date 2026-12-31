@@ -10,6 +10,8 @@ import {
   type PaidAccess,
 } from "@/lib/payment";
 import { loadPendingCheckout } from "@/lib/pending-checkout";
+import { loadServiceOrder } from "@/lib/service-orders";
+import { JD_MATCHER_SERVICE } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 
@@ -80,6 +82,19 @@ export async function POST(req: NextRequest) {
       { error: "Enter the email you paid with, or the transaction reference from your Paystack receipt." },
       { status: 400 }
     );
+  }
+
+  if (reference) {
+    const matcherOrder = await loadServiceOrder(reference).catch(() => null);
+    if (matcherOrder?.serviceCode === JD_MATCHER_SERVICE.code) {
+      return NextResponse.json(
+        {
+          error: "This payment is for the Job Description CV Matcher. Open the matcher page to confirm it.",
+          code: "matcher_payment",
+        },
+        { status: 409 }
+      );
+    }
   }
 
   const result = reference ? await verifyPaystackReference(reference) : await findPaidAccessByEmail(email);

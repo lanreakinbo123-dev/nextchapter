@@ -57,7 +57,8 @@ export default function PrivacyPage() {
             <li>Address</li>
             <li>
               CV content, including cover letter and personal statement content
-              you enter, and CV files you upload for parsing or the free ATS check
+              you enter, CV files you upload for parsing or the free ATS check,
+              and job descriptions you paste for a paid CV matching analysis
             </li>
           </ul>
         </section>
@@ -67,6 +68,7 @@ export default function PrivacyPage() {
           <p className="mt-3 text-slate-300 leading-relaxed">
             We use this information to generate your CVs, cover letters, and
             personal statements, to run free CV checks and interview preparation,
+            to match a CV to a job description after payment,
             and to let you log in to your account. Uploaded files are parsed on
             the server. Full CV text is not written to application logs.
           </p>
