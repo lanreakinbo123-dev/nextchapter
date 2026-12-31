@@ -283,6 +283,23 @@ html[data-layout="white"] [class*="from-amber-600"] {
   color: #ffffff !important;
 }
 
+.cv-accent-preview .bg-\[\#1D395D\],
+.cv-accent-preview .bg-\[\#17304C\] {
+  background-color: var(--cv-accent) !important;
+}
+.cv-accent-preview .text-\[\#1D395D\],
+.cv-accent-preview .text-emerald-600,
+.cv-accent-preview .text-emerald-700 {
+  color: var(--cv-accent) !important;
+}
+.cv-accent-preview .bg-emerald-600,
+.cv-accent-preview .bg-emerald-500 {
+  background-color: var(--cv-accent) !important;
+}
+.cv-accent-preview .bg-\[\#C8A35E\] {
+  background-color: var(--cv-accent) !important;
+}
+
 html[data-layout="white"] .from-amber-600 .text-white,
 html[data-layout="white"] .bg-amber-600 .text-white,
 html[data-layout="white"] [class*="from-amber-600"] .text-white,

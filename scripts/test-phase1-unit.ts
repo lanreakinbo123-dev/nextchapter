@@ -10,6 +10,7 @@ import { estimateOpenAiCostUsd } from "../src/lib/ai/usage";
 import { buildChatCompletionBody, callOpenAi } from "../src/lib/ai/providers";
 import { createServer } from "node:http";
 import { buildCareerDocumentMessages } from "../src/lib/ai-generator";
+import { experienceLevelFromChoice, stepsForDocument } from "../src/lib/builder-flow";
 import { jsPDF } from "jspdf";
 import { Document, Packer, Paragraph, TextRun } from "docx";
 
@@ -228,6 +229,10 @@ Excel, SQL, communication, analysis`;
     assert.match(prompt, /500 to 650 words/, `${documentType} prompt asks for a full-length statement`);
     assert.match(prompt, /community health systems/, `${documentType} prompt includes motivation and goals`);
   }
+
+  assert.equal(experienceLevelFromChoice("1-3"), "entry", "1–3 years maps to the existing entry level");
+  assert.equal(stepsForDocument("cv", "create").at(-1), "finalise", "CV builder ends on finalise");
+  assert.equal(stepsForDocument("cover_letter")[0], "target", "cover letter builder starts with the target job");
 
   console.log("All Phase 1 unit checks passed.");
 }

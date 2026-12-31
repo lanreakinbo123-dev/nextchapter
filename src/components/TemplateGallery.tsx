@@ -17,7 +17,7 @@ const SLIDES: Slide[] = [
   ...LETTER_TEMPLATES.map((template) => ({ kind: "letter" as const, id: template.id, name: template.name })),
 ];
 
-export default function TemplateGallery() {
+export default function TemplateGallery({ compact = false }: { compact?: boolean }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [open, setOpen] = useState<Slide | null>(null);
@@ -56,7 +56,7 @@ export default function TemplateGallery() {
   const slide = SLIDES[index];
 
   return (
-    <div className="max-w-5xl mx-auto mb-8">
+    <div className={`max-w-5xl mx-auto ${compact ? "mb-0" : "mb-8"}`}>
       <p className="text-center text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
         Template previews with sample content
       </p>
@@ -121,7 +121,7 @@ export default function TemplateGallery() {
             className="flex-1 text-left rounded-2xl border border-white/10 bg-white overflow-hidden hover:border-amber-500/40"
             aria-label={`View ${slide.kind === "cv" ? "CV" : "Cover letter"} template ${slide.name} full size`}
           >
-            <div className="h-[280px] sm:h-[360px] overflow-hidden pointer-events-none bg-white">
+            <div className={`${compact ? "h-[180px] sm:h-[220px]" : "h-[280px] sm:h-[360px]"} overflow-hidden pointer-events-none bg-white`}>
               <div className="origin-top-left scale-[0.55] sm:scale-[0.62] w-[182%] sm:w-[162%]">
                 {slide.kind === "cv" ? (
                   <CvPreview data={SAMPLE_CV} template={slide.id} />

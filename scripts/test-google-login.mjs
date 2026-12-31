@@ -226,6 +226,37 @@ async function main() {
     const firstCookie = cookieFrom(firstLogin, "nc_account");
     const firstLocation = firstLogin.headers.get("location") || "";
     assert(firstLogin.status === 307 || firstLogin.status === 302, "Google callback redirects back to the studio");
+    nextProfile = {
+      email: `gmail.next.${Date.now()}@example.com`,
+      email_verified: true,
+      sub: `sub-next-${Date.now()}`,
+    };
+    const nextStart = await fetch(`${APP}/api/auth/google?next=${encodeURIComponent("/supporting-statement-generator")}`, { redirect: "manual" });
+    const nextCookie = cookieFrom(nextStart, "nc_google_oauth");
+    const nextGoogle = await fetch(nextStart.headers.get("location") || "", { redirect: "manual" });
+    const nextCallback = await fetch(nextGoogle.headers.get("location") || "", {
+      redirect: "manual",
+      headers: { Cookie: nextCookie },
+    });
+    const nextLocation = nextCallback.headers.get("location") || "";
+    assert(nextLocation.includes("/supporting-statement-generator"), "Google sign-in returns to the paid service that started login");
+    assert(!nextLocation.includes("auth_error="), "Google return path does not add an auth error");
+    for (const nextPath of ["/linkedin-profile-optimiser", "/pricing", "/build/cv?step=finalise"]) {
+      nextProfile = {
+        email: `gmail.next.${Date.now()}.${Math.random().toString(16).slice(2)}@example.com`,
+        email_verified: true,
+        sub: `sub-next-${Date.now()}`,
+      };
+      const extraStart = await fetch(`${APP}/api/auth/google?next=${encodeURIComponent(nextPath)}`, { redirect: "manual" });
+      const extraCookie = cookieFrom(extraStart, "nc_google_oauth");
+      const extraGoogle = await fetch(extraStart.headers.get("location") || "", { redirect: "manual" });
+      const extraCallback = await fetch(extraGoogle.headers.get("location") || "", {
+        redirect: "manual",
+        headers: { Cookie: extraCookie },
+      });
+      const extraLocation = extraCallback.headers.get("location") || "";
+      assert(extraLocation.includes(nextPath), `Google sign-in returns to ${nextPath}`);
+    }
     assert(!firstLocation.includes("auth_error="), "verified Google sign-in does not return an error");
     assert(Boolean(firstCookie), "Google sign-in sets the existing account cookie");
 

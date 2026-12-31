@@ -6,7 +6,6 @@ import { ArrowUp } from "lucide-react";
 import SiteLogo from "@/components/SiteLogo";
 
 export default function Footer() {
-  const [jdMatcherEnabled, setJdMatcherEnabled] = useState(false);
   const [supportingStatementEnabled, setSupportingStatementEnabled] = useState(false);
   const [linkedInOptimiserEnabled, setLinkedInOptimiserEnabled] = useState(false);
   const scrollToTop = () => {
@@ -17,12 +16,10 @@ export default function Footer() {
     void fetch("/api/service-config")
       .then((res) => res.json())
       .then((data) => {
-        setJdMatcherEnabled(Boolean(data.jdMatcher));
         setSupportingStatementEnabled(Boolean(data.supportingStatement));
         setLinkedInOptimiserEnabled(Boolean(data.linkedInOptimiser));
       })
       .catch(() => {
-        setJdMatcherEnabled(false);
         setSupportingStatementEnabled(false);
         setLinkedInOptimiserEnabled(false);
       });
@@ -36,13 +33,10 @@ export default function Footer() {
             <SiteLogo className="site-logo-footer" />
           </Link>
           <div className="flex flex-wrap items-center gap-5 text-sm">
-            <Link href="/#studio" className="hover:text-amber-400 transition-colors">Builder</Link>
+            <Link href="/builder" className="hover:text-amber-400 transition-colors">Builder</Link>
             <Link href="/pricing" className="hover:text-amber-400 transition-colors">₦5,000 / ₦20,000</Link>
             <Link href="/ats-cv-checker" className="hover:text-amber-400 transition-colors">ATS CV Checker</Link>
             <Link href="/interview-preparation" className="hover:text-amber-400 transition-colors">Interview Preparation</Link>
-            {jdMatcherEnabled ? (
-              <Link href="/job-description-cv-matcher" className="hover:text-amber-400 transition-colors">CV Matcher · ₦2,000</Link>
-            ) : null}
             {supportingStatementEnabled ? (
               <Link href="/supporting-statement-generator" className="hover:text-amber-400 transition-colors">Supporting Statement · ₦10,000</Link>
             ) : null}

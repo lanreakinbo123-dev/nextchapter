@@ -64,13 +64,13 @@ export async function POST(req: NextRequest) {
         "Recommendations:",
         ...recommendations.map((item) => `- ${item}`),
         "",
-        "Create a professional CV: https://nextchaptercv.com/#studio",
+        "Create a professional CV: https://nextchaptercv.com/build/cv",
       ]
         .filter(Boolean)
         .join("\n"),
       html: `<p>Your free ATS CV check from Next Chapter.</p>${
         score !== null ? `<p><strong>Estimated ATS readiness score:</strong> ${score}/100</p>` : ""
-      }<p>${ATS_DISCLAIMER}</p><p><a href="https://nextchaptercv.com/#studio">Create my professional CV</a></p>`,
+      }<p>${ATS_DISCLAIMER}</p><p><a href="https://nextchaptercv.com/build/cv">Create my professional CV</a></p>`,
     });
     const res = NextResponse.json({ ok: true });
     applyVisitorCookie(res, rate.visitorId);

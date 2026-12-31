@@ -200,7 +200,7 @@ export default function AtsChecker() {
           <div className="rounded-2xl p-6 border border-amber-500/40 bg-amber-950/30">
             <p className="text-base text-white leading-relaxed">{result.promoMessage || ATS_PROMO_MESSAGE}</p>
             <Link
-              href="/#studio"
+              href="/build/cv"
               className="mt-4 inline-flex items-center justify-center px-5 py-3 rounded-xl font-black text-sm text-white bg-amber-600 hover:bg-amber-500"
             >
               CREATE MY PROFESSIONAL CV

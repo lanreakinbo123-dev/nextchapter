@@ -9,6 +9,7 @@ import {
   googleRedirectUri,
   isGoogleAuthConfigured,
   requestIsHttps,
+  safeNextPath,
   studioRedirect,
 } from "@/lib/google-auth";
 
@@ -30,6 +31,10 @@ export async function GET(req: NextRequest) {
   });
 
   const res = NextResponse.redirect(authorize);
-  applyGoogleOAuthCookie(res, { state, verifier, exp: googleOAuthExpiry() }, requestIsHttps(req));
+  applyGoogleOAuthCookie(
+    res,
+    { state, verifier, exp: googleOAuthExpiry(), next: safeNextPath(req.nextUrl.searchParams.get("next")) },
+    requestIsHttps(req)
+  );
   return res;
 }

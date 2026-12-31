@@ -177,7 +177,7 @@ export default function InterviewPrep() {
           </section>
           <p className="text-sm text-slate-300">
             Next, create a professional CV or cover letter with Next Chapter.{" "}
-            <Link href="/#studio" className="text-amber-400 font-bold hover:text-amber-300">Open the CV Builder</Link>
+            <Link href="/build/cv" className="text-amber-400 font-bold hover:text-amber-300">Open the CV Builder</Link>
           </p>
         </div>
       )}

@@ -40,6 +40,7 @@ import TemplateGallery from "@/components/TemplateGallery";
 import { CV_TEMPLATES, CvData, CvTemplateId } from "@/lib/cv-templates";
 import { LETTER_TEMPLATES, LetterData, LetterTemplateId } from "@/lib/letter-templates";
 import { clearGuestDraft, readGuestDraft, writeGuestDraft } from "@/lib/guest-draft";
+import { clearAuthResume, readAuthResume, rememberAuthResume } from "@/components/AuthPanel";
 
 type DocType = "cv" | "cover_letter" | "personal_statement" | "statement_of_purpose";
 
@@ -112,6 +113,9 @@ type StudioSnapshot = {
   personalStatementTemplate: LetterTemplateId;
   programOrDegree: string;
   university: string;
+  careerGoals?: string;
+  website?: string;
+  builderStep?: string;
   jobEntries: Array<{
     id: string;
     title: string;
@@ -280,17 +284,25 @@ const TemplateGlyph = ({ id, active }: { id: CvTemplateId; active: boolean }) =>
   }
 };
 
-export default function DocumentStudio() {
-  const [documentType, setDocumentType] = useState<DocType>("cv");
+export default function DocumentStudio({
+  surface = "full",
+  forcedDocumentType,
+}: {
+  surface?: "full" | "finalise";
+  forcedDocumentType?: DocType;
+} = {}) {
+  const [documentType, setDocumentType] = useState<DocType>(forcedDocumentType || "cv");
   const [mode, setMode] = useState<"paste_cv" | "fill_form">("fill_form");
 
   // Common fields
-  const [fullName, setFullName] = useState("Chioma Blessing Eze");
-  const [email, setEmail] = useState("chioma.eze@gmail.com");
-  const [phone, setPhone] = useState("+234 803 456 7890");
-  const [location, setLocation] = useState("Lagos, Nigeria");
-  const [targetRole, setTargetRole] = useState("Graduate Trainee / Banking Analyst");
-  const [targetCompany, setTargetCompany] = useState("Access Bank / PwC Nigeria");
+  const sampleDefaults = surface !== "finalise";
+  const [fullName, setFullName] = useState(sampleDefaults ? "Chioma Blessing Eze" : "");
+  const [email, setEmail] = useState(sampleDefaults ? "chioma.eze@gmail.com" : "");
+  const [phone, setPhone] = useState(sampleDefaults ? "+234 803 456 7890" : "");
+  const [location, setLocation] = useState(sampleDefaults ? "Lagos, Nigeria" : "");
+  const [website, setWebsite] = useState("");
+  const [targetRole, setTargetRole] = useState(sampleDefaults ? "Graduate Trainee / Banking Analyst" : "");
+  const [targetCompany, setTargetCompany] = useState(sampleDefaults ? "Access Bank / PwC Nigeria" : "");
   const [experienceLevel, setExperienceLevel] = useState("entry");
   const [skills, setSkills] = useState("Financial Modeling, Data Analysis, SQL, Agile, Stakeholder Management");
   const [details, setDetails] = useState("First Class Honours in Economics (UI), completed NYSC, led campus analytical research.");
@@ -342,7 +354,7 @@ export default function DocumentStudio() {
     phone,
     email,
     location,
-    website: "linkedin.com/in/" + fullName.toLowerCase().replace(/\s+/g, ""),
+    website: website || (fullName ? "linkedin.com/in/" + fullName.toLowerCase().replace(/\s+/g, "") : ""),
     profile: details || `Results-driven ${targetRole || "professional"} ready to make a measurable impact in a growing organisation.`,
     skills: skills.split(",").map((s) => s.trim()).filter(Boolean),
     experience: jobEntries.map((j) => ({
@@ -369,7 +381,6 @@ export default function DocumentStudio() {
   const [programOrDegree, setProgramOrDegree] = useState("MSc Global Health & Data Systems");
   const [university, setUniversity] = useState("University of Leeds, United Kingdom");
   const [careerGoals, setCareerGoals] = useState("");
-  const [matcherReports, setMatcherReports] = useState<Array<{ reference: string; score: number; createdAt: string }>>([]);
   const [supportingStatements, setSupportingStatements] = useState<Array<{ id: number; title: string; jobTitle: string }>>([]);
   const [supportingPassExpiry, setSupportingPassExpiry] = useState<string | null>(null);
   const [linkedInOptimisations, setLinkedInOptimisations] = useState<Array<{ id: number; title: string }>>([]);
@@ -423,6 +434,8 @@ export default function DocumentStudio() {
   const [pendingAfterAuth, setPendingAfterAuth] = useState<DownloadKind | null>(null);
   const draftReady = useRef(false);
   const guestReady = useRef(false);
+  const finaliseStarted = useRef(false);
+  const [studioReady, setStudioReady] = useState(false);
 
   const refreshDrafts = async () => {
     const res = await fetch("/api/drafts", { credentials: "include" });
@@ -935,6 +948,8 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
     personalStatementTemplate,
     programOrDegree,
     university,
+    careerGoals,
+    website,
     jobEntries,
     educationFields,
     certificationFields,
@@ -961,15 +976,17 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
   const applyStudioSnapshot = (snapshot: StudioSnapshot) => {
     if (snapshot.documentType) setDocumentType(snapshot.documentType);
     if (snapshot.mode) setMode(snapshot.mode);
-    if (snapshot.fullName) setFullName(snapshot.fullName);
-    if (snapshot.email) setEmail(snapshot.email);
-    if (snapshot.phone) setPhone(snapshot.phone);
-    if (snapshot.location) setLocation(snapshot.location);
-    if (snapshot.targetRole) setTargetRole(snapshot.targetRole);
-    if (snapshot.targetCompany) setTargetCompany(snapshot.targetCompany);
+    if (typeof snapshot.fullName === "string") setFullName(snapshot.fullName);
+    if (typeof snapshot.email === "string") setEmail(snapshot.email);
+    if (typeof snapshot.phone === "string") setPhone(snapshot.phone);
+    if (typeof snapshot.location === "string") setLocation(snapshot.location);
+    if (typeof snapshot.website === "string") setWebsite(snapshot.website);
+    if (typeof snapshot.targetRole === "string") setTargetRole(snapshot.targetRole);
+    if (typeof snapshot.targetCompany === "string") setTargetCompany(snapshot.targetCompany);
+    if (typeof snapshot.careerGoals === "string") setCareerGoals(snapshot.careerGoals);
     if (snapshot.experienceLevel) setExperienceLevel(normalizeExperienceLevel(snapshot.experienceLevel));
-    if (snapshot.skills) setSkills(snapshot.skills);
-    if (snapshot.details) setDetails(snapshot.details);
+    if (typeof snapshot.skills === "string") setSkills(snapshot.skills);
+    if (typeof snapshot.details === "string") setDetails(snapshot.details);
     if (typeof snapshot.pastedCV === "string") setPastedCV(snapshot.pastedCV);
     if (snapshot.outputTitle) setOutputTitle(snapshot.outputTitle);
     if (snapshot.outputContent) setOutputContent(snapshot.outputContent);
@@ -985,7 +1002,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
     if (Array.isArray(snapshot.certificationFields) && snapshot.certificationFields.length) {
       setCertificationFields(snapshot.certificationFields);
     }
-    setHasGeneratedOnce(true);
+    if (snapshot.outputContent) setHasGeneratedOnce(true);
   };
 
   // ---- Server-generated file download (fixes silent failures in embedded previews) ----
@@ -1104,15 +1121,6 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
             await refreshDrafts();
           }
           try {
-            const matcherRes = await fetch("/api/jd-matcher/reports", { credentials: "include" });
-            if (matcherRes.ok) {
-              const matcherData = await matcherRes.json();
-              setMatcherReports(Array.isArray(matcherData.reports) ? matcherData.reports : []);
-            }
-          } catch {
-            /* matcher history is optional when the service flag is off */
-          }
-          try {
             const supportingRes = await fetch("/api/supporting-statement/statements", { credentials: "include" });
             if (supportingRes.ok) {
               const supportingData = await supportingRes.json();
@@ -1132,21 +1140,47 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
           } catch {
             /* LinkedIn history is optional when the service flag is off */
           }
+          const resume = readAuthResume();
+          const resumePath = resume?.path || "";
+          if (resume?.action && resumePath.startsWith(window.location.pathname)) {
+            clearAuthResume();
+            const [reason, kind] = resume.action.split(":");
+            if (reason === "download" || reason === "pay") {
+              setPendingDownload(kind === "docx" ? "docx" : "pdf");
+              setPaymentModalOpen(true);
+            }
+          }
+          setStudioReady(true);
         } else {
           const guest = readGuestDraft<StudioSnapshot>();
           if (guest) applyStudioSnapshot(guest);
           setShowDraftList(false);
           guestReady.current = true;
         }
+        setStudioReady(true);
       } catch {
         setAccountEmail(null);
         const guest = readGuestDraft<StudioSnapshot>();
         if (guest) applyStudioSnapshot(guest);
         setShowDraftList(false);
         guestReady.current = true;
+        setStudioReady(true);
       }
     })();
   }, []);
+
+  useEffect(() => {
+    if (surface !== "finalise" || !studioReady || finaliseStarted.current) return;
+    if (outputContent) return;
+    finaliseStarted.current = true;
+    const timer = window.setTimeout(() => {
+      if (mode === "paste_cv") void handleGenerateWithPaste();
+      else void handleGenerateWithForm();
+    }, 0);
+    return () => window.clearTimeout(timer);
+    // Generate once the saved builder draft has been restored.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [surface, studioReady, mode, outputContent]);
 
   useEffect(() => {
     if (!accountEmail || showDraftList || !draftReady.current) return;
@@ -1211,7 +1245,8 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
   useEffect(() => {
     if (accountEmail || !guestReady.current) return;
     const timer = window.setTimeout(() => {
-      writeGuestDraft(buildStudioSnapshot("pdf"));
+      const existing = readGuestDraft<Record<string, unknown>>() || {};
+      writeGuestDraft({ ...existing, ...buildStudioSnapshot("pdf") });
     }, 600);
     return () => window.clearTimeout(timer);
     // Keep the guest draft in the browser until the visitor logs in.
@@ -1298,7 +1333,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
               : localPayload;
           if (snapshot) applyStudioSnapshot(snapshot);
           const format = (data.pending?.format || snapshot?.format || null) as DownloadKind | null;
-          window.history.replaceState({}, "", `${window.location.pathname}#studio`);
+          window.history.replaceState({}, "", window.location.pathname);
           document.getElementById("studio")?.scrollIntoView({ behavior: "smooth" });
           if (format && !autoDownloadStarted.current) {
             autoDownloadStarted.current = true;
@@ -1419,6 +1454,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
     <section id="studio" className="py-12 sm:py-16 relative scroll-mt-24">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
+        {surface !== "finalise" ? (
         <div className="text-center max-w-2xl mx-auto mb-8">
           <h2 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
             Build your document
@@ -1427,7 +1463,16 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
             Choose a document, pick your experience level, fill in your details, select a template, then download.
           </p>
         </div>
+        ) : (
+        <div className="text-center max-w-2xl mx-auto mb-8">
+          <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">Finalise and download</h1>
+          <p className="mt-3 text-base text-slate-300">
+            Review your document, then save or download. You can create it without an account. Log in is only needed to save, download, or pay.
+          </p>
+        </div>
+        )}
 
+        {surface !== "finalise" ? (
         <div className="max-w-4xl mx-auto mb-6">
           <p className="text-center text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Choose a document</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -1458,8 +1503,9 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
             ))}
           </div>
         </div>
+        ) : null}
 
-        <TemplateGallery />
+        {surface !== "finalise" ? <TemplateGallery /> : null}
 
         {!accountEmail && !authPrompt ? (
           <div className="max-w-3xl mx-auto mb-6 text-center text-sm text-slate-300">
@@ -1489,8 +1535,14 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
             </p>
             {googleEnabled && (
               <a
-                href="/api/auth/google"
-                onClick={() => writeGuestDraft(buildStudioSnapshot("pdf"))}
+                href={`/api/auth/google?next=${encodeURIComponent(typeof window === "undefined" ? "/build/cv?step=finalise" : window.location.pathname + window.location.search)}`}
+                onClick={() => {
+                  writeGuestDraft(buildStudioSnapshot("pdf"));
+                  rememberAuthResume(
+                    window.location.pathname + window.location.search,
+                    `${authPrompt || "save"}:${pendingAfterAuth || pendingDownload || "pdf"}`
+                  );
+                }}
                 className="mt-4 w-full py-3 rounded-xl font-bold text-sm text-slate-900 bg-white hover:bg-slate-100 border border-white/20 flex items-center justify-center gap-2"
               >
                 <svg aria-hidden="true" viewBox="0 0 24 24" className="w-4 h-4">
@@ -1499,7 +1551,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
                   <path fill="#FBBC05" d="M5.27 14.28A7.2 7.2 0 0 1 4.89 12c0-.79.14-1.56.38-2.28V6.63H1.27A12 12 0 0 0 0 12c0 1.94.46 3.77 1.27 5.37l4-3.09z" />
                   <path fill="#EA4335" d="M12 4.75c1.76 0 3.34.6 4.59 1.79l3.44-3.44C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.69 1.27 6.63l4 3.09C6.22 6.86 8.87 4.75 12 4.75z" />
                 </svg>
-                Continue with Gmail
+                Continue with Google
               </a>
             )}
             {googleEnabled && (
@@ -1604,21 +1656,6 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
                 ))}
               </div>
             )}
-            {matcherReports.length > 0 && (
-              <div className="mb-4 space-y-2">
-                <h4 className="text-sm font-bold text-white">CV matcher reports</h4>
-                {matcherReports.map((item) => (
-                  <a
-                    key={item.reference}
-                    href={`/job-description-cv-matcher?reference=${encodeURIComponent(item.reference)}`}
-                    className="block p-3 rounded-xl border border-white/10 bg-white/[0.03] hover:border-amber-500/40"
-                  >
-                    <div className="text-sm font-bold text-white">Matching report · {item.score}/100</div>
-                    <div className="text-[11px] text-slate-400 mt-1">{item.reference}</div>
-                  </a>
-                ))}
-              </div>
-            )}
             {drafts.length === 0 ? (
               <p className="text-sm text-slate-300">No saved documents yet. Start a new one and it will save automatically.</p>
             ) : (
@@ -1643,6 +1680,20 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
         )}
 
         {(!accountEmail || !showDraftList) && (
+        <>
+        {surface === "finalise" && !outputContent ? (
+          <div className="max-w-xl mx-auto mb-6">
+            <button
+              type="button"
+              onClick={() => (mode === "paste_cv" ? void handleGenerateWithPaste() : void handleGenerateWithForm())}
+              disabled={isGenerating}
+              className="w-full py-3.5 rounded-xl font-bold text-sm text-white bg-amber-600 hover:bg-amber-500 disabled:opacity-70"
+            >
+              {isGenerating ? "Creating your document..." : "Create my document"}
+            </button>
+          </div>
+        ) : null}
+        {surface !== "finalise" ? (
         <>
         {/* Mode Selector - Option 1 vs Option 2 */}
         <div className="max-w-4xl mx-auto mb-8">
@@ -1694,12 +1745,14 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
             </button>
           </div>
         </div>
+        </>
+        ) : null}
 
         {mode === "paste_cv" ? (
           /* ===== OPTION 1: PASTE CV ===== */
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             {/* Left: Paste + Correction */}
-            <div className="lg:col-span-5 glass-panel rounded-2xl p-5 sm:p-7 border border-white/10 space-y-5 shadow-2xl">
+            <div className={`${surface === "finalise" ? "hidden" : ""} lg:col-span-5 glass-panel rounded-2xl p-5 sm:p-7 border border-white/10 space-y-5 shadow-2xl`}>
               {isLetterDocument && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
@@ -1844,7 +1897,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
             </div>
 
             {/* Right: Preview */}
-            <div className="lg:col-span-7 space-y-4">
+            <div className={`${surface === "finalise" ? "lg:col-span-12" : "lg:col-span-7"} space-y-4`}>
               <div className="glass-panel rounded-2xl p-4 border border-white/10 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-300 font-black">{atsScore}%</div>
@@ -1941,7 +1994,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
           /* ===== OPTION 2: FILL FORM ===== */
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             {/* Left: Form */}
-            <div className="lg:col-span-5 glass-panel rounded-2xl p-5 sm:p-7 border border-white/10 space-y-5 shadow-2xl">
+            <div className={`${surface === "finalise" ? "hidden" : ""} lg:col-span-5 glass-panel rounded-2xl p-5 sm:p-7 border border-white/10 space-y-5 shadow-2xl`}>
               {/* Career level, replacing the old job-type profile grid */}
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2 flex items-center gap-1.5">
@@ -2138,7 +2191,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
             </div>
 
             {/* Right: Preview */}
-            <div className="lg:col-span-7 space-y-4">
+            <div className={`${surface === "finalise" ? "lg:col-span-12" : "lg:col-span-7"} space-y-4`}>
               <div className="glass-panel rounded-2xl p-4 border border-white/10 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <div className="relative w-12 h-12 flex items-center justify-center rounded-xl bg-amber-500/20 border border-amber-400/30">

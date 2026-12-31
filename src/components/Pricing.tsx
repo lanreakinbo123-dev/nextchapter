@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import confetti from "canvas-confetti";
 import {
   Check,
@@ -17,6 +17,7 @@ import {
   X,
   RefreshCw,
 } from "lucide-react";
+import AuthPanel, { clearAuthResume, readAuthResume } from "@/components/AuthPanel";
 
 interface PricingProps {
   onScrollToStudio: () => void;
@@ -34,6 +35,21 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
   const [isProcessing, setIsProcessing] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [needsAuth, setNeedsAuth] = useState(false);
+
+  useEffect(() => {
+    const resume = readAuthResume();
+    if (resume?.path !== "/pricing" || resume.action !== "checkout") return;
+    void fetch("/api/auth/me", { credentials: "include" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (!data.loggedIn) return;
+        clearAuthResume();
+        if (data.email) setEmail(data.email);
+        setCheckoutModalOpen(true);
+      })
+      .catch(() => undefined);
+  }, []);
 
   const handleOpenCheckout = async (plan: "weekly" | "monthly") => {
     setCheckoutPlan(plan);
@@ -43,12 +59,12 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
       const res = await fetch("/api/auth/me", { credentials: "include" });
       const data = await res.json();
       if (!data.loggedIn) {
-        window.location.href = "/#studio";
+        setNeedsAuth(true);
         return;
       }
       if (data.email) setEmail(data.email);
     } catch {
-      window.location.href = "/#studio";
+      setNeedsAuth(true);
       return;
     }
     setCheckoutModalOpen(true);
@@ -234,6 +250,26 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
           </span>
         </div>
       </div>
+
+      {needsAuth ? (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 pt-20 bg-black/80 backdrop-blur-md">
+          <div className="w-full max-w-md glass-panel rounded-2xl p-6 border border-white/10">
+            <button type="button" onClick={() => setNeedsAuth(false)} className="text-xs font-bold text-slate-300 mb-3">
+              Close
+            </button>
+            <AuthPanel
+              title="Log in before payment"
+              nextPath="/pricing"
+              resumeAction="checkout"
+              onAuthenticated={(accountEmail) => {
+                setEmail(accountEmail);
+                setNeedsAuth(false);
+                setCheckoutModalOpen(true);
+              }}
+            />
+          </div>
+        </div>
+      ) : null}
 
       {/* Checkout Modal Simulation */}
       {checkoutModalOpen && (
