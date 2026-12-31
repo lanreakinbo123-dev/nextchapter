@@ -13,7 +13,8 @@ import { loadPendingCheckout } from "@/lib/pending-checkout";
 import { loadServiceOrder } from "@/lib/service-orders";
 import { loadSupportingStatementOrder } from "@/lib/supporting-statement-orders";
 import { loadLinkedInOrder } from "@/lib/linkedin-optimiser-orders";
-import { JD_MATCHER_SERVICE, LINKEDIN_OPTIMISER_SERVICE, SUPPORTING_STATEMENT_SERVICE } from "@/lib/config";
+import { loadSopStudentVisaOrder } from "@/lib/sop-student-visa-orders";
+import { JD_MATCHER_SERVICE, LINKEDIN_OPTIMISER_SERVICE, SOP_STUDENT_VISA_SERVICE, SUPPORTING_STATEMENT_SERVICE } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 
@@ -103,6 +104,16 @@ export async function POST(req: NextRequest) {
         {
           error: "This payment is for the Supporting Statement Generator. Open the supporting statement page to confirm it.",
           code: "supporting_statement_payment",
+        },
+        { status: 409 }
+      );
+    }
+    const sopOrder = await loadSopStudentVisaOrder(reference).catch(() => null);
+    if (sopOrder?.serviceCode === SOP_STUDENT_VISA_SERVICE.code) {
+      return NextResponse.json(
+        {
+          error: "This payment is for the Student Visa Statement of Purpose. Open the Statement of Purpose builder to confirm it.",
+          code: "sop_student_visa_payment",
         },
         { status: 409 }
       );

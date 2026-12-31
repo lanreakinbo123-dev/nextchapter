@@ -6,7 +6,6 @@ import { ArrowUp } from "lucide-react";
 import SiteLogo from "@/components/SiteLogo";
 
 export default function Footer() {
-  const [supportingStatementEnabled, setSupportingStatementEnabled] = useState(false);
   const [linkedInOptimiserEnabled, setLinkedInOptimiserEnabled] = useState(false);
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -16,11 +15,9 @@ export default function Footer() {
     void fetch("/api/service-config")
       .then((res) => res.json())
       .then((data) => {
-        setSupportingStatementEnabled(Boolean(data.supportingStatement));
         setLinkedInOptimiserEnabled(Boolean(data.linkedInOptimiser));
       })
       .catch(() => {
-        setSupportingStatementEnabled(false);
         setLinkedInOptimiserEnabled(false);
       });
   }, []);
@@ -37,9 +34,6 @@ export default function Footer() {
             <Link href="/pricing" className="hover:text-amber-400 transition-colors">₦5,000 / ₦20,000</Link>
             <Link href="/ats-cv-checker" className="hover:text-amber-400 transition-colors">ATS CV Checker</Link>
             <Link href="/interview-preparation" className="hover:text-amber-400 transition-colors">Interview Preparation</Link>
-            {supportingStatementEnabled ? (
-              <Link href="/supporting-statement-generator" className="hover:text-amber-400 transition-colors">Supporting Statement · ₦10,000</Link>
-            ) : null}
             {linkedInOptimiserEnabled ? (
               <Link href="/linkedin-profile-optimiser" className="hover:text-amber-400 transition-colors">LinkedIn Optimiser · ₦5,000</Link>
             ) : null}

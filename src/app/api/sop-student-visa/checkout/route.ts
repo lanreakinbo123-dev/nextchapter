@@ -1,25 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readAccountSession } from "@/lib/account-auth";
-import { SUPPORTING_STATEMENT_SERVICE } from "@/lib/config";
+import { SOP_STUDENT_VISA_SERVICE } from "@/lib/config";
 import {
   checkoutCallbackUrl,
   initializePaystackCharge,
   isPaystackConfigured,
   newCheckoutReference,
 } from "@/lib/payment";
-import { createSupportingStatementOrder } from "@/lib/supporting-statement-orders";
-import {
-  loginRequiredResponse,
-  supportingStatementCallbackPath,
-  supportingStatementDisabledResponse,
-} from "@/lib/supporting-statement-http";
+import { createSopStudentVisaOrder } from "@/lib/sop-student-visa-orders";
+import { loginRequiredResponse, sopStudentVisaCallbackPath } from "@/lib/sop-student-visa-http";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
-  const disabled = await supportingStatementDisabledResponse();
-  if (disabled) return disabled;
-
   const session = readAccountSession(req);
   if (!session) return loginRequiredResponse();
 
@@ -29,24 +22,21 @@ export async function POST(req: NextRequest) {
       { status: 503 }
     );
   }
-
-  if (SUPPORTING_STATEMENT_SERVICE.amountKobo !== 1_000_000) {
-    return NextResponse.json({ error: "Supporting statement checkout amount is misconfigured." }, { status: 500 });
+  if (SOP_STUDENT_VISA_SERVICE.amountKobo !== 1_000_000) {
+    return NextResponse.json({ error: "Student Visa Statement of Purpose checkout amount is misconfigured." }, { status: 500 });
   }
 
   const reference = newCheckoutReference();
-  await createSupportingStatementOrder({ reference, email: session.email });
-  const callbackUrl = checkoutCallbackUrl(req, supportingStatementCallbackPath());
+  await createSopStudentVisaOrder({ reference, email: session.email });
+  const callbackUrl = checkoutCallbackUrl(req, sopStudentVisaCallbackPath());
   const initialized = await initializePaystackCharge({
     email: session.email,
     amountKobo: 1_000_000,
     callbackUrl,
     reference,
-    customFields: [
-      { display_name: "Service", variable_name: "service_code", value: SUPPORTING_STATEMENT_SERVICE.code },
-    ],
+    customFields: [{ display_name: "Service", variable_name: "service_code", value: SOP_STUDENT_VISA_SERVICE.code }],
     metadata: {
-      service_code: SUPPORTING_STATEMENT_SERVICE.code,
+      service_code: SOP_STUDENT_VISA_SERVICE.code,
       amountNaira: 10000,
       amountKobo: 1_000_000,
     },
@@ -68,6 +58,6 @@ export async function POST(req: NextRequest) {
     callbackUrl,
     amountKobo: 1_000_000,
     amountNaira: 10_000,
-    serviceCode: SUPPORTING_STATEMENT_SERVICE.code,
+    serviceCode: SOP_STUDENT_VISA_SERVICE.code,
   });
 }

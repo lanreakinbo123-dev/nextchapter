@@ -228,7 +228,7 @@ async function main() {
     const generateLetterBody = await generateLetter.json();
     assert(generateLetter.ok && generateLetterBody.content, "existing cover letter generation still works");
 
-    for (const documentType of ["personal_statement", "statement_of_purpose"]) {
+    for (const documentType of ["personal_statement"]) {
       const generatePs = await fetch(`${APP}/api/generate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

@@ -82,7 +82,7 @@ Prepare weekly reports for management.`;
   });
   assert.equal(notes.recommendations.length, 1);
 
-  for (const documentType of ["personal_statement", "statement_of_purpose"] as const) {
+  for (const documentType of ["personal_statement"] as const) {
     const ps = buildCareerDocumentMessages({
       documentType,
       fullName: "Amaka Okonkwo",

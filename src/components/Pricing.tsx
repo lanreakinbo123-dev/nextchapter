@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import confetti from "canvas-confetti";
 import {
   Check,
@@ -111,7 +112,7 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
             Simple pricing
           </h1>
           <p className="mt-3 text-base text-slate-300">
-            Weekly pass ₦5,000. Monthly pass ₦20,000. Both unlock PDF and Word downloads.
+            Weekly pass ₦5,000. Monthly pass ₦20,000. Both unlock PDF and Word downloads for CVs, cover letters, and personal statements.
           </p>
         </div>
 
@@ -235,6 +236,19 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
               </div>
             </div>
           </div>
+        </div>
+
+        <div className="max-w-4xl mx-auto mt-8 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Link href="/build/statement-of-purpose" className="rounded-2xl glass-panel p-6 border border-white/10 hover:border-amber-500/40">
+            <p className="text-xs font-bold uppercase tracking-wider text-amber-300">7-day pass</p>
+            <h2 className="mt-2 text-xl font-bold text-white">Statement of Purpose (Student Visa)</h2>
+            <p className="mt-2 text-sm text-slate-300">₦10,000 for 7 days. Fill the form free. Generating and downloading needs this pass. Weekly and Monthly passes do not unlock it.</p>
+          </Link>
+          <Link href="/linkedin-profile-optimiser" className="rounded-2xl glass-panel p-6 border border-white/10 hover:border-amber-500/40">
+            <p className="text-xs font-bold uppercase tracking-wider text-amber-300">7-day pass</p>
+            <h2 className="mt-2 text-xl font-bold text-white">LinkedIn Profile Optimiser</h2>
+            <p className="mt-2 text-sm text-slate-300">₦5,000 for 7 days. A separate pass from the CV Weekly Pass.</p>
+          </Link>
         </div>
 
         {/* Security / Payment method reassurance */}

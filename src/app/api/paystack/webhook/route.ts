@@ -6,6 +6,7 @@ import {
   accessFromTransaction,
   isJdMatcherTransaction,
   isSupportingStatementTransaction,
+  isSopStudentVisaTransaction,
   isLinkedInOptimiserTransaction,
   isPaystackConfigured,
   fetchPaystackTransaction,
@@ -15,7 +16,8 @@ import {
 import { fulfillMatcherPayment, loadServiceOrder } from "@/lib/service-orders";
 import { fulfillSupportingStatementPayment, loadSupportingStatementOrder } from "@/lib/supporting-statement-orders";
 import { fulfillLinkedInPayment, loadLinkedInOrder } from "@/lib/linkedin-optimiser-orders";
-import { JD_MATCHER_SERVICE, LINKEDIN_OPTIMISER_SERVICE, SUPPORTING_STATEMENT_SERVICE } from "@/lib/config";
+import { fulfillSopStudentVisaPayment, loadSopStudentVisaOrder } from "@/lib/sop-student-visa-orders";
+import { JD_MATCHER_SERVICE, LINKEDIN_OPTIMISER_SERVICE, SOP_STUDENT_VISA_SERVICE, SUPPORTING_STATEMENT_SERVICE } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 
@@ -42,12 +44,24 @@ export async function POST(req: NextRequest) {
     const matcherOrder = localOrder;
     const supportingOrder = localOrder ? null : await loadSupportingStatementOrder(reference).catch(() => null);
     const linkedInOrder = localOrder ? null : await loadLinkedInOrder(reference).catch(() => null);
+    const sopOrder = localOrder ? null : await loadSopStudentVisaOrder(reference).catch(() => null);
     const raw = localOrder ? null : await fetchPaystackTransaction(reference);
     const paidTx = raw && !("error" in raw) ? raw : null;
     if (matcherOrder?.serviceCode === JD_MATCHER_SERVICE.code || (paidTx && isJdMatcherTransaction(paidTx))) {
       const fulfilled = await fulfillMatcherPayment(reference);
       if ("error" in fulfilled) {
         console.warn("Webhook matcher payment did not fulfill:", fulfilled.error);
+      }
+      return NextResponse.json({ received: true });
+    }
+    if (
+      sopOrder?.serviceCode === SOP_STUDENT_VISA_SERVICE.code ||
+      localOrder?.serviceCode === SOP_STUDENT_VISA_SERVICE.code ||
+      (paidTx && isSopStudentVisaTransaction(paidTx))
+    ) {
+      const fulfilled = await fulfillSopStudentVisaPayment(reference);
+      if ("error" in fulfilled) {
+        console.warn("Webhook Student Visa SoP payment did not fulfill:", fulfilled.error);
       }
       return NextResponse.json({ received: true });
     }

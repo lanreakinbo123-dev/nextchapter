@@ -31,12 +31,13 @@ assert.deepEqual(stepsForDocument("cover_letter")[0], "target");
 assert.ok(stepsForDocument("cover_letter").includes("template"));
 assert.deepEqual(stepsForDocument("personal_statement")[0], "programme");
 assert.ok(stepsForDocument("personal_statement").includes("template"));
-assert.deepEqual(stepsForDocument("statement_of_purpose")[0], "programme");
+assert.deepEqual(stepsForDocument("statement_of_purpose"), ["sop_applicant", "sop_background", "sop_course", "sop_career", "sop_finance", "template", "finalise"]);
 assert.ok(stepsForDocument("statement_of_purpose").includes("template"));
 assert.ok(recommendedCvTemplates("student").includes("clean"));
 assert.ok(recommendedCvTemplates("senior").includes("sidebar"));
 assert.equal(experienceHeading("7-10", "senior"), "7–10 years of experience");
-assert.equal(safeNextPath("/supporting-statement-generator"), "/supporting-statement-generator");
+assert.equal(existsSync("src/app/supporting-statement-generator/page.tsx"), false, "supporting statement page file is deleted");
+assert.equal(existsSync("src/app/api/supporting-statement/checkout/route.ts"), false, "supporting statement checkout route is deleted");
 assert.equal(safeNextPath("/linkedin-profile-optimiser"), "/linkedin-profile-optimiser");
 assert.equal(safeNextPath("/pricing"), "/pricing");
 assert.equal(safeNextPath("/build/cv?step=finalise"), "/build/cv?step=finalise");
@@ -66,7 +67,6 @@ const googleSurfaces = [
   "src/components/AuthPanel.tsx",
   "src/components/Navbar.tsx",
   "src/components/DocumentStudio.tsx",
-  "src/components/SupportingStatementGenerator.tsx",
   "src/components/LinkedInOptimiser.tsx",
   "src/components/Pricing.tsx",
 ];

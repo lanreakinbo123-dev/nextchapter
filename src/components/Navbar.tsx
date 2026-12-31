@@ -38,6 +38,8 @@ export default function Navbar({ onOpenPricingModal, onOpenStudio }: NavbarProps
   const navLinks = [
     ...(showHome ? [{ name: "Home", href: "/" }] : []),
     { name: "Builder", href: "/builder" },
+    { name: "ATS CV Checker", href: "/ats-cv-checker" },
+    { name: "Interview Preparation", href: "/interview-preparation" },
     { name: "How it works", href: showHome ? "/#how-it-works" : "#how-it-works" },
     { name: "Pricing", href: "/pricing" },
     { name: "FAQ", href: showHome ? "/#faq" : "#faq" },

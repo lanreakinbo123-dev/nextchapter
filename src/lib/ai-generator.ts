@@ -1,4 +1,11 @@
 import { delimitUntrusted } from "@/lib/ai/prompt-guard";
+import {
+  buildStudentVisaSopPrompt,
+  containsPlaceholder,
+  missingStudentVisaSopFields,
+  resolvedDestinationCountry,
+  type StudentVisaSopInput,
+} from "@/lib/student-visa-sop";
 
 export interface GenerateRequest {
   documentType: "cv" | "cover_letter" | "personal_statement" | "statement_of_purpose";
@@ -22,6 +29,7 @@ export interface GenerateRequest {
   mode?: "paste_cv" | "fill_form";
   pastedCV?: string;
   correctionNote?: string;
+  studentVisaSop?: StudentVisaSopInput;
 }
 
 export interface GeneratedResult {
@@ -35,6 +43,20 @@ export interface GeneratedResult {
 }
 
 export function buildCareerDocumentMessages(data: GenerateRequest): Array<{ role: "system" | "user"; content: string }> {
+  if (data.documentType === "statement_of_purpose" && data.studentVisaSop) {
+    return [
+      {
+        role: "system",
+        content:
+          "You write Student Visa Statements of Purpose. Use only the supplied facts. Use British English. Do not use square brackets or placeholders. Return the statement only.",
+      },
+      {
+        role: "user",
+        content: delimitUntrusted("STUDENT_VISA_SOP", buildStudentVisaSopPrompt(data.studentVisaSop)),
+      },
+    ];
+  }
+
   const isStatement = data.documentType === "personal_statement" || data.documentType === "statement_of_purpose";
   const programme = data.programOrDegree || data.targetRole || "the supplied programme";
   const university = data.university || data.targetCompany || "the supplied institution";
@@ -118,7 +140,11 @@ export async function generateCareerDocument(data: GenerateRequest): Promise<Gen
       messages: buildCareerDocumentMessages(data),
     });
     if (result.text) {
-      return parseOpenAIResponse(data, result.text);
+      const parsed = parseOpenAIResponse(data, result.text);
+      if (data.documentType === "statement_of_purpose" && containsPlaceholder(parsed.content)) {
+        return generateDeterministicDocument(data);
+      }
+      return parsed;
     }
   } catch (err) {
     console.warn("AI service call failed, falling back to Next Chapter AI Engine:", err instanceof Error ? err.message : "unknown");
@@ -212,15 +238,27 @@ ${name}`;
   }
 
   if (data.documentType === "statement_of_purpose") {
-    const uni = data.university || "Target Institution";
-    const program = data.programOrDegree || "Target Programme";
-    const content = `Statement of Purpose
+    const sop = data.studentVisaSop;
+    const uni = sop?.university || data.university || "the named university";
+    const program = sop?.courseTitle || data.programOrDegree || "the named course";
+    const country = sop ? resolvedDestinationCountry(sop) : "the destination country";
+    const name = data.fullName || sop?.fullName || "the applicant";
+    const content = `The Visa Officer, ${country} Immigration Authority
 
-I am applying to ${program} at ${uni}. This statement sets out my academic and programme goals, my motivation for this course, the experience I can honestly draw on, and my plans after study.
+I am ${name}${sop?.nationality ? `, a citizen of ${sop.nationality}` : ""}. I am applying for a student visa to study ${program} at ${uni}${sop?.startDateDuration ? `, starting ${sop.startDateDuration}` : ""}.
 
-My preparation so far comes from the education, work, and community experience I have supplied. I want to use ${program} to deepen that foundation and contribute with the skills I already have.
+${sop?.highestQualification ? `My highest completed qualification is ${sop.highestQualification}.` : "My academic preparation is set out from the qualification I have supplied."}${sop?.workExperience ? ` ${sop.workExperience}` : ""}${sop?.studyGaps ? ` ${sop.studyGaps}` : ""}
 
-After completing the programme, I plan to apply what I learn in a practical setting and continue developing in this field. I would welcome the opportunity to pursue ${program} at ${uni}.`;
+${sop?.whyCourse || "This course matches the academic direction I have already started."} ${sop?.whyUniCountry || `${uni} in ${country} is the institution and destination I have chosen.`} ${sop?.whyNotHome || "Studying this course in my home country would not give me the same academic setting."}
+
+${sop?.immediatePlan || "After graduation I plan to return home and work in the field connected to this course."}${sop?.longTermGoal ? ` ${sop.longTermGoal}` : ""}${sop?.homeTies?.length ? ` My ties to my home country include ${sop.homeTies.join(", ")}.` : ""}${sop?.homeTiesNote ? ` ${sop.homeTiesNote}` : ""}
+
+${sop?.fundingSource ? `My studies will be funded through ${sop.fundingSource}.` : "My funding is arranged from the source I have supplied."}${sop?.costs ? ` The estimated cost is ${sop.costs}.` : ""}${sop?.financialDetails ? ` ${sop.financialDetails}` : ""}
+
+I will comply with the conditions of my student visa and with the academic regulations of ${uni}.
+
+Yours faithfully,
+${name}`;
 
     return {
       title: `${name} - Statement of Purpose for ${uni}`,

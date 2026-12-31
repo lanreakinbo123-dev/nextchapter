@@ -10,7 +10,7 @@ const LINKS = [
   { name: "Builder", href: "/builder" },
   { name: "Pricing", href: "/pricing" },
   { name: "ATS CV Checker", href: "/ats-cv-checker" },
-  { name: "Interview preparation", href: "/interview-preparation" },
+  { name: "Interview Preparation", href: "/interview-preparation" },
 ];
 
 export default function InnerPageHeader() {

@@ -133,9 +133,18 @@ export function isSupportingStatementTransaction(tx: {
   metadata?: unknown;
 } | null | undefined): boolean {
   if (!tx) return false;
-  if (metadataServiceCode(tx) === "supporting_statement_week") return true;
+  const serviceCode = metadataServiceCode(tx);
+  if (serviceCode === "sop_student_visa_week") return false;
+  if (serviceCode === "supporting_statement_week") return true;
   const amounts = [tx.requested_amount, tx.amount].filter((n): n is number => typeof n === "number" && n > 0);
   return amounts.some((value) => isSupportingStatementAmount(value));
+}
+
+/** Student Visa SoP and the old Supporting Statement pass are both ₦10,000. Decide by service_code only. */
+export function isSopStudentVisaTransaction(tx: {
+  metadata?: unknown;
+} | null | undefined): boolean {
+  return metadataServiceCode(tx) === "sop_student_visa_week";
 }
 
 /** LinkedIn and the CV Weekly Pass are both ₦5,000. Decide by service_code only. */
@@ -199,6 +208,9 @@ export function accessFromTransaction(tx: PaystackTransaction): PaidAccess | { e
   }
   if (isJdMatcherTransaction(tx)) {
     return { error: "This payment is for the Job Description CV Matcher, not a weekly or monthly pass." };
+  }
+  if (isSopStudentVisaTransaction(tx)) {
+    return { error: "This payment is for the Student Visa Statement of Purpose, not a weekly or monthly pass." };
   }
   if (isSupportingStatementTransaction(tx)) {
     return { error: "This payment is for the Supporting Statement Generator, not a weekly or monthly pass." };

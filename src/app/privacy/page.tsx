@@ -42,7 +42,7 @@ export default function PrivacyPage() {
               CV content, including cover letter and personal statement content
               you enter, CV files you upload for parsing or the free ATS check,
               job descriptions you paste for a paid CV matching analysis,
-              supporting statement details you enter for a paid 7-day pass,
+              Statement of Purpose details you enter for a paid 7-day pass,
               and LinkedIn profile text or experience you enter for a paid LinkedIn pass. We never ask for a LinkedIn password
             </li>
           </ul>
@@ -54,7 +54,7 @@ export default function PrivacyPage() {
             We use this information to generate your CVs, cover letters, and
             personal statements, to run free CV checks and interview preparation,
             to match a CV to a job description after payment,
-            to generate supporting statements during an active 7-day pass,
+            to generate a Student Visa Statement of Purpose during an active 7-day pass,
             to optimise a LinkedIn profile during an active 7-day pass,
             and to let you log in to your account. Uploaded files are parsed on
             the server. Full CV text is not written to application logs.

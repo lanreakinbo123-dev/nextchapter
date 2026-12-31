@@ -15,9 +15,8 @@ const PUBLIC_PAGES = [
   { path: "/build/cv", title: "CV Builder for Nigeria and Abroad | Next Chapter", h1: "CV Builder" },
   { path: "/build/cover-letter", title: "Cover Letter Builder for Job Applications | Next Chapter", h1: "Cover Letter Builder" },
   { path: "/build/personal-statement", title: "Personal Statement Builder for Study | Next Chapter", h1: "Personal Statement Builder" },
-  { path: "/build/statement-of-purpose", title: "Statement of Purpose Builder for Study | Next Chapter", h1: "Statement of Purpose Builder" },
+  { path: "/build/statement-of-purpose", title: "Student Visa Statement of Purpose Builder | Next Chapter", h1: "Statement of Purpose (Student Visa)" },
   { path: "/pricing", title: "Weekly Pass and Monthly Pro Pricing | Next Chapter", h1: "Simple pricing" },
-  { path: "/supporting-statement-generator", title: "Supporting Statement Generator | Next Chapter", h1: "Supporting Statement Generator" },
   { path: "/linkedin-profile-optimiser", title: "LinkedIn Profile Optimiser | Next Chapter", h1: "LinkedIn Profile Optimiser" },
   { path: "/ats-cv-checker", title: "Free ATS CV Checker for PDF and Word | Next Chapter", h1: "Free ATS CV Checker" },
   { path: "/interview-preparation", title: "Free Interview Preparation Generator | Next Chapter", h1: "Free Interview Preparation Generator" },
@@ -129,11 +128,12 @@ async function main() {
 
     const pricing = jsonLdBlocks(await (await fetch(`${APP}/pricing`)).text());
     const pricingPrices = pricing.filter((item) => item["@type"] === "Product").map((item) => item.offers.price).sort();
-    assert(JSON.stringify(pricingPrices) === JSON.stringify(["20000", "5000"]), "pricing JSON-LD has Weekly Pass 5000 and Monthly Pro 20000");
-
-    const supporting = jsonLdBlocks(await (await fetch(`${APP}/supporting-statement-generator`)).text());
-    assert(supporting.some((item) => item["@type"] === "Product" && item.offers.price === "10000" && item.offers.priceCurrency === "NGN"), "supporting statement JSON-LD price is 10000 NGN");
-    assert(supporting.some((item) => item["@type"] === "FAQPage"), "supporting statement page has FAQPage JSON-LD");
+    assert(JSON.stringify(pricingPrices) === JSON.stringify(["10000", "20000", "5000"]), "pricing JSON-LD has Weekly Pass, Monthly Pro, and Student Visa SoP");
+    const supportingGone = await fetch(`${APP}/supporting-statement-generator`);
+    assert(supportingGone.status === 404, "supporting statement page is removed from the sitemap surface");
+    assert(!sitemapText.includes("supporting-statement"), "sitemap omits the supporting statement generator");
+    const sopLd = jsonLdBlocks(await (await fetch(`${APP}/build/statement-of-purpose`)).text());
+    assert(sopLd.some((item) => item["@type"] === "Product" && item.offers.price === "10000" && item.offers.priceCurrency === "NGN"), "student visa SoP JSON-LD price is 10000 NGN");
 
     const linkedin = jsonLdBlocks(await (await fetch(`${APP}/linkedin-profile-optimiser`)).text());
     assert(linkedin.some((item) => item["@type"] === "Product" && item.offers.price === "5000" && item.offers.priceCurrency === "NGN"), "LinkedIn JSON-LD price is 5000 NGN");

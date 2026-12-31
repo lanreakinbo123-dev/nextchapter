@@ -211,7 +211,7 @@ Excel, SQL, communication, analysis`;
     else process.env.AI_TEST_DOUBLE = previousDouble;
   }
 
-  for (const documentType of ["personal_statement", "statement_of_purpose"] as const) {
+  for (const documentType of ["personal_statement"] as const) {
     const messages = buildCareerDocumentMessages({
       documentType,
       fullName: "Amaka Okonkwo",
