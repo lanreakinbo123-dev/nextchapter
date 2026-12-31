@@ -14,12 +14,12 @@ export type AiUsageRecord = {
   errorCode?: string | null;
 };
 
-const OPENAI_MINI_INPUT_PER_MILLION = 0.15;
-const OPENAI_MINI_OUTPUT_PER_MILLION = 0.6;
+const OPENAI_LUNA_INPUT_PER_MILLION = 0.1;
+const OPENAI_LUNA_OUTPUT_PER_MILLION = 0.5;
 
 export function estimateOpenAiCostUsd(model: string, promptTokens = 0, completionTokens = 0): number {
-  if (!model.includes("gpt-4o-mini")) return 0;
-  return (promptTokens * OPENAI_MINI_INPUT_PER_MILLION + completionTokens * OPENAI_MINI_OUTPUT_PER_MILLION) / 1_000_000;
+  if (!model.includes("gpt-6-luna")) return 0;
+  return (promptTokens * OPENAI_LUNA_INPUT_PER_MILLION + completionTokens * OPENAI_LUNA_OUTPUT_PER_MILLION) / 1_000_000;
 }
 
 export async function logAiUsage(record: AiUsageRecord): Promise<void> {

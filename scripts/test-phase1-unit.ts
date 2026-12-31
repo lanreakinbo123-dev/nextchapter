@@ -5,6 +5,8 @@ import { extractJsonObject, validateInterviewPack, StructuredOutputError } from 
 import { parseUploadedDocument, DocumentParseError } from "../src/lib/parse-document";
 import { planPageFill, PAGE_FILL_MAX_SCALE, cvContentChars } from "../src/lib/page-fill";
 import { SAMPLE_SHORT_CV, SAMPLE_CV } from "../src/lib/sample-documents";
+import { getOpenAiModel } from "../src/lib/config";
+import { estimateOpenAiCostUsd } from "../src/lib/ai/usage";
 import { jsPDF } from "jspdf";
 import { Document, Packer, Paragraph, TextRun } from "docx";
 
@@ -122,6 +124,18 @@ Excel, SQL, communication, analysis`;
   assert.equal(longPlan.fontScale, 1);
   const fullPlan = planPageFill({ charCount: cvContentChars(SAMPLE_CV) + 1800, kind: "cv", pageCount: 1 });
   assert.equal(fullPlan.fontScale >= 1, true, "page fill never shrinks type");
+
+  const previousModel = process.env.OPENAI_MODEL;
+  delete process.env.OPENAI_MODEL;
+  assert.equal(getOpenAiModel(), "gpt-6-luna", "default OpenAI model is gpt-6-luna");
+  process.env.OPENAI_MODEL = "custom-model";
+  assert.equal(getOpenAiModel(), "custom-model", "OPENAI_MODEL overrides the default");
+  if (previousModel === undefined) delete process.env.OPENAI_MODEL;
+  else process.env.OPENAI_MODEL = previousModel;
+
+  const lunaCost = estimateOpenAiCostUsd("gpt-6-luna", 1_000_000, 1_000_000);
+  assert.equal(lunaCost, 0.6, "gpt-6-luna cost uses $0.10 input and $0.50 output per 1M tokens");
+  assert.equal(estimateOpenAiCostUsd("gpt-4o-mini", 1_000_000, 1_000_000), 0, "retired mini pricing is no longer used");
 
   console.log("All Phase 1 unit checks passed.");
 }

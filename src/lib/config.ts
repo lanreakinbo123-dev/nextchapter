@@ -25,7 +25,7 @@ export function isAiTestDoubleEnabled(): boolean {
 }
 
 export function getOpenAiModel(): string {
-  return (process.env.OPENAI_MODEL || "gpt-4o-mini").trim() || "gpt-4o-mini";
+  return (process.env.OPENAI_MODEL || "gpt-6-luna").trim() || "gpt-6-luna";
 }
 
 export function getFreeAiModel(): string {
