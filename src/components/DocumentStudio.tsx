@@ -370,6 +370,8 @@ export default function DocumentStudio() {
   const [university, setUniversity] = useState("University of Leeds, United Kingdom");
   const [careerGoals, setCareerGoals] = useState("");
   const [matcherReports, setMatcherReports] = useState<Array<{ reference: string; score: number; createdAt: string }>>([]);
+  const [supportingStatements, setSupportingStatements] = useState<Array<{ id: number; title: string; jobTitle: string }>>([]);
+  const [supportingPassExpiry, setSupportingPassExpiry] = useState<string | null>(null);
 
   // Output states
   const [isGenerating, setIsGenerating] = useState(false);
@@ -1108,6 +1110,16 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
           } catch {
             /* matcher history is optional when the service flag is off */
           }
+          try {
+            const supportingRes = await fetch("/api/supporting-statement/statements", { credentials: "include" });
+            if (supportingRes.ok) {
+              const supportingData = await supportingRes.json();
+              setSupportingStatements(Array.isArray(supportingData.statements) ? supportingData.statements : []);
+              setSupportingPassExpiry(supportingData.access?.expiresAt || null);
+            }
+          } catch {
+            /* supporting statement history is optional when the service flag is off */
+          }
         } else {
           const guest = readGuestDraft<StudioSnapshot>();
           if (guest) applyStudioSnapshot(guest);
@@ -1545,6 +1557,24 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
               <h3 className="text-lg font-bold text-white">Your saved documents</h3>
               <button type="button" onClick={() => void startNewDocument()} className="px-3 py-2 rounded-lg text-xs font-bold text-white bg-amber-600 hover:bg-amber-500">New document</button>
             </div>
+            {(supportingStatements.length > 0 || supportingPassExpiry) && (
+              <div className="mb-4 space-y-2">
+                <h4 className="text-sm font-bold text-white">Supporting statements</h4>
+                {supportingPassExpiry && (
+                  <p className="text-[11px] text-slate-400">Pass window ends {new Date(supportingPassExpiry).toLocaleString()}</p>
+                )}
+                {supportingStatements.map((item) => (
+                  <a
+                    key={item.id}
+                    href={`/supporting-statement-generator?id=${item.id}`}
+                    className="block p-3 rounded-xl border border-white/10 bg-white/[0.03] hover:border-amber-500/40"
+                  >
+                    <div className="text-sm font-bold text-white">{item.title}</div>
+                    <div className="text-[11px] text-slate-400 mt-1">{item.jobTitle}</div>
+                  </a>
+                ))}
+              </div>
+            )}
             {matcherReports.length > 0 && (
               <div className="mb-4 space-y-2">
                 <h4 className="text-sm font-bold text-white">CV matcher reports</h4>

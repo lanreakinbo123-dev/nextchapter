@@ -131,6 +131,21 @@ To switch the matcher off without a code change:
 
 Leave `FEATURE_JD_MATCHER` unset to keep the default on.
 
+### Supporting Statement Generator (₦10,000 / 7 days)
+
+The Supporting Statement Generator is on by default after deploy. It uses the same
+live Paystack secret already set on Railway. Checkout sends exactly `1000000` kobo,
+currency `NGN`, and metadata `service_code=supporting_statement_week`. The 7-day
+window starts at payment. A weekly or monthly CV pass does not unlock this service,
+and a supporting-statement payment does not unlock CV downloads.
+
+To switch it off without a code change:
+
+- Set `FEATURE_SUPPORTING_STATEMENT=false` on the host, or
+- Set `service_settings.feature_supporting_statement` to `0`
+
+Leave `FEATURE_SUPPORTING_STATEMENT` unset to keep the default on.
+
 ### Recommended Paystack dashboard settings
 
 These hosted payment pages do not currently send customers back to nextchaptercv.com.

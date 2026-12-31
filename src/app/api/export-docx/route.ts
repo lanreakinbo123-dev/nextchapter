@@ -26,9 +26,11 @@ export async function POST(req: NextRequest) {
       const kind =
         data.documentType === "statement_of_purpose"
           ? "Statement_of_Purpose"
-          : data.documentType === "personal_statement"
-            ? "Personal_Statement"
-            : "Cover_Letter";
+          : data.documentType === "supporting_statement"
+            ? "Supporting_Statement"
+            : data.documentType === "personal_statement"
+              ? "Personal_Statement"
+              : "Cover_Letter";
       baseName = `${data.fullName || kind}_${kind}_${template}`;
     } else {
       if (!body.content) {

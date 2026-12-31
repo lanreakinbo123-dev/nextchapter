@@ -181,3 +181,18 @@ CREATE TABLE IF NOT EXISTS jd_match_reports (
 );
 
 CREATE INDEX IF NOT EXISTS jd_match_reports_email_idx ON jd_match_reports (email, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS supporting_statements (
+  id SERIAL PRIMARY KEY,
+  email TEXT NOT NULL,
+  title TEXT NOT NULL,
+  job_title TEXT NOT NULL,
+  organisation TEXT,
+  template TEXT,
+  content TEXT NOT NULL,
+  payload TEXT NOT NULL,
+  created_at TIMESTAMP DEFAULT NOW() NOT NULL,
+  updated_at TIMESTAMP DEFAULT NOW() NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS supporting_statements_email_idx ON supporting_statements (email, updated_at DESC);

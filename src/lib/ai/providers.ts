@@ -235,7 +235,7 @@ export async function callFreeAi(messages: ChatMessage[], options: { temperature
   return { ...result, provider: "freeai" };
 }
 
-export function testDoubleResult(kind: "text" | "interview" | "ats" | "matcher", userContent: string): ProviderResult {
+export function testDoubleResult(kind: "text" | "interview" | "ats" | "matcher" | "supporting", userContent: string): ProviderResult {
   if (!isAiTestDoubleEnabled()) {
     throw new AiProviderError("AI test double is disabled.", "test_double_disabled", false);
   }
@@ -287,6 +287,27 @@ export function testDoubleResult(kind: "text" | "interview" | "ats" | "matcher",
           "What are the next steps in the process?",
         ],
       }),
+    };
+  }
+  if (kind === "supporting") {
+    const titleMatch = userContent.match(/Job title:\s*(.+)/i);
+    const jobTitle = titleMatch?.[1]?.trim() || "the advertised role";
+    return {
+      provider: "test-double",
+      model: "test-double",
+      promptTokens: 12,
+      completionTokens: 40,
+      totalTokens: 52,
+      text: [
+        `Supporting Statement for ${jobTitle}`,
+        "",
+        "I am applying for this role using only the experience and qualifications I have supplied.",
+        "",
+        "Essential criteria",
+        "Where the supplied evidence matches a criterion, I have used that real example. [Add evidence of any essential criterion that is not yet covered.]",
+        "",
+        "I would welcome the opportunity to discuss how my real experience fits this role.",
+      ].join("\n"),
     };
   }
   if (kind === "matcher") {

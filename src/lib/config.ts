@@ -92,6 +92,15 @@ export function isJdMatcherEnvEnabled(): boolean {
   return jdMatcherEnvOverride() !== false;
 }
 
+/** Explicit FEATURE_SUPPORTING_STATEMENT override. Null means the env var is unset. */
+export function supportingStatementEnvOverride(): boolean | null {
+  const raw = (process.env.FEATURE_SUPPORTING_STATEMENT || "").trim().toLowerCase();
+  if (!raw) return null;
+  if (raw === "0" || raw === "false" || raw === "no" || raw === "off") return false;
+  if (raw === "1" || raw === "true" || raw === "yes" || raw === "on") return true;
+  return null;
+}
+
 export const JD_MATCHER_SERVICE = {
   code: "jd_cv_matcher",
   amountKobo: 200_000,
@@ -101,10 +110,19 @@ export const JD_MATCHER_SERVICE = {
   regenWindowMs: 24 * 60 * 60 * 1000,
 } as const;
 
+export const SUPPORTING_STATEMENT_SERVICE = {
+  code: "supporting_statement_week",
+  amountKobo: 1_000_000,
+  amountNaira: 10_000,
+  label: "Supporting Statement Generator",
+  durationMs: 7 * 24 * 60 * 60 * 1000,
+} as const;
+
 export const SERVICE_CODES = {
   atsChecker: "ats_cv_checker",
   interviewPrep: "interview_preparation",
   jdMatcher: "jd_cv_matcher",
+  supportingStatement: "supporting_statement_week",
   weekly: "weekly",
   monthly: "monthly",
 } as const;
@@ -119,4 +137,6 @@ export const DEFAULT_SERVICE_SETTINGS = {
   feature_interview_prep: 1,
   feature_jd_matcher: 1,
   jd_matcher_price_naira: 2000,
+  feature_supporting_statement: 1,
+  supporting_statement_price_naira: 10000,
 } as const;
