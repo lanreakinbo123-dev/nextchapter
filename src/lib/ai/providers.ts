@@ -235,7 +235,7 @@ export async function callFreeAi(messages: ChatMessage[], options: { temperature
   return { ...result, provider: "freeai" };
 }
 
-export function testDoubleResult(kind: "text" | "interview" | "ats" | "matcher" | "supporting" | "linkedin", userContent: string): ProviderResult {
+export function testDoubleResult(kind: "text" | "interview" | "ats" | "matcher" | "supporting" | "linkedin" | "suggest", userContent: string): ProviderResult {
   if (!isAiTestDoubleEnabled()) {
     throw new AiProviderError("AI test double is disabled.", "test_double_disabled", false);
   }
@@ -348,6 +348,91 @@ export function testDoubleResult(kind: "text" | "interview" | "ats" | "matcher" 
         missingExperience: ["The job description asks for stakeholder reporting that is not clearly evidenced on the CV."],
         improvementNotes: ["Use the employer's keywords where they honestly describe your existing work."],
       }),
+    };
+  }
+  if (kind === "suggest") {
+    const typeMatch = userContent.match(/Suggestion type:\s*(\w+)/i);
+    const type = typeMatch?.[1] || "bullets";
+    const titleMatch = userContent.match(/Job title:\s*(.+)/i) || userContent.match(/Target role:\s*(.+)/i) || userContent.match(/Programme:\s*(.+)/i);
+    const role = titleMatch?.[1]?.trim() || "the advertised role";
+    const payload =
+      type === "skills"
+        ? {
+            items: [
+              "Communication",
+              "Teamwork",
+              "Microsoft Excel",
+              "Report writing",
+              "Problem solving",
+              "Time management",
+              "Customer service",
+              "Attention to detail",
+              "Organisation",
+              "Stakeholder updates",
+              "Record keeping",
+              "Adaptability",
+              role === "the advertised role" ? "Role support" : `${role} support`,
+            ],
+          }
+        : type === "summary"
+          ? {
+              items: [
+                `Professional with practical experience in ${role}, taken only from the details supplied.`,
+                `Organised applicant for ${role} who explains work clearly and follows through.`,
+                `Detail-focused applicant for ${role}, ready to contribute using real experience.`,
+                `Professional applicant for ${role} who does not invent achievements.`,
+              ],
+            }
+          : type === "cover_points"
+            ? {
+                openings: [
+                  `I am writing to apply for ${role}.`,
+                  `Please consider my application for ${role}.`,
+                  `I would like to be considered for ${role}.`,
+                ],
+                strengths: [
+                  "I explain my real experience clearly.",
+                  "I keep work accurate and on time.",
+                  "I work well with a team.",
+                  "I ask questions when a task is unclear.",
+                ],
+              }
+            : type === "statement_points"
+              ? {
+                  motivation: [
+                    `I want to study ${role} because it matches my current interests.`,
+                    "This programme is a clear next step from my existing education.",
+                    "I am applying to build knowledge I can use in real work.",
+                  ],
+                  goals: [
+                    "I want to finish the programme with evidence of careful work.",
+                    "I hope to use the course in a practical role afterwards.",
+                    "I aim to contribute to group work and keep improving.",
+                  ],
+                  experience: [
+                    "I will use only study, work, or service experience I actually completed.",
+                    "Where a module matches a real project, I will give that example.",
+                    "If a skill is still developing, I will say so.",
+                  ],
+                }
+              : {
+                  items: [
+                    `Carried out duties for ${role} accurately and on time.`,
+                    "Supported colleagues with clear written updates.",
+                    "Kept records organised so work could be checked later.",
+                    "Helped improve a routine task using methods actually used.",
+                    "Worked with a team to finish assigned tasks on time.",
+                    "Explained progress to a supervisor in plain language.",
+                    "Handled questions politely and followed up.",
+                  ],
+                };
+    return {
+      provider: "test-double",
+      model: "test-double",
+      promptTokens: 8,
+      completionTokens: 16,
+      totalTokens: 24,
+      text: JSON.stringify(payload),
     };
   }
   if (kind === "ats") {

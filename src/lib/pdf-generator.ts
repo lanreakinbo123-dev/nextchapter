@@ -1,6 +1,6 @@
 import jsPDF from "jspdf";
 
-import { CvData, CvTemplateId } from "./cv-templates";
+import { CvData, CvTemplateId, visibleCustomSections } from "./cv-templates";
 import { applyPdfFontScale, cvContentChars, planPageFill, plainContentChars, withPageFillScale } from "./page-fill";
 
 const PAGE_W = 595.28;
@@ -273,6 +273,16 @@ function renderSidebar(doc: jsPDF, d: CvData) {
     j.bullets.forEach((b) => bulletR(b));
     yR += 6;
   });
+  visibleCustomSections(d).forEach((section) => {
+    headR(section.heading);
+    const lines = wrap(doc, section.content, RW);
+    ensureR(lines.length * 11 + 8);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.setTextColor(80, 80, 90);
+    lines.forEach((ln, i) => doc.text(ln, RX, yR + i * 11));
+    yR += lines.length * 11 + 8;
+  });
 }
 
 function renderNavy(doc: jsPDF, d: CvData) {
@@ -405,6 +415,16 @@ function renderNavy(doc: jsPDF, d: CvData) {
     j.bullets.forEach((b) => bulletR(b));
     yR += 6;
   });
+  visibleCustomSections(d).forEach((section) => {
+    headR(section.heading);
+    const lines = wrap(doc, section.content, RW);
+    ensureR(lines.length * 11 + 8);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.setTextColor(80, 80, 90);
+    lines.forEach((ln, i) => doc.text(ln, RX, yR + i * 11));
+    yR += lines.length * 11 + 8;
+  });
 }
 
 function renderSerif(doc: jsPDF, d: CvData) {
@@ -517,6 +537,16 @@ function renderSerif(doc: jsPDF, d: CvData) {
       yR += lines.length * 10 + 2;
     });
     yR += 6;
+  });
+  visibleCustomSections(d).forEach((section) => {
+    headR(section.heading);
+    const lines = wrap(doc, section.content, colW);
+    ensureR(lines.length * 10 + 8);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    doc.setTextColor(80, 80, 90);
+    lines.forEach((ln, i) => doc.text(ln, RX, yR + i * 10));
+    yR += lines.length * 10 + 8;
   });
 }
 
@@ -657,6 +687,17 @@ function renderBanded(doc: jsPDF, d: CvData) {
     lines.forEach((ln, i) => doc.text(ln, x + 7, yS + i * 10));
     yS += lines.length * 10 + 2;
   });
+  y = Math.max(yE, yS) + 8;
+  visibleCustomSections(d).forEach((section) => {
+    band(section.heading);
+    const lines = wrap(doc, section.content, PAGE_W - 2 * M);
+    ensure(lines.length * 11 + 8);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8.5);
+    doc.setTextColor(80, 82, 90);
+    lines.forEach((ln, i) => doc.text(ln, M, y + i * 11));
+    y += lines.length * 11 + 8;
+  });
 }
 
 function renderClean(doc: jsPDF, d: CvData) {
@@ -776,6 +817,10 @@ function renderClean(doc: jsPDF, d: CvData) {
     doc.setTextColor(110, 112, 120);
     doc.text(clean(`${c.org}  •  ${c.period}`), M + 10, y);
     y += 13;
+  });
+  visibleCustomSections(d).forEach((item) => {
+    section(item.heading);
+    para(item.content);
   });
 }
 
@@ -898,6 +943,16 @@ function renderCompact(doc: jsPDF, d: CvData) {
     doc.setTextColor(110, 112, 120);
     doc.text(clean(`${c.org}  •  ${c.period}`), M + 10, y);
     y += 12;
+  });
+  visibleCustomSections(d).forEach((item) => {
+    section(item.heading);
+    const lines = wrap(doc, item.content, W);
+    ensure(lines.length * 11 + 6);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    doc.setTextColor(80, 82, 90);
+    lines.forEach((ln, i) => doc.text(ln, M, y + i * 11));
+    y += lines.length * 11 + 8;
   });
 }
 
@@ -1130,6 +1185,16 @@ function renderNavySidebar(doc: jsPDF, d: CvData) {
     }
     j.bullets.forEach((b) => bulletR(b));
     yR += 8;
+  });
+  visibleCustomSections(d).forEach((section) => {
+    headR(section.heading);
+    const lines = wrap(doc, section.content, RW);
+    ensureR(lines.length * 12 + 8);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.setTextColor(...BODY);
+    lines.forEach((ln, i) => doc.text(ln, RX, yR + i * 12));
+    yR += lines.length * 12 + 8;
   });
 }
 

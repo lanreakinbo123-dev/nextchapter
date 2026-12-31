@@ -11,7 +11,7 @@ import {
   TextRun,
   WidthType,
 } from "docx";
-import { CvData, CvTemplateId } from "./cv-templates";
+import { CvData, CvTemplateId, visibleCustomSections } from "./cv-templates";
 import { cvContentChars, planPageFill, plainContentChars, scaleFont, scaleSpacing, withPageFillScaleAsync } from "./page-fill";
 
 /* ------------------------------------------------------------------ */
@@ -366,6 +366,10 @@ async function createCvDocxUnscaled(data: CvData, template: CvTemplateId): Promi
                       p(c.name, { bold: true, size: 9.5, color: "1F2933", after: 10 }),
                       p([c.org, c.period].filter(Boolean).join(" · "), { size: 8.5, color: "6B7280", after: 90 }),
                     ]),
+                    ...visibleCustomSections(data).flatMap((section) => [
+                      ...nsHead(section.heading),
+                      p(section.content, { size: 9.5, color: "374151", after: 80 }),
+                    ]),
                   ],
                 }),
                 new TableCell({
@@ -416,6 +420,7 @@ async function createCvDocxUnscaled(data: CvData, template: CvTemplateId): Promi
             ...eduParas(data, { boldInst: true }),
             sideHead("Certifications"),
             ...certParas(data),
+            ...visibleCustomSections(data).flatMap((section) => [sideHead(section.heading), p(section.content, { size: 9.5, after: 80 })]),
           ],
           [
             sideHead("Profile"),
@@ -461,6 +466,7 @@ async function createCvDocxUnscaled(data: CvData, template: CvTemplateId): Promi
             ...eduParas(data),
             sideHead("Certifications"),
             ...certParas(data),
+            ...visibleCustomSections(data).flatMap((section) => [sideHead(section.heading), p(section.content, { size: 9.5, after: 80 })]),
           ],
           [
             sideHead("Summary"),
@@ -493,6 +499,7 @@ async function createCvDocxUnscaled(data: CvData, template: CvTemplateId): Promi
             ...data.skills.map((s) => p("» " + s, { size: 9, color: "4B5563", after: 50 })),
             sideHead("Certification"),
             ...certParas(data),
+            ...visibleCustomSections(data).flatMap((section) => [sideHead(section.heading), p(section.content, { size: 9.5, after: 80 })]),
           ],
           [
             sideHead("About Me"),
@@ -557,6 +564,10 @@ async function createCvDocxUnscaled(data: CvData, template: CvTemplateId): Promi
           ],
         })
       );
+      visibleCustomSections(data).forEach((section) => {
+        children.push(band(section.heading));
+        children.push(p(section.content, { size: 9.5 }));
+      });
       break;
     }
     case "clean": {
@@ -573,6 +584,10 @@ async function createCvDocxUnscaled(data: CvData, template: CvTemplateId): Promi
       children.push(...eduParas(data));
       children.push(heading("Certifications"));
       children.push(...certParas(data, 9.5));
+      visibleCustomSections(data).forEach((section) => {
+        children.push(heading(section.heading));
+        children.push(p(section.content, { size: 9.5 }));
+      });
       break;
     }
     case "compact": {
@@ -605,6 +620,10 @@ async function createCvDocxUnscaled(data: CvData, template: CvTemplateId): Promi
       children.push(...eduParas(data));
       children.push(cHead("Certifications"));
       children.push(...certParas(data, 9));
+      visibleCustomSections(data).forEach((section) => {
+        children.push(cHead(section.heading));
+        children.push(p(section.content, { size: 9 }));
+      });
       break;
     }
   }

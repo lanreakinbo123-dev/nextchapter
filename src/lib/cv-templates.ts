@@ -20,6 +20,11 @@ export interface CvCertification {
   period: string;
 }
 
+export interface CvCustomSection {
+  heading: string;
+  content: string;
+}
+
 export interface CvData {
   fullName: string;
   title: string;
@@ -32,6 +37,11 @@ export interface CvData {
   experience: CvExperience[];
   education: CvEducation[];
   certifications: CvCertification[];
+  customSections?: CvCustomSection[];
+}
+
+export function visibleCustomSections(data: CvData): CvCustomSection[] {
+  return (data.customSections || []).filter((section) => section.heading.trim() && section.content.trim());
 }
 
 export interface CvTemplateMeta {

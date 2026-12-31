@@ -24,6 +24,8 @@ assert.equal(experienceLevelFromChoice("10+"), "senior");
 const cvSteps = stepsForDocument("cv", "create");
 assert.deepEqual(cvSteps.slice(0, 4), ["start", "experience", "template", "contact"]);
 assert.equal(cvSteps.at(-1), "finalise");
+assert.ok(cvSteps.includes("custom"));
+assert.equal(cvSteps[cvSteps.indexOf("extras") + 1], "custom");
 assert.ok(stepsForDocument("cv", "upload").includes("upload"));
 assert.deepEqual(stepsForDocument("cover_letter")[0], "target");
 assert.deepEqual(stepsForDocument("personal_statement")[0], "programme");
@@ -73,5 +75,13 @@ assert.ok(readFileSync("src/components/AuthPanel.tsx", "utf8").includes("Continu
 assert.ok(readFileSync("src/components/builder/BuilderWizard.tsx", "utf8").includes("Pick a CV template"));
 assert.ok(readFileSync("src/components/builder/BuilderWizard.tsx", "utf8").includes("aspect-[210/297]"));
 assert.ok(readFileSync("src/components/builder/BuilderWizard.tsx", "utf8").includes("Choose later"));
+assert.ok(readFileSync("src/components/builder/BuilderWizard.tsx", "utf8").includes("Suggest bullet points"));
+assert.ok(readFileSync("src/components/builder/BuilderWizard.tsx", "utf8").includes("Currently work here"));
+assert.ok(readFileSync("src/components/builder/BuilderWizard.tsx", "utf8").includes("Certifications"));
+assert.ok(readFileSync("src/components/builder/BuilderWizard.tsx", "utf8").includes("Custom sections"));
+assert.ok(readFileSync("src/components/builder/BuilderFields.tsx", "utf8").includes('role="combobox"'));
+assert.ok(readFileSync("src/components/builder/BuilderFields.tsx", "utf8").includes("<select"));
+assert.ok(readFileSync("src/lib/builder-options.ts", "utf8").includes("SSCE/WAEC/NECO"));
+assert.ok(readFileSync("src/lib/builder-options.ts", "utf8").includes("Bachelor of Social Sciences (BSSc)"));
 
 console.log("All builder unit checks passed.");
