@@ -77,7 +77,7 @@ export function ImpactPreview({ d, accent }: { d: CvData; accent?: string }) {
   const extras = leftoverCustomSections(d, ["Languages", "Language", "Awards", "Award", "Achievement", "Achievements"]);
   return (
     <div className="bg-white text-slate-800 px-6 py-6 font-sans">
-      <h1 className="text-[26px] font-black tracking-wide uppercase leading-none">{d.fullName}</h1>
+      <p className="text-[26px] font-black tracking-wide uppercase leading-none">{d.fullName}</p>
       <p className="mt-1.5 text-[11px] font-semibold" style={{ color: colour }}>
         {headlineSpecialisms(d)}
       </p>
@@ -187,9 +187,9 @@ export function ElegantPreview({ d, accent }: { d: CvData; accent?: string }) {
   return (
     <div className="bg-[#F7F3EC] text-slate-800 px-6 py-7 font-sans">
       <div className="text-center">
-        <h1 className="text-[22px] tracking-[0.38em] uppercase">
+        <p className="text-[22px] tracking-[0.38em] uppercase">
           <span className="font-light">{first}</span> <span className="font-bold">{last}</span>
-        </h1>
+        </p>
         <p className="mt-2 text-[10px] tracking-[0.32em] uppercase text-slate-500">{d.title}</p>
         <div className="mt-3 h-px w-full" style={{ background: colour }} />
       </div>
@@ -271,11 +271,11 @@ export function TimelinePreview({ d, accent }: { d: CvData; accent?: string }) {
     <div className="bg-[#F3F4F6] text-slate-800 px-6 py-6 font-sans">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-[26px] font-black uppercase leading-[0.95]">
+          <p className="text-[26px] font-black uppercase leading-[0.95]">
             {first}
             <br />
             {last || first}
-          </h1>
+          </p>
           <p className="mt-2 text-[10px] tracking-[0.22em] uppercase text-slate-500">{d.title}</p>
         </div>
         <ContactBits d={d} accent={colour} />
@@ -376,11 +376,11 @@ export function AccentSidebarPreview({ d, accent }: { d: CvData; accent?: string
   return (
     <div className="bg-white text-slate-800 font-sans grid grid-cols-[32%_68%] gap-4 min-h-[640px]">
       <aside className="bg-[#F3F4F6] px-4 py-6 flex flex-col">
-        <h1 className="text-[22px] leading-tight">
+        <p className="text-[22px] leading-tight">
           <span className="font-light">{first}</span>
           <br />
           <span className="font-bold">{last || first}</span>
-        </h1>
+        </p>
         <p className="mt-1 text-[10px] tracking-[0.18em] uppercase text-slate-500">{d.title}</p>
         <div className="mt-3 h-px w-12" style={{ background: colour }} />
         <h3 className="mt-4 text-[10px] font-bold tracking-[0.18em] uppercase">Profile</h3>
@@ -503,11 +503,11 @@ export function RightRailPreview({ d, accent }: { d: CvData; accent?: string }) 
     <div className="bg-[#F3F4F6] text-slate-800 px-6 py-6 font-sans">
       <div className="grid grid-cols-[70%_30%] gap-4">
         <div className="pr-5">
-          <h1 className="text-[30px] font-black uppercase leading-[0.92]">
+          <p className="text-[30px] font-black uppercase leading-[0.92]">
             {first}
             <br />
             {last || first}
-          </h1>
+          </p>
           <p className="mt-2 text-[11px] text-slate-600">{d.title}</p>
           <h3 className="mt-5 text-[11px] font-bold tracking-[0.16em] uppercase">Profile</h3>
           <p className="mt-1 text-[10.5px] leading-relaxed">{d.profile}</p>

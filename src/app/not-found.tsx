@@ -1,7 +1,13 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import Footer from "@/components/Footer";
 import InnerPageHeader from "@/components/InnerPageHeader";
 import LayoutThemeBar from "@/components/LayoutThemeBar";
+
+export const metadata: Metadata = {
+  title: "Page not found | Next Chapter",
+  robots: { index: false, follow: false },
+};
 
 export default function NotFound() {
   return (

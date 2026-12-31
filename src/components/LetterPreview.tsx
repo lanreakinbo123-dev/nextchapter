@@ -47,7 +47,7 @@ function SidebarLetter({ d }: { d: LetterData }) {
     <div className="font-sans text-slate-800">
       <div className="grid grid-cols-[34%_66%] gap-4 min-h-[480px]">
         <div className="bg-slate-50 p-5 text-[10.5px] leading-relaxed">
-          <h1 className="text-lg font-semibold tracking-[0.18em] text-slate-700 uppercase leading-snug">{d.fullName}</h1>
+          <p className="text-lg font-semibold tracking-[0.18em] text-slate-700 uppercase leading-snug">{d.fullName}</p>
           <div className="mt-3 space-y-1.5">
             {contactLines(d).map((row, index) => (
               <div key={index} className="flex items-start gap-2 py-0.5">
@@ -69,7 +69,7 @@ function NavyLetter({ d }: { d: LetterData }) {
   return (
     <div className="font-sans text-slate-800">
       <div className="bg-[#17304C] text-center py-7 px-6">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-[0.25em] text-white uppercase">{d.fullName}</h1>
+        <p className="text-2xl sm:text-3xl font-bold tracking-[0.25em] text-white uppercase">{d.fullName}</p>
         <div className="mt-3 space-y-0.5 text-[11px] tracking-[0.08em] text-[#D9B45B]">
           {d.address && <div>{d.address}</div>}
           {d.phone && <div>{d.phone}</div>}
@@ -87,7 +87,7 @@ function SerifLetter({ d }: { d: LetterData }) {
   return (
     <div className="text-slate-800">
       <div className="pt-8 pb-3 text-center px-6">
-        <h1 className="font-serif text-3xl sm:text-4xl tracking-[0.25em] text-slate-900">{d.fullName.toUpperCase()}</h1>
+        <p className="font-serif text-3xl sm:text-4xl tracking-[0.25em] text-slate-900">{d.fullName.toUpperCase()}</p>
         <div className="mt-3 space-y-0.5 font-serif text-[12px] text-slate-600">
           {d.address && <div>{d.address}</div>}
           {d.phone && <div>{d.phone}</div>}
@@ -105,7 +105,7 @@ function SerifLetter({ d }: { d: LetterData }) {
 function BandedLetter({ d }: { d: LetterData }) {
   return (
     <div className="font-sans text-slate-800 px-6 py-7">
-      <h1 className="text-center text-2xl sm:text-3xl font-light tracking-[0.3em] text-slate-600 uppercase">{d.fullName}</h1>
+      <p className="text-center text-2xl sm:text-3xl font-light tracking-[0.3em] text-slate-600 uppercase">{d.fullName}</p>
       <div className="mt-3 text-center text-[11px] text-slate-500 space-y-0.5">
         {d.address && <div>{d.address}</div>}
         {d.phone && <div>{d.phone}</div>}
@@ -120,7 +120,7 @@ function BandedLetter({ d }: { d: LetterData }) {
 function CleanLetter({ d }: { d: LetterData }) {
   return (
     <div className="font-sans text-slate-800 px-7 py-7">
-      <h1 className="text-2xl font-bold text-slate-900">{d.fullName}</h1>
+      <p className="text-2xl font-bold text-slate-900">{d.fullName}</p>
       <div className="mt-1.5 text-[11px] text-slate-500 leading-relaxed">
         {d.address && <div>{d.address}</div>}
         {d.phone && <div>{d.phone}</div>}
@@ -138,7 +138,7 @@ function CompactLetter({ d }: { d: LetterData }) {
     <div className="font-sans text-slate-800">
       <div className="h-1.5 bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600" />
       <div className="px-6 py-4">
-        <h1 className="text-xl font-extrabold tracking-tight text-slate-900">{d.fullName}</h1>
+        <p className="text-xl font-extrabold tracking-tight text-slate-900">{d.fullName}</p>
         <div className="mt-1.5 text-[10.5px] text-slate-600 leading-relaxed">
           {d.address && <div>{d.address}</div>}
           {d.phone && <div>{d.phone}</div>}

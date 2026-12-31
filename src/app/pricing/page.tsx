@@ -1,19 +1,14 @@
-"use client";
+import JsonLd from "@/components/JsonLd";
+import PricingPage from "@/components/PricingPage";
+import { PAGE_SEO, pageMetadata, pricingJsonLd } from "@/lib/seo";
 
-import Pricing from "@/components/Pricing";
-import Footer from "@/components/Footer";
-import LayoutThemeBar from "@/components/LayoutThemeBar";
-import Navbar from "@/components/Navbar";
+export const metadata = pageMetadata(PAGE_SEO.pricing);
 
-export default function PricingPage() {
+export default function PricingRoute() {
   return (
-    <main className="min-h-screen bg-[#070b18] text-slate-100 flex flex-col selection:bg-amber-500 selection:text-white">
-      <LayoutThemeBar />
-      <Navbar onOpenPricingModal={() => undefined} />
-      <div className="pt-24">
-        <Pricing onScrollToStudio={() => { window.location.href = "/build/cv"; }} />
-      </div>
-      <Footer />
-    </main>
+    <>
+      <JsonLd data={pricingJsonLd()} />
+      <PricingPage />
+    </>
   );
 }

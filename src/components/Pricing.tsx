@@ -107,9 +107,9 @@ export default function Pricing({ onScrollToStudio }: PricingProps) {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="text-center max-w-2xl mx-auto mb-10">
-          <h2 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
+          <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
             Simple pricing
-          </h2>
+          </h1>
           <p className="mt-3 text-base text-slate-300">
             Weekly pass ₦5,000. Monthly pass ₦20,000. Both unlock PDF and Word downloads.
           </p>

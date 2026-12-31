@@ -1,13 +1,9 @@
-import type { Metadata } from "next";
 import Footer from "@/components/Footer";
 import InnerPageHeader from "@/components/InnerPageHeader";
 import LayoutThemeBar from "@/components/LayoutThemeBar";
+import { PAGE_SEO, pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Privacy Policy | Next Chapter",
-  description:
-    "How Next Chapter collects and uses your name, email, phone, address, and CV content on nextchaptercv.com.",
-};
+export const metadata = pageMetadata(PAGE_SEO.privacy);
 
 const CONTACT_EMAIL = "mynextchapter4u@gmail.com";
 

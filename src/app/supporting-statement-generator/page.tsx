@@ -1,18 +1,16 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import SupportingStatementGenerator from "@/components/SupportingStatementGenerator";
 import Footer from "@/components/Footer";
+import JsonLd from "@/components/JsonLd";
 import LayoutThemeBar from "@/components/LayoutThemeBar";
 import InnerPageHeader from "@/components/InnerPageHeader";
 import { isSupportingStatementEnabled } from "@/lib/phase3-db";
+import { PAGE_SEO, faqJsonLd, pageMetadata, productJsonLd } from "@/lib/seo";
 import { SUPPORTING_STATEMENT_PASS_COPY } from "@/lib/supporting-statement-copy";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Supporting Statement Generator | Next Chapter",
-  description: "Create a supporting statement for any role, sector, or country. ₦10,000 buys a 7-day pass with editable preview and PDF or Word download.",
-};
+export const metadata = pageMetadata(PAGE_SEO.supportingStatement);
 
 const FAQS = [
   { question: "What does ₦10,000 buy?", answer: SUPPORTING_STATEMENT_PASS_COPY },
@@ -28,24 +26,20 @@ const FAQS = [
 
 export default async function SupportingStatementGeneratorPage() {
   const enabled = await isSupportingStatementEnabled();
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    name: "Supporting Statement Generator",
-    description: "Generate a supporting statement for any role, sector, or country.",
-    brand: { "@type": "Brand", name: "Next Chapter" },
-    offers: {
-      "@type": "Offer",
-      priceCurrency: "NGN",
-      price: "10000",
-      availability: enabled ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-      url: "https://nextchaptercv.com/supporting-statement-generator",
-    },
-  };
-
   return (
     <main className="min-h-screen bg-[#070b18] text-slate-100 flex flex-col">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <JsonLd
+        data={[
+          productJsonLd({
+            name: "Supporting Statement Generator",
+            description: "Generate a supporting statement for any role, sector, or country.",
+            price: "10000",
+            path: "/supporting-statement-generator",
+            available: enabled,
+          }),
+          faqJsonLd(FAQS),
+        ]}
+      />
       <LayoutThemeBar />
       <InnerPageHeader />
       <section className="flex-1 max-w-5xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-12">

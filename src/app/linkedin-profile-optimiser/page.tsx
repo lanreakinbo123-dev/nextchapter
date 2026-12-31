@@ -1,18 +1,16 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import LinkedInOptimiser from "@/components/LinkedInOptimiser";
 import Footer from "@/components/Footer";
+import JsonLd from "@/components/JsonLd";
 import LayoutThemeBar from "@/components/LayoutThemeBar";
 import InnerPageHeader from "@/components/InnerPageHeader";
 import { isLinkedInOptimiserEnabled } from "@/lib/phase4-db";
+import { PAGE_SEO, faqJsonLd, pageMetadata, productJsonLd } from "@/lib/seo";
 import { LINKEDIN_OPTIMISER_PASS_COPY, LINKEDIN_OPTIMISER_PRIVACY } from "@/lib/linkedin-optimiser-copy";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "LinkedIn Profile Optimiser | Next Chapter",
-  description: "Optimise a LinkedIn headline, About section, experience, skills, and keywords. ₦5,000 buys a 7-day pass. Never enter a LinkedIn password.",
-};
+export const metadata = pageMetadata(PAGE_SEO.linkedin);
 
 const FAQS = [
   { question: "What does ₦5,000 buy?", answer: LINKEDIN_OPTIMISER_PASS_COPY },
@@ -25,24 +23,20 @@ const FAQS = [
 
 export default async function LinkedInProfileOptimiserPage() {
   const enabled = await isLinkedInOptimiserEnabled();
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    name: "LinkedIn Profile Optimiser",
-    description: "Optimise a LinkedIn profile from pasted text, a CV, or professional experience.",
-    brand: { "@type": "Brand", name: "Next Chapter" },
-    offers: {
-      "@type": "Offer",
-      priceCurrency: "NGN",
-      price: "5000",
-      availability: enabled ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-      url: "https://nextchaptercv.com/linkedin-profile-optimiser",
-    },
-  };
-
   return (
     <main className="min-h-screen bg-[#070b18] text-slate-100 flex flex-col">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <JsonLd
+        data={[
+          productJsonLd({
+            name: "LinkedIn Profile Optimiser",
+            description: "Optimise a LinkedIn profile from pasted text, a CV, or professional experience.",
+            price: "5000",
+            path: "/linkedin-profile-optimiser",
+            available: enabled,
+          }),
+          faqJsonLd(FAQS),
+        ]}
+      />
       <LayoutThemeBar />
       <InnerPageHeader />
       <section className="flex-1 max-w-5xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-12">
