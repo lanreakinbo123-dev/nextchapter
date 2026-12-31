@@ -33,7 +33,7 @@ export function NavySidebarLetter({ data }: { data: LetterData }) {
   return (
     <div className="font-sans text-slate-800">
       <div className="bg-[#1D395D] px-6 py-5 text-white">
-        <h1 className="text-2xl font-bold">{data.fullName}</h1>
+        <p className="text-2xl font-bold">{data.fullName}</p>
         {data.title ? <p className="mt-1 text-[11px] text-[#C5D4E6]">{data.title}</p> : null}
         <div className="mt-2 h-[2px] w-9 bg-[#C8A35E]" />
       </div>
@@ -52,7 +52,7 @@ export function NavySidebarLetter({ data }: { data: LetterData }) {
 export function ImpactLetter({ data, accent = "#2563EB" }: { data: LetterData; accent?: string }) {
   return (
     <div className="bg-white px-6 py-6 font-sans text-slate-800">
-      <h1 className="text-[24px] font-black uppercase">{data.fullName}</h1>
+      <p className="text-[24px] font-black uppercase">{data.fullName}</p>
       {data.title ? (
         <p className="mt-1 text-[11px] font-semibold" style={{ color: accent }}>
           {data.title}
@@ -72,9 +72,9 @@ export function ElegantLetter({ data, accent = "#B08D57" }: { data: LetterData; 
   return (
     <div className="bg-[#F7F3EC] px-6 py-7 font-sans text-slate-800">
       <div className="text-center">
-        <h1 className="text-[20px] tracking-[0.34em] uppercase">
+        <p className="text-[20px] tracking-[0.34em] uppercase">
           <span className="font-light">{first}</span> <span className="font-bold">{last}</span>
-        </h1>
+        </p>
         {data.title ? <p className="mt-2 text-[10px] tracking-[0.28em] uppercase text-slate-500">{data.title}</p> : null}
         <div className="mt-3 h-px w-full" style={{ background: accent }} />
       </div>
@@ -96,11 +96,11 @@ export function TimelineLetter({ data }: { data: LetterData }) {
     <div className="bg-[#F3F4F6] px-6 py-6 font-sans text-slate-800">
       <div className="flex justify-between gap-4">
         <div>
-          <h1 className="text-[24px] font-black uppercase leading-[0.95]">
+          <p className="text-[24px] font-black uppercase leading-[0.95]">
             {first}
             <br />
             {last || first}
-          </h1>
+          </p>
           {data.title ? <p className="mt-2 text-[10px] tracking-[0.2em] uppercase text-slate-500">{data.title}</p> : null}
         </div>
         <Contacts data={data} className="text-right" />
@@ -118,11 +118,11 @@ export function AccentSidebarLetter({ data, accent = "#C8A35E" }: { data: Letter
   return (
     <div className="grid min-h-[560px] grid-cols-[32%_68%] gap-4 bg-white font-sans text-slate-800">
       <aside className="bg-[#F3F4F6] px-4 py-6">
-        <h1 className="text-[20px] leading-tight">
+        <p className="text-[20px] leading-tight">
           <span className="font-light">{first}</span>
           <br />
           <span className="font-bold">{last || first}</span>
-        </h1>
+        </p>
         {data.title ? <p className="mt-1 text-[10px] uppercase tracking-[0.16em] text-slate-500">{data.title}</p> : null}
         <div className="mt-3 h-px w-12" style={{ background: accent }} />
         <Contacts data={data} className="mt-4" />
@@ -140,11 +140,11 @@ export function RightRailLetter({ data }: { data: LetterData }) {
     <div className="bg-[#F3F4F6] px-6 py-6 font-sans text-slate-800">
       <div className="grid grid-cols-[70%_30%] gap-4">
         <div className="pr-5">
-          <h1 className="text-[28px] font-black uppercase leading-[0.92]">
+          <p className="text-[28px] font-black uppercase leading-[0.92]">
             {first}
             <br />
             {last || first}
-          </h1>
+          </p>
           {data.title ? <p className="mt-2 text-[11px] text-slate-600">{data.title}</p> : null}
           <div className="mt-5">
             <Body data={data} />

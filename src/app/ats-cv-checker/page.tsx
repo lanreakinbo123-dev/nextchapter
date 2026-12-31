@@ -1,13 +1,10 @@
-import type { Metadata } from "next";
 import AtsChecker from "@/components/AtsChecker";
 import Footer from "@/components/Footer";
 import InnerPageHeader from "@/components/InnerPageHeader";
 import LayoutThemeBar from "@/components/LayoutThemeBar";
+import { PAGE_SEO, pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Free ATS CV Checker | Next Chapter",
-  description: "Upload a PDF or Word CV for a free ATS readiness check, score rubric, and practical recommendations. No account or payment required.",
-};
+export const metadata = pageMetadata(PAGE_SEO.ats);
 
 export default function AtsCvCheckerPage() {
   return (

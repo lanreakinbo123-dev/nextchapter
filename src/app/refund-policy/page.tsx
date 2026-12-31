@@ -1,12 +1,9 @@
-import type { Metadata } from "next";
 import Footer from "@/components/Footer";
 import InnerPageHeader from "@/components/InnerPageHeader";
 import LayoutThemeBar from "@/components/LayoutThemeBar";
+import { PAGE_SEO, pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "24-hour money-back guarantee | Next Chapter",
-  description: "How to claim the Next Chapter 24-hour money-back guarantee.",
-};
+export const metadata = pageMetadata(PAGE_SEO.refund);
 
 const CONTACT_EMAIL = "mynextchapter4u@gmail.com";
 

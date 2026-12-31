@@ -351,12 +351,12 @@ export default function BuilderWizard({ documentType }: { documentType: BuilderD
                   {experienceHeading(draft.experienceChoice, draft.experienceLevel)}
                 </p>
               ) : null}
-              <h1 className="mt-2 text-3xl sm:text-4xl font-black text-white">
+              <h2 className="mt-2 text-3xl sm:text-4xl font-black text-white">
                 {documentType === "cv" ? "Pick a CV template" : "Pick a template"}
-              </h1>
+              </h2>
             </div>
           ) : (
-            <h1 className="text-3xl sm:text-4xl font-black text-white">{title}</h1>
+            <h2 className="text-3xl sm:text-4xl font-black text-white">{title}</h2>
           )}
 
           {step === "start" && (

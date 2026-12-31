@@ -72,7 +72,7 @@ function SidebarT({ d }: { d: CvData }) {
   return (
     <div className="font-sans text-slate-800">
       <div className="pt-8 pb-4 text-center px-6">
-        <h1 className="text-2xl sm:text-3xl font-semibold tracking-[0.3em] text-slate-700 uppercase">{d.fullName}</h1>
+        <p className="text-2xl sm:text-3xl font-semibold tracking-[0.3em] text-slate-700 uppercase">{d.fullName}</p>
         <p className="mt-2 text-[11px] tracking-[0.35em] text-slate-400 uppercase">{d.title}</p>
       </div>
       <div className="mx-4 border-t border-slate-300" />
@@ -146,7 +146,7 @@ function NavySidebarT({ d }: { d: CvData }) {
   return (
     <div className="font-sans text-[#2F333A]">
       <div className="bg-[#1D395D] px-7 sm:px-9 pt-8 pb-6">
-        <h1 className="text-[28px] sm:text-[32px] font-bold leading-tight text-white">{d.fullName}</h1>
+        <p className="text-[28px] sm:text-[32px] font-bold leading-tight text-white">{d.fullName}</p>
         {d.title && <p className="mt-1.5 text-[13px] text-[#C5D4E6]">{d.title}</p>}
         <div className="h-[2.5px] w-9 bg-[#C8A35E] mt-3" />
         {contacts.length > 0 && (
@@ -217,7 +217,7 @@ function NavyT({ d }: { d: CvData }) {
   return (
     <div className="font-sans text-slate-800">
       <div className="bg-[#17304C] text-center py-7 px-6">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-[0.25em] text-white uppercase">{d.fullName}</h1>
+        <p className="text-2xl sm:text-3xl font-bold tracking-[0.25em] text-white uppercase">{d.fullName}</p>
         <p className="mt-2 text-[11px] tracking-[0.3em] text-[#D9B45B] uppercase">{d.title}</p>
       </div>
       <div className="grid grid-cols-[33%_67%] gap-4 min-h-[420px]">
@@ -285,7 +285,7 @@ function SerifT({ d }: { d: CvData }) {
   return (
     <div className="text-slate-800">
       <div className="pt-8 pb-4 text-center px-6">
-        <h1 className="font-serif text-3xl sm:text-4xl tracking-[0.25em] text-slate-900">{d.fullName.toUpperCase()}</h1>
+        <p className="font-serif text-3xl sm:text-4xl tracking-[0.25em] text-slate-900">{d.fullName.toUpperCase()}</p>
       </div>
       <div className="mx-6 border-b border-slate-300 mb-5" />
       <div className="grid grid-cols-2 gap-8 px-6 min-h-[420px] text-[10.5px] leading-relaxed">
@@ -364,7 +364,7 @@ function BandedT({ d }: { d: CvData }) {
   );
   return (
     <div className="font-sans text-slate-800 px-6 py-7">
-      <h1 className="text-center text-2xl sm:text-3xl font-light tracking-[0.3em] text-slate-600 uppercase">{d.fullName}</h1>
+      <p className="text-center text-2xl sm:text-3xl font-light tracking-[0.3em] text-slate-600 uppercase">{d.fullName}</p>
       <p className="text-center text-[10px] tracking-[0.3em] text-slate-400 uppercase mt-1.5">{d.title}</p>
 
       <Band>Contact Info</Band>
@@ -426,7 +426,7 @@ function CleanT({ d }: { d: CvData }) {
     <div className="font-sans text-slate-800 px-7 py-7">
       <div className="flex items-end justify-between flex-wrap gap-2">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">{d.fullName}</h1>
+          <p className="text-2xl font-bold text-slate-900">{d.fullName}</p>
           <p className="text-[11px] font-semibold text-emerald-700 tracking-wide uppercase mt-0.5">{d.title}</p>
         </div>
         <div className="text-[10px] text-slate-500 text-right leading-relaxed">
@@ -492,7 +492,7 @@ function CompactT({ d }: { d: CvData }) {
     <div className="font-sans text-slate-800">
       <div className="h-1.5 bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600" />
       <div className="px-6 py-4">
-        <h1 className="text-xl font-extrabold tracking-tight text-slate-900">{d.fullName}</h1>
+        <p className="text-xl font-extrabold tracking-tight text-slate-900">{d.fullName}</p>
         <p className="text-[10px] font-bold text-emerald-700 uppercase tracking-[0.22em]">{d.title}</p>
         <div className="flex flex-wrap gap-1.5 mt-2.5">
           {contactRows(d).map((r, i) => (
