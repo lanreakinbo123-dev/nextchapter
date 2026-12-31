@@ -7,6 +7,7 @@ import SiteLogo from "@/components/SiteLogo";
 
 export default function Footer() {
   const [jdMatcherEnabled, setJdMatcherEnabled] = useState(false);
+  const [supportingStatementEnabled, setSupportingStatementEnabled] = useState(false);
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -14,8 +15,14 @@ export default function Footer() {
   useEffect(() => {
     void fetch("/api/service-config")
       .then((res) => res.json())
-      .then((data) => setJdMatcherEnabled(Boolean(data.jdMatcher)))
-      .catch(() => setJdMatcherEnabled(false));
+      .then((data) => {
+        setJdMatcherEnabled(Boolean(data.jdMatcher));
+        setSupportingStatementEnabled(Boolean(data.supportingStatement));
+      })
+      .catch(() => {
+        setJdMatcherEnabled(false);
+        setSupportingStatementEnabled(false);
+      });
   }, []);
 
   return (
@@ -32,6 +39,9 @@ export default function Footer() {
             <Link href="/interview-preparation" className="hover:text-amber-400 transition-colors">Interview Preparation</Link>
             {jdMatcherEnabled ? (
               <Link href="/job-description-cv-matcher" className="hover:text-amber-400 transition-colors">CV Matcher · ₦2,000</Link>
+            ) : null}
+            {supportingStatementEnabled ? (
+              <Link href="/supporting-statement-generator" className="hover:text-amber-400 transition-colors">Supporting Statement · ₦10,000</Link>
             ) : null}
             <Link href="/#faq" className="hover:text-amber-400 transition-colors">FAQ</Link>
             <Link href="/privacy" className="hover:text-amber-400 transition-colors">Privacy</Link>

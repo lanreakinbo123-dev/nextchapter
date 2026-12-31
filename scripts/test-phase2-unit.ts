@@ -31,6 +31,7 @@ async function main() {
   assert.equal(planFromAmounts(500_000, 500_000), "weekly", "₦5,000 remains a weekly pass");
   assert.equal(planFromAmounts(700_000, 700_000), "weekly", "legacy ₦7,000 remains a weekly pass");
   assert.equal(planFromAmounts(2_000_000, 2_000_000), "monthly", "₦20,000 remains a monthly pass");
+  assert.equal(planFromAmounts(1_000_000, 1_000_000), null, "₦10,000 is never treated as a weekly CV pass");
   assert.equal(isJdMatcherAmount(200_000), true);
   assert.equal(isJdMatcherAmount(500_000), false);
   assert.equal(isJdMatcherTransaction({ amount: 200_000, requested_amount: 200_000 }), true);

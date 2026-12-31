@@ -91,6 +91,13 @@ export function isJdMatcherAmount(value: number): boolean {
   return value >= JD_MATCHER_AMOUNT_KOBO && value < PLANS.weekly.amountKobo;
 }
 
+/** ₦10,000 supporting-statement passes sit between the weekly and monthly CV passes. */
+export const SUPPORTING_STATEMENT_AMOUNT_KOBO = 1_000_000;
+
+export function isSupportingStatementAmount(value: number): boolean {
+  return value >= SUPPORTING_STATEMENT_AMOUNT_KOBO && value < PLANS.monthly.amountKobo;
+}
+
 export function metadataServiceCode(tx: { metadata?: unknown } | null | undefined): string {
   const metadata = tx?.metadata;
   if (!metadata) return "";
@@ -120,10 +127,21 @@ export function isJdMatcherTransaction(tx: {
   return amounts.some((value) => isJdMatcherAmount(value));
 }
 
+export function isSupportingStatementTransaction(tx: {
+  amount?: number;
+  requested_amount?: number;
+  metadata?: unknown;
+} | null | undefined): boolean {
+  if (!tx) return false;
+  if (metadataServiceCode(tx) === "supporting_statement_week") return true;
+  const amounts = [tx.requested_amount, tx.amount].filter((n): n is number => typeof n === "number" && n > 0);
+  return amounts.some((value) => isSupportingStatementAmount(value));
+}
+
 export function planFromAmounts(amount?: number | null, requestedAmount?: number | null): PlanId | null {
   const candidates = [requestedAmount, amount].filter((n): n is number => typeof n === "number" && n > 0);
-  // Never treat a ₦2,000 matcher payment as a weekly or monthly pass.
-  if (candidates.some((value) => isJdMatcherAmount(value))) return null;
+  // Never treat a ₦2,000 matcher payment or a ₦10,000 supporting-statement pass as a CV plan.
+  if (candidates.some((value) => isJdMatcherAmount(value) || isSupportingStatementAmount(value))) return null;
   for (const value of candidates) {
     if (value === PLANS.monthly.amountKobo) return "monthly";
     if (isWeeklyAmount(value)) return "weekly";
@@ -131,7 +149,7 @@ export function planFromAmounts(amount?: number | null, requestedAmount?: number
   // Customer-paid Paystack fees can make `amount` slightly higher than the plan price.
   const basis = candidates[0];
   if (!basis) return null;
-  if (isJdMatcherAmount(basis)) return null;
+  if (isJdMatcherAmount(basis) || isSupportingStatementAmount(basis)) return null;
   if (basis >= PLANS.monthly.amountKobo && basis < Math.round(PLANS.monthly.amountKobo * 1.15)) {
     return "monthly";
   }
@@ -157,6 +175,9 @@ export function accessFromTransaction(tx: PaystackTransaction): PaidAccess | { e
   }
   if (isJdMatcherTransaction(tx)) {
     return { error: "This payment is for the Job Description CV Matcher, not a weekly or monthly pass." };
+  }
+  if (isSupportingStatementTransaction(tx)) {
+    return { error: "This payment is for the Supporting Statement Generator, not a weekly or monthly pass." };
   }
   const plan = planFromAmounts(tx.amount, tx.requested_amount);
   if (!plan) {

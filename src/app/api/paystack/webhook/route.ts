@@ -5,13 +5,15 @@ import {
   PLANS,
   accessFromTransaction,
   isJdMatcherTransaction,
+  isSupportingStatementTransaction,
   isPaystackConfigured,
   fetchPaystackTransaction,
   verifyPaystackReference,
   verifyPaystackWebhookSignature,
 } from "@/lib/payment";
 import { fulfillMatcherPayment, loadServiceOrder } from "@/lib/service-orders";
-import { JD_MATCHER_SERVICE } from "@/lib/config";
+import { fulfillSupportingStatementPayment, loadSupportingStatementOrder } from "@/lib/supporting-statement-orders";
+import { JD_MATCHER_SERVICE, SUPPORTING_STATEMENT_SERVICE } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 
@@ -35,12 +37,24 @@ export async function POST(req: NextRequest) {
   const reference = event?.data?.reference;
   if (event.event === "charge.success" && reference) {
     const matcherOrder = await loadServiceOrder(reference).catch(() => null);
-    const raw = matcherOrder ? null : await fetchPaystackTransaction(reference);
-    const matcherTx = raw && !("error" in raw) ? raw : null;
-    if (matcherOrder?.serviceCode === JD_MATCHER_SERVICE.code || (matcherTx && isJdMatcherTransaction(matcherTx))) {
+    const supportingOrder = matcherOrder ? null : await loadSupportingStatementOrder(reference).catch(() => null);
+    const raw = matcherOrder || supportingOrder ? null : await fetchPaystackTransaction(reference);
+    const paidTx = raw && !("error" in raw) ? raw : null;
+    if (matcherOrder?.serviceCode === JD_MATCHER_SERVICE.code || (paidTx && isJdMatcherTransaction(paidTx))) {
       const fulfilled = await fulfillMatcherPayment(reference);
       if ("error" in fulfilled) {
         console.warn("Webhook matcher payment did not fulfill:", fulfilled.error);
+      }
+      return NextResponse.json({ received: true });
+    }
+    if (
+      supportingOrder?.serviceCode === SUPPORTING_STATEMENT_SERVICE.code ||
+      matcherOrder?.serviceCode === SUPPORTING_STATEMENT_SERVICE.code ||
+      (paidTx && isSupportingStatementTransaction(paidTx))
+    ) {
+      const fulfilled = await fulfillSupportingStatementPayment(reference);
+      if ("error" in fulfilled) {
+        console.warn("Webhook supporting statement payment did not fulfill:", fulfilled.error);
       }
       return NextResponse.json({ received: true });
     }

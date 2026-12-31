@@ -13,7 +13,9 @@
     "test:phase1-unit": "tsx scripts/test-phase1-unit.ts",
     "test:phase1": "node scripts/test-phase1.mjs",
     "test:phase2-unit": "tsx scripts/test-phase2-unit.ts",
-    "test:phase2": "node scripts/test-phase2.mjs"
+    "test:phase2": "node scripts/test-phase2.mjs",
+    "test:phase3-unit": "tsx scripts/test-phase3-unit.ts",
+    "test:phase3": "node scripts/test-phase3.mjs"
   },
   "dependencies": {
     "@types/canvas-confetti": "^1.9.0",
