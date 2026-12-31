@@ -13,6 +13,21 @@ import { LETTER_TEMPLATES, type LetterTemplateId } from "@/lib/letter-templates"
 import { SAMPLE_COVER_LETTER, SAMPLE_CV } from "@/lib/sample-documents";
 import { readGuestDraft, writeGuestDraft } from "@/lib/guest-draft";
 import {
+  AutocompleteField,
+  Field,
+  SelectField,
+  SuggestionChips,
+  requestSuggestions,
+} from "@/components/builder/BuilderFields";
+import {
+  CUSTOM_SECTION_PICKS,
+  DEGREE_COURSES,
+  JOB_TITLES,
+  MONTHS,
+  QUALIFICATIONS,
+  yearOptions,
+} from "@/lib/builder-options";
+import {
   EXPERIENCE_CHOICES,
   experienceHeading,
   experienceLevelFromChoice,
@@ -31,6 +46,12 @@ type JobEntry = {
   exitMonth: string;
   exitYear: string;
   descriptions: string[];
+  current?: boolean;
+};
+
+type CustomSection = {
+  heading: string;
+  content: string;
 };
 
 type EducationEntry = {
@@ -76,6 +97,7 @@ type BuilderDraft = {
   jobEntries: JobEntry[];
   educationFields: EducationEntry[];
   certificationFields: CertEntry[];
+  customSections: CustomSection[];
   builderStep: BuilderStepId;
   outputTitle: string;
   outputContent: string;
@@ -91,6 +113,7 @@ const emptyJob = (): JobEntry => ({
   exitMonth: "",
   exitYear: "",
   descriptions: [""],
+  current: false,
 });
 
 function blankDraft(documentType: BuilderDocument): BuilderDraft {
@@ -122,6 +145,7 @@ function blankDraft(documentType: BuilderDocument): BuilderDraft {
     jobEntries: [emptyJob()],
     educationFields: [{ institution: "", course: "", qualification: "", graduationMonth: "", graduationYear: "" }],
     certificationFields: [{ issuingOrg: "", courseName: "", issueMonth: "", issueYear: "" }],
+    customSections: [{ heading: "", content: "" }],
     builderStep: documentType === "cv" ? "start" : documentType === "cover_letter" ? "target" : "programme",
     outputTitle: "",
     outputContent: "",
@@ -134,6 +158,17 @@ export default function BuilderWizard({ documentType }: { documentType: BuilderD
   const [ready, setReady] = useState(false);
   const [uploadStatus, setUploadStatus] = useState("");
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [suggestBusy, setSuggestBusy] = useState("");
+  const [suggestError, setSuggestError] = useState("");
+  const [bulletSuggestions, setBulletSuggestions] = useState<Record<string, string[]>>({});
+  const [skillSuggestions, setSkillSuggestions] = useState<string[]>([]);
+  const [summaryOptions, setSummaryOptions] = useState<string[]>([]);
+  const [coverOpenings, setCoverOpenings] = useState<string[]>([]);
+  const [coverStrengths, setCoverStrengths] = useState<string[]>([]);
+  const [statementMotivation, setStatementMotivation] = useState<string[]>([]);
+  const [statementGoals, setStatementGoals] = useState<string[]>([]);
+  const [statementExperience, setStatementExperience] = useState<string[]>([]);
+  const years = useMemo(() => yearOptions(), []);
 
   const steps = useMemo(() => stepsForDocument(documentType, draft.startMode), [documentType, draft.startMode]);
   const stepIndex = Math.max(0, steps.indexOf(draft.builderStep));
@@ -241,7 +276,9 @@ export default function BuilderWizard({ documentType }: { documentType: BuilderD
                         ? "Summary"
                         : "Your background"
                       : step === "extras"
-                        ? "Optional extras"
+                        ? "Certifications"
+                        : step === "custom"
+                          ? "Custom sections"
                         : step === "target"
                           ? "Which job is this letter for?"
                           : step === "programme"
@@ -410,27 +447,47 @@ export default function BuilderWizard({ documentType }: { documentType: BuilderD
             <div className="mt-8 space-y-4">
               {draft.jobEntries.map((job, index) => (
                 <div key={job.id} className="rounded-2xl border border-white/10 p-4 space-y-3">
-                  <Field label="Job title" value={job.title} onChange={(title) => updateJob(index, { title })} />
+                  <AutocompleteField label="Job title" value={job.title} options={JOB_TITLES} onChange={(title) => updateJob(index, { title })} />
                   <Field label="Employer" value={job.company} onChange={(company) => updateJob(index, { company })} />
                   <div className="grid grid-cols-2 gap-3">
-                    <Field label="Start month" value={job.entryMonth} onChange={(entryMonth) => updateJob(index, { entryMonth })} />
-                    <Field label="Start year" value={job.entryYear} onChange={(entryYear) => updateJob(index, { entryYear })} />
-                    <Field label="End month" value={job.exitMonth} onChange={(exitMonth) => updateJob(index, { exitMonth })} />
-                    <Field label="End year" value={job.exitYear} onChange={(exitYear) => updateJob(index, { exitYear })} />
+                    <SelectField label="Start month" value={job.entryMonth} options={MONTHS} onChange={(entryMonth) => updateJob(index, { entryMonth })} />
+                    <SelectField label="Start year" value={job.entryYear} options={years} onChange={(entryYear) => updateJob(index, { entryYear })} />
+                    <SelectField label="End month" value={job.current ? "" : job.exitMonth} options={MONTHS} disabled={Boolean(job.current)} onChange={(exitMonth) => updateJob(index, { exitMonth })} />
+                    <SelectField label="End year" value={job.current ? "" : job.exitYear} options={years} disabled={Boolean(job.current)} onChange={(exitYear) => updateJob(index, { exitYear })} />
                   </div>
+                  <label className="flex items-center gap-3 text-sm text-slate-200">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(job.current)}
+                      onChange={(event) => updateJob(index, { current: event.target.checked, exitMonth: event.target.checked ? "" : job.exitMonth, exitYear: event.target.checked ? "" : job.exitYear })}
+                      className="h-5 w-5"
+                    />
+                    Currently work here
+                  </label>
                   <label className="block text-xs font-medium text-slate-300">What did you do?</label>
+                  <SuggestionChips
+                    items={bulletSuggestions[job.id] || []}
+                    actionLabel="Suggest bullet points"
+                    loading={suggestBusy === `bullets-${job.id}`}
+                    error={suggestBusy === `bullets-${job.id}` ? "" : suggestError}
+                    onAction={() => void loadBullets(job)}
+                    onToggle={(item) => {
+                      const current = job.descriptions.filter(Boolean);
+                      if (!current.includes(item)) updateJob(index, { descriptions: [...current, item] });
+                    }}
+                  />
                   <textarea
-                    rows={3}
+                    rows={4}
                     value={job.descriptions.join("\n")}
                     onChange={(event) => updateJob(index, { descriptions: event.target.value.split("\n") })}
-                    className="w-full rounded-xl bg-black/40 border border-white/10 px-3 py-2 text-sm text-white"
+                    className="w-full rounded-xl bg-black/40 border border-white/10 px-3 py-3 text-sm text-white"
                   />
                 </div>
               ))}
               <button
                 type="button"
                 onClick={() => update({ jobEntries: [...draft.jobEntries, emptyJob()] })}
-                className="text-sm font-bold text-amber-400"
+                className="text-sm font-bold text-amber-400 py-3"
               >
                 Add another role
               </button>
@@ -442,22 +499,77 @@ export default function BuilderWizard({ documentType }: { documentType: BuilderD
               {draft.educationFields.map((item, index) => (
                 <div key={index} className="rounded-2xl border border-white/10 p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <Field label="Institution" value={item.institution} onChange={(institution) => updateEducation(index, { institution })} />
-                  <Field label="Course" value={item.course} onChange={(course) => updateEducation(index, { course })} />
-                  <Field label="Qualification" value={item.qualification} onChange={(qualification) => updateEducation(index, { qualification })} />
-                  <Field label="Graduation year" value={item.graduationYear} onChange={(graduationYear) => updateEducation(index, { graduationYear })} />
+                  <AutocompleteField label="Course" value={item.course} options={DEGREE_COURSES} fromFirstLetter onChange={(course) => updateEducation(index, { course })} />
+                  <SelectField label="Qualification" value={item.qualification} options={QUALIFICATIONS} onChange={(qualification) => updateEducation(index, { qualification })} />
+                  <SelectField label="Graduation year" value={item.graduationYear} options={years} onChange={(graduationYear) => updateEducation(index, { graduationYear })} />
                 </div>
               ))}
+              <button
+                type="button"
+                onClick={() => update({ educationFields: [...draft.educationFields, { institution: "", course: "", qualification: "", graduationMonth: "", graduationYear: "" }] })}
+                className="text-sm font-bold text-amber-400 py-3"
+              >
+                Add another education entry
+              </button>
             </div>
           )}
 
           {step === "skills" && (
-            <div className="mt-8">
+            <div className="mt-8 space-y-4">
+              <SuggestionChips
+                items={skillSuggestions}
+                selected={draft.skills.split(",").map((item) => item.trim()).filter(Boolean)}
+                actionLabel="Suggest skills"
+                loading={suggestBusy === "skills"}
+                error={suggestError}
+                onAction={() => void loadSkills()}
+                onToggle={(item) => {
+                  const current = draft.skills.split(",").map((skill) => skill.trim()).filter(Boolean);
+                  const next = current.includes(item) ? current.filter((skill) => skill !== item) : [...current, item];
+                  update({ skills: next.join(", ") });
+                }}
+              />
               <Field label="Skills, separated by commas" value={draft.skills} onChange={(skills) => update({ skills })} />
             </div>
           )}
 
           {step === "summary" && (
-            <div className="mt-8">
+            <div className="mt-8 space-y-4">
+              {documentType === "cv" ? (
+                <>
+                  <div className="flex flex-wrap gap-3">
+                    <button type="button" onClick={() => void loadSummaries(false)} disabled={suggestBusy === "summary"} className="px-4 py-3 rounded-xl font-bold text-sm text-white bg-amber-600 hover:bg-amber-500 disabled:opacity-60">
+                      {suggestBusy === "summary" ? "Writing summaries..." : "Suggest summaries"}
+                    </button>
+                    <button type="button" onClick={() => void loadSummaries(true)} disabled={suggestBusy === "summary"} className="px-4 py-3 rounded-xl font-bold text-sm text-white border border-white/20">
+                      Regenerate
+                    </button>
+                  </div>
+                  {suggestError ? <p className="text-sm text-amber-300">{suggestError}</p> : null}
+                  <div className="grid gap-3">
+                    {summaryOptions.map((item) => (
+                      <button
+                        key={item}
+                        type="button"
+                        onClick={() => update({ details: item })}
+                        className={`text-left rounded-2xl border p-4 text-sm ${draft.details === item ? "border-amber-400 bg-amber-500/10 text-white" : "border-white/10 text-slate-100"}`}
+                      >
+                        {item}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              ) : documentType === "cover_letter" ? (
+                <>
+                  <SuggestionChips items={coverOpenings} actionLabel="Suggest opening lines" loading={suggestBusy === "cover"} error={suggestError} onAction={() => void loadCoverPoints()} onToggle={(item) => update({ details: draft.details ? `${draft.details}\n${item}` : item })} />
+                  <SuggestionChips items={coverStrengths} actionLabel="Suggest key strengths" loading={suggestBusy === "cover"} error="" onAction={() => void loadCoverPoints()} onToggle={(item) => update({ details: draft.details ? `${draft.details}\n${item}` : item })} />
+                </>
+              ) : (
+                <>
+                  <SuggestionChips items={statementGoals} actionLabel="Suggest goals" loading={suggestBusy === "statement"} error={suggestError} onAction={() => void loadStatementPoints()} onToggle={(item) => update({ details: draft.details ? `${draft.details}\n${item}` : item })} />
+                  <SuggestionChips items={statementExperience} actionLabel="Suggest relevant experience" loading={suggestBusy === "statement"} error="" onAction={() => void loadStatementPoints()} onToggle={(item) => update({ details: draft.details ? `${draft.details}\n${item}` : item })} />
+                </>
+              )}
               <textarea
                 rows={6}
                 value={draft.details}
@@ -473,10 +585,55 @@ export default function BuilderWizard({ documentType }: { documentType: BuilderD
               {draft.certificationFields.map((item, index) => (
                 <div key={index} className="rounded-2xl border border-white/10 p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <Field label="Issuing organisation" value={item.issuingOrg} onChange={(issuingOrg) => updateCert(index, { issuingOrg })} />
-                  <Field label="Certificate" value={item.courseName} onChange={(courseName) => updateCert(index, { courseName })} />
+                  <Field label="Certificate title" value={item.courseName} onChange={(courseName) => updateCert(index, { courseName })} />
+                  <SelectField label="Month issued" value={item.issueMonth} options={MONTHS} onChange={(issueMonth) => updateCert(index, { issueMonth })} />
+                  <SelectField label="Year issued" value={item.issueYear} options={years} onChange={(issueYear) => updateCert(index, { issueYear })} />
                 </div>
               ))}
+              <button
+                type="button"
+                onClick={() => update({ certificationFields: [...draft.certificationFields, { issuingOrg: "", courseName: "", issueMonth: "", issueYear: "" }] })}
+                className="text-sm font-bold text-amber-400 py-3"
+              >
+                Add another certification
+              </button>
               <Field label="Target role (optional)" value={draft.targetRole} onChange={(targetRole) => update({ targetRole })} />
+            </div>
+          )}
+
+          {step === "custom" && (
+            <div className="mt-8 space-y-4">
+              {draft.customSections.map((section, index) => (
+                <div key={index} className="rounded-2xl border border-white/10 p-4 space-y-3">
+                  <div className="flex flex-wrap gap-2">
+                    {CUSTOM_SECTION_PICKS.map((pick) => (
+                      <button
+                        key={pick}
+                        type="button"
+                        onClick={() => updateCustom(index, { heading: pick })}
+                        className={`px-3 py-2 rounded-xl text-sm border ${section.heading === pick ? "border-amber-400 text-white" : "border-white/10 text-slate-200"}`}
+                      >
+                        {pick}
+                      </button>
+                    ))}
+                  </div>
+                  <Field label="Subheading" value={section.heading} onChange={(heading) => updateCustom(index, { heading })} />
+                  <label className="block text-xs font-medium text-slate-300">Content</label>
+                  <textarea
+                    rows={4}
+                    value={section.content}
+                    onChange={(event) => updateCustom(index, { content: event.target.value })}
+                    className="w-full rounded-xl bg-black/40 border border-white/10 px-3 py-3 text-sm text-white"
+                  />
+                </div>
+              ))}
+              <button
+                type="button"
+                onClick={() => update({ customSections: [...draft.customSections, { heading: "", content: "" }] })}
+                className="text-sm font-bold text-amber-400 py-3"
+              >
+                Add another section
+              </button>
             </div>
           )}
 
@@ -495,7 +652,15 @@ export default function BuilderWizard({ documentType }: { documentType: BuilderD
           )}
 
           {step === "motivation" && (
-            <div className="mt-8">
+            <div className="mt-8 space-y-4">
+              <SuggestionChips
+                items={statementMotivation}
+                actionLabel="Suggest motivation points"
+                loading={suggestBusy === "statement"}
+                error={suggestError}
+                onAction={() => void loadStatementPoints()}
+                onToggle={(item) => update({ careerGoals: draft.careerGoals ? `${draft.careerGoals}\n${item}` : item })}
+              />
               <textarea
                 rows={6}
                 value={draft.careerGoals}
@@ -584,6 +749,113 @@ export default function BuilderWizard({ documentType }: { documentType: BuilderD
       certificationFields: draft.certificationFields.map((item, itemIndex) => (itemIndex === index ? { ...item, ...patch } : item)),
     });
   }
+
+  function updateCustom(index: number, patch: Partial<CustomSection>) {
+    update({
+      customSections: draft.customSections.map((item, itemIndex) => (itemIndex === index ? { ...item, ...patch } : item)),
+    });
+  }
+
+  function workHistoryText() {
+    return draft.jobEntries
+      .map((job) => `${job.title} ${job.company} ${job.descriptions.filter(Boolean).join(" ")}`.trim())
+      .filter(Boolean)
+      .join("\n");
+  }
+
+  async function loadBullets(job: JobEntry) {
+    setSuggestBusy(`bullets-${job.id}`);
+    setSuggestError("");
+    try {
+      const data = await requestSuggestions({
+        type: "bullets",
+        jobTitle: job.title,
+        employer: job.company,
+        experienceLevel: draft.experienceLevel,
+      });
+      setBulletSuggestions((current) => ({ ...current, [job.id]: data.items || [] }));
+    } catch (err) {
+      setSuggestError(err instanceof Error ? err.message : "Could not load suggestions.");
+    } finally {
+      setSuggestBusy("");
+    }
+  }
+
+  async function loadSkills() {
+    setSuggestBusy("skills");
+    setSuggestError("");
+    try {
+      const data = await requestSuggestions({
+        type: "skills",
+        jobTitle: draft.jobEntries[0]?.title || draft.targetRole,
+        workHistory: workHistoryText(),
+        experienceLevel: draft.experienceLevel,
+      });
+      setSkillSuggestions(data.items || []);
+    } catch (err) {
+      setSuggestError(err instanceof Error ? err.message : "Could not load suggestions.");
+    } finally {
+      setSuggestBusy("");
+    }
+  }
+
+  async function loadSummaries(fresh: boolean) {
+    setSuggestBusy("summary");
+    setSuggestError("");
+    try {
+      const data = await requestSuggestions({
+        type: "summary",
+        jobTitle: draft.jobEntries[0]?.title || draft.targetRole,
+        workHistory: workHistoryText(),
+        experienceLevel: draft.experienceLevel,
+        fresh,
+      });
+      setSummaryOptions(data.items || []);
+    } catch (err) {
+      setSuggestError(err instanceof Error ? err.message : "Could not load suggestions.");
+    } finally {
+      setSuggestBusy("");
+    }
+  }
+
+  async function loadCoverPoints() {
+    setSuggestBusy("cover");
+    setSuggestError("");
+    try {
+      const data = await requestSuggestions({
+        type: "cover_points",
+        targetRole: draft.targetRole,
+        targetCompany: draft.targetCompany,
+        background: draft.details,
+      });
+      setCoverOpenings(data.openings || []);
+      setCoverStrengths(data.strengths || []);
+    } catch (err) {
+      setSuggestError(err instanceof Error ? err.message : "Could not load suggestions.");
+    } finally {
+      setSuggestBusy("");
+    }
+  }
+
+  async function loadStatementPoints() {
+    setSuggestBusy("statement");
+    setSuggestError("");
+    try {
+      const data = await requestSuggestions({
+        type: "statement_points",
+        programme: draft.programOrDegree,
+        university: draft.university,
+        background: `${draft.details}\n${draft.careerGoals}`.trim(),
+      });
+      setStatementMotivation(data.motivation || []);
+      setStatementGoals(data.goals || []);
+      setStatementExperience(data.experience || []);
+    } catch (err) {
+      setSuggestError(err instanceof Error ? err.message : "Could not load suggestions.");
+    } finally {
+      setSuggestBusy("");
+    }
+  }
 }
 
 function TemplateThumb({ children }: { children: React.ReactNode }) {
@@ -643,16 +915,3 @@ function ChoiceCard({
   );
 }
 
-function Field({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
-  return (
-    <label className="block">
-      <span className="block text-xs font-medium text-slate-300 mb-1">{label}</span>
-      <input
-        type="text"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="w-full rounded-xl bg-black/40 border border-white/10 px-3 py-3 text-sm text-white"
-      />
-    </label>
-  );
-}

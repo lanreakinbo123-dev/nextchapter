@@ -125,7 +125,9 @@ type StudioSnapshot = {
     exitMonth: string;
     exitYear: string;
     descriptions: string[];
+    current?: boolean;
   }>;
+  customSections?: Array<{ heading: string; content: string }>;
   educationFields: Array<{
     institution: string;
     course: string;
@@ -326,6 +328,7 @@ export default function DocumentStudio({
     exitMonth: string;
     exitYear: string;
     descriptions: string[];
+    current?: boolean;
   }
   const [jobEntries, setJobEntries] = useState<JobEntry[]>([
     { id: "1", title: "NYSC PPA Analyst", company: "Federal Ministry of Finance", entryMonth: "Aug", entryYear: "2023", exitMonth: "Jul", exitYear: "2024", descriptions: ["Processed daily financial records for government accounts.", "Supported audit documentation and reconciliation tasks."] },
@@ -341,6 +344,7 @@ export default function DocumentStudio({
   const [certificationFields, setCertificationFields] = useState([
     { issuingOrg: "National Youth Service Corps (NYSC)", courseName: "Discharge Certificate", issueMonth: "March", issueYear: "2024" },
   ]);
+  const [customSections, setCustomSections] = useState<Array<{ heading: string; content: string }>>([]);
 
   // Each document type keeps its own template choice.
   const [cvTemplate, setCvTemplate] = useState<CvTemplateId>("sidebar");
@@ -363,7 +367,7 @@ export default function DocumentStudio({
       period:
         [j.entryMonth, j.entryYear].filter(Boolean).join(" ") +
         " — " +
-        (j.exitMonth || j.exitYear ? [j.exitMonth, j.exitYear].filter(Boolean).join(" ") : "Present"),
+        (j.current ? "Present" : j.exitMonth || j.exitYear ? [j.exitMonth, j.exitYear].filter(Boolean).join(" ") : "Present"),
       bullets: j.descriptions.filter(Boolean),
     })),
     education: educationFields.map((e) => ({
@@ -377,6 +381,7 @@ export default function DocumentStudio({
       name: c.courseName || "Certification",
       period: [c.issueMonth, c.issueYear].filter(Boolean).join(" "),
     })),
+    customSections: customSections.filter((section) => section.heading.trim() && section.content.trim()),
   });
   const [programOrDegree, setProgramOrDegree] = useState("MSc Global Health & Data Systems");
   const [university, setUniversity] = useState("University of Leeds, United Kingdom");
@@ -721,6 +726,10 @@ ${educationBlock || "First Class Honours — B.Sc. Economics — University of I
 
 CERTIFICATIONS
 ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Service Corps — Issue: March 2024\n• Professional Certification in Agile & Product Strategy — Issue: As Per Record"}
+${customSections
+  .filter((section) => section.heading.trim() && section.content.trim())
+  .map((section) => `\n${section.heading.toUpperCase()}\n${section.content}`)
+  .join("\n")}
 `;
   };
 
@@ -953,6 +962,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
     jobEntries,
     educationFields,
     certificationFields,
+    customSections,
     exportPayload:
       documentType === "cv" && mode === "fill_form"
         ? { cvData: buildCvData(), template: cvTemplate, format: kind }
@@ -1002,6 +1012,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
     if (Array.isArray(snapshot.certificationFields) && snapshot.certificationFields.length) {
       setCertificationFields(snapshot.certificationFields);
     }
+    if (Array.isArray(snapshot.customSections)) setCustomSections(snapshot.customSections);
     if (snapshot.outputContent) setHasGeneratedOnce(true);
   };
 
@@ -1240,6 +1251,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
     jobEntries,
     educationFields,
     certificationFields,
+    customSections,
   ]);
 
   useEffect(() => {
@@ -1275,6 +1287,7 @@ ${certificationsBlock || "• NYSC Discharge Certificate — National Youth Serv
     jobEntries,
     educationFields,
     certificationFields,
+    customSections,
   ]);
 
   useEffect(() => {

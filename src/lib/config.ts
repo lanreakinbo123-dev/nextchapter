@@ -140,6 +140,7 @@ export const SERVICE_CODES = {
   jdMatcher: "jd_cv_matcher",
   supportingStatement: "supporting_statement_week",
   linkedInOptimiser: "linkedin_optimiser_week",
+  builderSuggest: "builder_suggest",
   weekly: "weekly",
   monthly: "monthly",
 } as const;
@@ -148,6 +149,7 @@ export const DEFAULT_SERVICE_SETTINGS = {
   ats_rate_limit: 8,
   interview_rate_limit: 8,
   interview_regen_limit: 5,
+  suggest_rate_limit: 40,
   upload_max_bytes: 5 * 1024 * 1024,
   feature_freeai: 0,
   feature_ats_checker: 1,

@@ -1,4 +1,4 @@
-import type { CvData } from "@/lib/cv-templates";
+import { visibleCustomSections, type CvData } from "@/lib/cv-templates";
 import type { LetterData } from "@/lib/letter-templates";
 import { letterBody } from "@/lib/letter-templates";
 
@@ -69,6 +69,7 @@ export function cvContentChars(data: CvData): number {
     ...(data.experience || []).flatMap((job) => [job.title, job.company, job.period, ...(job.bullets || [])]),
     ...(data.education || []).flatMap((item) => [item.institution, item.course, item.qualification, item.period]),
     ...(data.certifications || []).flatMap((item) => [item.org, item.name, item.period]),
+    ...visibleCustomSections(data).flatMap((item) => [item.heading, item.content]),
   ];
   return parts.join(" ").replace(/\s+/g, " ").trim().length;
 }

@@ -11,6 +11,7 @@ export type BuilderStepId =
   | "skills"
   | "summary"
   | "extras"
+  | "custom"
   | "target"
   | "programme"
   | "motivation"
@@ -62,7 +63,7 @@ export function stepsForDocument(documentType: BuilderDocument, startMode: "crea
     if (startMode === "upload") {
       return ["start", "upload", "experience", "template", "contact", "finalise"];
     }
-    return ["start", "experience", "template", "contact", "work", "education", "skills", "summary", "extras", "finalise"];
+    return ["start", "experience", "template", "contact", "work", "education", "skills", "summary", "extras", "custom", "finalise"];
   }
   if (documentType === "cover_letter") {
     return ["target", "contact", "summary", "template", "finalise"];

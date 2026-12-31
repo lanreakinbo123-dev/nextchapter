@@ -1,7 +1,7 @@
 "use client";
 
 import { Globe, Mail, MapPin, Phone } from "lucide-react";
-import { CvData, CvTemplateId } from "@/lib/cv-templates";
+import { CvData, CvTemplateId, visibleCustomSections } from "@/lib/cv-templates";
 import { cvContentChars } from "@/lib/page-fill";
 import PageFillFrame from "@/components/PageFillFrame";
 
@@ -99,6 +99,13 @@ function SidebarT({ d }: { d: CvData }) {
               <div className="text-slate-500">{c.period}</div>
             </div>
           ))}
+          {visibleCustomSections(d).map((section) => (
+            <div key={section.heading}>
+              <div className="border-b border-dashed border-slate-300 my-3" />
+              <SideHead>{section.heading}</SideHead>
+              <p>{section.content}</p>
+            </div>
+          ))}
         </div>
         <div className="p-5 text-[11px] leading-relaxed border-l border-slate-200">
           <MainHead>Profile</MainHead>
@@ -167,6 +174,12 @@ function NavySidebarT({ d }: { d: CvData }) {
               <div className="text-slate-500">{[c.org, c.period].filter(Boolean).join(" · ")}</div>
             </div>
           ))}
+          {visibleCustomSections(d).map((section) => (
+            <div key={section.heading}>
+              <NavySidebarHead>{section.heading}</NavySidebarHead>
+              <p>{section.content}</p>
+            </div>
+          ))}
         </div>
         <div className="px-6 py-6 text-[11px] leading-relaxed">
           <NavySidebarHead first>Profile</NavySidebarHead>
@@ -231,6 +244,12 @@ function NavyT({ d }: { d: CvData }) {
               <div className="text-slate-500">{c.period}</div>
             </div>
           ))}
+          {visibleCustomSections(d).map((section) => (
+            <div key={section.heading} className="mt-4">
+              <SideHead>{section.heading}</SideHead>
+              <p>{section.content}</p>
+            </div>
+          ))}
         </div>
         <div className="p-5 text-[11px] leading-relaxed border-l border-slate-200">
           <MainHead>Summary</MainHead>
@@ -292,6 +311,12 @@ function SerifT({ d }: { d: CvData }) {
               <div className="font-bold">{c.name}</div>
               <div className="text-slate-600">{c.org}</div>
               <div className="text-slate-500">{c.period}</div>
+            </div>
+          ))}
+          {visibleCustomSections(d).map((section) => (
+            <div key={section.heading}>
+              <SerifHead>{section.heading}</SerifHead>
+              <p>{section.content}</p>
             </div>
           ))}
         </div>
@@ -378,6 +403,12 @@ function BandedT({ d }: { d: CvData }) {
           </ul>
         </div>
       </div>
+      {visibleCustomSections(d).map((section) => (
+        <div key={section.heading}>
+          <Band>{section.heading}</Band>
+          <p className="text-[10.5px] leading-relaxed">{section.content}</p>
+        </div>
+      ))}
     </div>
   );
 }
@@ -436,6 +467,12 @@ function CleanT({ d }: { d: CvData }) {
         <div key={i} className="flex items-center justify-between text-[10.5px] mb-1">
           <span><span className="font-semibold text-slate-800">{c.name}</span> — {c.org}</span>
           <span className="text-slate-500">{c.period}</span>
+        </div>
+      ))}
+      {visibleCustomSections(d).map((section) => (
+        <div key={section.heading}>
+          <CleanSection>{section.heading}</CleanSection>
+          <p className="text-[10.5px] leading-relaxed">{section.content}</p>
         </div>
       ))}
     </div>
@@ -498,6 +535,12 @@ function CompactT({ d }: { d: CvData }) {
           <div key={i} className="flex items-center justify-between text-[10px] mb-1">
             <span><span className="font-semibold text-slate-800">{c.name}</span>, {c.org}</span>
             <span className="text-slate-500">{c.period}</span>
+          </div>
+        ))}
+        {visibleCustomSections(d).map((section) => (
+          <div key={section.heading}>
+            <CompactHead>{section.heading}</CompactHead>
+            <p className="text-[10px] leading-relaxed">{section.content}</p>
           </div>
         ))}
       </div>
