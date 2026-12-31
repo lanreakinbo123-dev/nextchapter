@@ -1,11 +1,23 @@
 import { delimitUntrusted } from "@/lib/ai/prompt-guard";
 import {
+  SOP_GENERATION_ERROR,
+  buildStudentVisaSopLengthRetryPrompt,
   buildStudentVisaSopPrompt,
   containsPlaceholder,
+  countWords,
   missingStudentVisaSopFields,
   resolvedDestinationCountry,
+  sopWordCountNeedsRetry,
   type StudentVisaSopInput,
 } from "@/lib/student-visa-sop";
+
+export class SopGenerationError extends Error {
+  retryable = true;
+  constructor(message = SOP_GENERATION_ERROR) {
+    super(message);
+    this.name = "SopGenerationError";
+  }
+}
 
 export interface GenerateRequest {
   documentType: "cv" | "cover_letter" | "personal_statement" | "statement_of_purpose";
@@ -130,7 +142,57 @@ export function buildCareerDocumentMessages(data: GenerateRequest): Array<{ role
   ];
 }
 
+async function generateStudentVisaSop(data: GenerateRequest): Promise<GeneratedResult> {
+  const { completeAi } = await import("@/lib/ai/service");
+  const first = await completeAi({
+    serviceCode: data.documentType,
+    containsRealUserData: true,
+    temperature: 0.7,
+    messages: buildCareerDocumentMessages(data),
+  });
+  let content = (first.text || "").trim();
+  if (!content || containsPlaceholder(content)) {
+    throw new SopGenerationError();
+  }
+
+  const words = countWords(content);
+  if (sopWordCountNeedsRetry(words)) {
+    const retry = await completeAi({
+      serviceCode: data.documentType,
+      containsRealUserData: true,
+      temperature: 0.7,
+      messages: [
+        {
+          role: "system",
+          content:
+            "You revise Student Visa Statements of Purpose. Use only facts already in the draft. Use British English. Do not use square brackets or placeholders. Return the statement only.",
+        },
+        {
+          role: "user",
+          content: delimitUntrusted("STUDENT_VISA_SOP_LENGTH", buildStudentVisaSopLengthRetryPrompt(content, words)),
+        },
+      ],
+    });
+    content = (retry.text || "").trim();
+    if (!content || containsPlaceholder(content)) {
+      throw new SopGenerationError();
+    }
+  }
+
+  return parseOpenAIResponse(data, content);
+}
+
 export async function generateCareerDocument(data: GenerateRequest): Promise<GeneratedResult> {
+  if (data.documentType === "statement_of_purpose" && data.studentVisaSop) {
+    try {
+      return await generateStudentVisaSop(data);
+    } catch (err) {
+      if (err instanceof SopGenerationError) throw err;
+      console.warn("Student Visa SoP generation failed:", err instanceof Error ? err.message : "unknown");
+      throw new SopGenerationError();
+    }
+  }
+
   try {
     const { completeAi } = await import("@/lib/ai/service");
     const result = await completeAi({
@@ -140,11 +202,7 @@ export async function generateCareerDocument(data: GenerateRequest): Promise<Gen
       messages: buildCareerDocumentMessages(data),
     });
     if (result.text) {
-      const parsed = parseOpenAIResponse(data, result.text);
-      if (data.documentType === "statement_of_purpose" && containsPlaceholder(parsed.content)) {
-        return generateDeterministicDocument(data);
-      }
-      return parsed;
+      return parseOpenAIResponse(data, result.text);
     }
   } catch (err) {
     console.warn("AI service call failed, falling back to Next Chapter AI Engine:", err instanceof Error ? err.message : "unknown");

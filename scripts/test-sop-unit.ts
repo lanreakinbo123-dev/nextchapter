@@ -1,10 +1,15 @@
 import assert from "node:assert/strict";
 import {
+  SOP_GENERATION_ERROR,
+  buildStudentVisaSopLengthRetryPrompt,
   buildStudentVisaSopPrompt,
+  countWords,
   missingStudentVisaSopFields,
   sopRedFlagNeeded,
+  sopWordCountNeedsRetry,
   type StudentVisaSopInput,
 } from "../src/lib/student-visa-sop";
+import { generateCareerDocument, SopGenerationError } from "../src/lib/ai-generator";
 import { SOP_STUDENT_VISA_SERVICE } from "../src/lib/config";
 import { isSopStudentVisaTransaction, isSupportingStatementTransaction, planFromAmounts } from "../src/lib/payment";
 
@@ -56,12 +61,71 @@ assert.equal(prompt.includes("Study Gaps:"), false);
 assert.equal(prompt.includes("Long-Term:"), false);
 assert.equal(prompt.includes("Study Gaps: N/A"), false);
 assert.equal(prompt.includes("["), false);
-assert.match(prompt, /700-900 words/);
+assert.match(prompt, /between 700 and 900 words/);
+assert.match(prompt, /aim for about 800/);
+assert.match(prompt, /substantial paragraph or two/);
 assert.match(prompt, /British English/);
+assert.equal(countWords("one two three"), 3);
+assert.equal(sopWordCountNeedsRetry(614), true);
+assert.equal(sopWordCountNeedsRetry(649), true);
+assert.equal(sopWordCountNeedsRetry(650), false);
+assert.equal(sopWordCountNeedsRetry(800), false);
+assert.equal(sopWordCountNeedsRetry(950), false);
+assert.equal(sopWordCountNeedsRetry(951), true);
+assert.match(buildStudentVisaSopLengthRetryPrompt("Short draft.", 614), /Expand/);
+assert.match(buildStudentVisaSopLengthRetryPrompt("Long draft.", 980), /Trim/);
+assert.match(buildStudentVisaSopLengthRetryPrompt("Short draft.", 614), /Do not add new facts/);
 
 assert.equal(isSopStudentVisaTransaction({ metadata: { service_code: "sop_student_visa_week" } }), true);
 assert.equal(isSopStudentVisaTransaction({ metadata: { service_code: "supporting_statement_week" } }), false);
 assert.equal(isSupportingStatementTransaction({ metadata: { service_code: "sop_student_visa_week" }, amount: 1_000_000 }), false);
 assert.equal(planFromAmounts(1_000_000, 1_000_000), null);
 
-console.log("All Student Visa SoP unit checks passed.");
+async function runGenerationChecks() {
+  const previousDouble = process.env.AI_TEST_DOUBLE;
+  const previousDb = process.env.DATABASE_URL;
+  process.env.AI_TEST_DOUBLE = "1";
+  delete process.env.DATABASE_URL;
+
+  const generated = await generateCareerDocument({
+    documentType: "statement_of_purpose",
+    fullName: complete.fullName,
+    targetRole: complete.courseTitle,
+    university: complete.university,
+    studentVisaSop: complete,
+  });
+  const words = countWords(generated.content);
+  assert.ok(words >= 700 && words <= 900, `retry path returns 700-900 words, got ${words}`);
+  assert.equal(generated.content.includes("["), false);
+  assert.equal(generated.content.includes("a citizen of Nigerian"), false);
+
+  process.env.AI_TEST_DOUBLE = "0";
+  delete process.env.OPENAI_API_KEY;
+  let failed = false;
+  try {
+    await generateCareerDocument({
+      documentType: "statement_of_purpose",
+      fullName: complete.fullName,
+      targetRole: complete.courseTitle,
+      university: complete.university,
+      studentVisaSop: complete,
+    });
+  } catch (err) {
+    failed = err instanceof SopGenerationError && err.message === SOP_GENERATION_ERROR;
+  }
+  assert.equal(failed, true, "failed SoP generation returns the retryable error instead of the raw-answer fallback");
+
+  if (previousDouble === undefined) delete process.env.AI_TEST_DOUBLE;
+  else process.env.AI_TEST_DOUBLE = previousDouble;
+  if (previousDb === undefined) delete process.env.DATABASE_URL;
+  else process.env.DATABASE_URL = previousDb;
+}
+
+runGenerationChecks()
+  .then(() => {
+    console.log("All Student Visa SoP unit checks passed.");
+  })
+  .catch((error) => {
+    console.error(error);
+    process.exit(1);
+  });

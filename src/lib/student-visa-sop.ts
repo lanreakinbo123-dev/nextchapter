@@ -110,6 +110,29 @@ export function containsPlaceholder(text: string): boolean {
   return text.includes("[") || text.includes("]");
 }
 
+export const SOP_GENERATION_ERROR =
+  "We couldn't write your statement just now. Please try again in a minute. You haven't lost your answers or your access.";
+
+export function countWords(text: string): number {
+  return text.trim().split(/\s+/).filter(Boolean).length;
+}
+
+export function sopWordCountNeedsRetry(count: number): boolean {
+  return count < 650 || count > 950;
+}
+
+export function buildStudentVisaSopLengthRetryPrompt(draft: string, wordCount: number): string {
+  const action = wordCount < 650 ? "Expand" : "Trim";
+  return [
+    `The draft below is ${wordCount} words. ${action} it so the final letter is between 700 and 900 words; aim for about 800.`,
+    "Develop each of the six sections in its own substantial paragraph or two.",
+    "Do not add new facts, universities, modules, financial figures, job offers, or personal details that are not already in the draft.",
+    "Keep British English spelling. Do not use square brackets or placeholders. Return the statement only.",
+    "Draft:",
+    draft,
+  ].join("\n");
+}
+
 function line(label: string, value: string | undefined): string {
   const text = clean(value);
   return text ? `- ${label}: ${text}` : "";
@@ -163,7 +186,8 @@ export function buildStudentVisaSopPrompt(input: StudentVisaSopInput): string {
     "5. Financial Capacity: Break down how tuition fees (including any paid deposits) and living costs are comfortably covered without relying on unauthorised work, referencing the sponsor/savings details.",
     "6. Conclusion: Reiterate commitment to adhering strictly to all student visa conditions and academic regulations. Sign off formally.",
     "Tone & Constraints:",
-    "- Formal, ambitious, authentic, and logical (700-900 words).",
+    "- The final letter must be between 700 and 900 words; aim for about 800; develop each of the six sections in its own substantial paragraph or two.",
+    "- Formal, ambitious, authentic, and logical.",
     "- Use British English spelling.",
     '- Avoid clichés (e.g., do not say "Since childhood I have dreamed..."). Focus on concrete academic modules, career ROI, and facts provided.',
     "- Never invent universities, modules, financial figures, or job offers not supplied by the user.",

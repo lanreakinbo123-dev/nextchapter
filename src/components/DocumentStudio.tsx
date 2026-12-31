@@ -392,6 +392,7 @@ export default function DocumentStudio({
 
   // Output states
   const [isGenerating, setIsGenerating] = useState(false);
+  const [generateError, setGenerateError] = useState("");
   const [generationStep, setGenerationStep] = useState(0);
   const [outputTitle, setOutputTitle] = useState("Chioma Blessing Eze - Professional CV / Resume");
   const [outputContent, setOutputContent] = useState("");
@@ -822,6 +823,7 @@ ${customSections
 
   const handleGenerateWithForm = async () => {
     setIsGenerating(true);
+    setGenerateError("");
     setGenerationStep(1);
     const stepInterval = setInterval(() => setGenerationStep((prev) => (prev < 4 ? prev + 1 : prev)), 450);
 
@@ -857,6 +859,10 @@ ${customSections
         setPaymentModalOpen(true);
         return;
       }
+      if (!res.ok || data.code === "sop_generation_unavailable") {
+        setGenerateError(data.error || "We couldn't write your statement just now. Please try again in a minute. You haven't lost your answers or your access.");
+        return;
+      }
       if (data.content) {
         // Cover letters and personal statements must keep the generated text.
         const nextContent = documentType === "cv" ? buildCVContent() : data.content;
@@ -877,6 +883,9 @@ ${customSections
     } catch (err) {
       console.error(err);
       clearInterval(stepInterval);
+      if (documentType === "statement_of_purpose") {
+        setGenerateError("We couldn't write your statement just now. Please try again in a minute. You haven't lost your answers or your access.");
+      }
     } finally {
       setIsGenerating(false);
       setGenerationStep(0);
@@ -1699,6 +1708,7 @@ ${customSections
             >
               {isGenerating ? "Creating your document..." : "Create my document"}
             </button>
+            {generateError ? <p className="mt-3 text-sm text-amber-300">{generateError}</p> : null}
           </div>
         ) : null}
         {surface !== "finalise" ? (
@@ -2196,6 +2206,7 @@ ${customSections
                   </>
                 )}
               </button>
+              {generateError ? <p className="text-sm text-amber-300">{generateError}</p> : null}
             </div>
 
             {/* Right: Preview */}

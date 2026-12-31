@@ -1,5 +1,3 @@
-import { pool } from "@/db";
-import { ensurePhase1Tables } from "@/lib/phase1-db";
 
 export type AiUsageRecord = {
   serviceCode: string;
@@ -24,6 +22,8 @@ export function estimateOpenAiCostUsd(model: string, promptTokens = 0, completio
 
 export async function logAiUsage(record: AiUsageRecord): Promise<void> {
   try {
+    const { pool } = await import("@/db");
+    const { ensurePhase1Tables } = await import("@/lib/phase1-db");
     await ensurePhase1Tables();
     await pool.query(
       `INSERT INTO ai_requests (

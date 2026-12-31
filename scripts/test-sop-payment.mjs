@@ -72,8 +72,8 @@ function startMockPaystack() {
   return new Promise((resolve) => server.listen(MOCK_PORT, "127.0.0.1", () => resolve(server)));
 }
 
-function startApp() {
-  return spawn("npx", ["next", "start", "-p", String(APP_PORT)], {
+function startApp(port = APP_PORT, extraEnv = {}) {
+  return spawn("npx", ["next", "start", "-p", String(port)], {
     cwd: ROOT,
     detached: true,
     env: {
@@ -83,15 +83,16 @@ function startApp() {
       PAYSTACK_API_BASE: `http://127.0.0.1:${MOCK_PORT}`,
       PAYMENT_SESSION_SECRET: "nextchapter-sop-test",
       AI_TEST_DOUBLE: "1",
+      ...extraEnv,
     },
     stdio: ["ignore", "pipe", "pipe"],
   });
 }
 
-async function waitForApp() {
+async function waitForApp(base = APP) {
   for (let i = 0; i < 40; i++) {
     try {
-      const res = await fetch(`${APP}/api/health`);
+      const res = await fetch(`${base}/api/health`);
       if (res.ok) return;
     } catch {
       /* retry */
@@ -215,13 +216,15 @@ async function main() {
     const generatedBody = await generated.json();
     assert(generated.ok && generatedBody.content, "paid SoP pass can generate a statement");
     assert(!String(generatedBody.content).includes("["), "generated SoP has no placeholders");
+    const generatedWords = String(generatedBody.content).trim().split(/\s+/).filter(Boolean).length;
+    assert(generatedWords >= 700 && generatedWords <= 900, `paid SoP generation lands in 700-900 words after the length retry (got ${generatedWords})`);
 
     const unpaidExport = await fetch(`${APP}/api/export`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         format: "pdf",
-        letterData: { fullName: "Adaeze Nwosu", documentType: "statement_of_purpose", content: generatedBody.content },
+        letterData: { fullName: "Adaeze Nwosu", address: "Lagos, Nigeria", phone: "+234 800 000 0001", email: "adaeze@example.com", title: "MBA, University of Leeds", documentType: "statement_of_purpose", content: generatedBody.content },
         template: "clean",
       }),
     });
@@ -232,7 +235,7 @@ async function main() {
       headers: { "Content-Type": "application/json", Cookie: cookie },
       body: JSON.stringify({
         format: "pdf",
-        letterData: { fullName: "Adaeze Nwosu", documentType: "statement_of_purpose", content: generatedBody.content },
+        letterData: { fullName: "Adaeze Nwosu", address: "Lagos, Nigeria", phone: "+234 800 000 0001", email: "adaeze@example.com", title: "MBA, University of Leeds", documentType: "statement_of_purpose", content: generatedBody.content },
         template: "impact",
       }),
     });
@@ -251,6 +254,35 @@ async function main() {
       body: JSON.stringify({ email: LOGIN_EMAIL }),
     });
     assert(emailFallback.ok, "email fallback confirms the paid SoP pass");
+
+    const failPort = APP_PORT + 1;
+    const failApp = `http://127.0.0.1:${failPort}`;
+    const failChild = startApp(failPort, { AI_TEST_DOUBLE: "0", OPENAI_API_KEY: "" });
+    try {
+      await waitForApp(failApp);
+      const failed = await fetch(`${failApp}/api/generate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: cookie },
+        body: JSON.stringify(sopBody),
+      });
+      const failedBody = await failed.json();
+      assert(failed.status === 503, "failed SoP generation returns a retryable 503");
+      assert(failedBody.code === "sop_generation_unavailable", "failed SoP generation uses the retryable error code");
+      assert(
+        failedBody.error === "We couldn't write your statement just now. Please try again in a minute. You haven't lost your answers or your access.",
+        "failed SoP generation returns the retry message"
+      );
+      assert(!failedBody.content, "failed SoP generation does not return the raw-answer fallback");
+      const access = await fetch(`${failApp}/api/sop-student-visa/access`, { headers: { Cookie: cookie } });
+      const accessBody = await access.json();
+      assert(accessBody.active === true, "failed SoP generation does not consume the paid pass");
+    } finally {
+      try {
+        process.kill(-failChild.pid, "SIGTERM");
+      } catch {
+        failChild.kill("SIGTERM");
+      }
+    }
 
     console.log("All Student Visa SoP payment checks passed.");
   } finally {

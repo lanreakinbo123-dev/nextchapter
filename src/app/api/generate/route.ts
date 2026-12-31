@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { generateCareerDocument } from "@/lib/ai-generator";
+import { generateCareerDocument, SopGenerationError } from "@/lib/ai-generator";
+import { SOP_GENERATION_ERROR } from "@/lib/student-visa-sop";
 import { db } from "@/db";
 import { documents } from "@/db/schema";
 import { readAccountSession } from "@/lib/account-auth";
@@ -32,22 +33,32 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      const generated = await generateCareerDocument({
-        documentType: "statement_of_purpose",
-        fullName: sop.fullName,
-        email: body.email,
-        targetRole: sop.courseTitle,
-        targetCompany: sop.university,
-        programOrDegree: sop.courseTitle,
-        university: sop.university,
-        studentVisaSop: sop,
-      });
+      try {
+        const generated = await generateCareerDocument({
+          documentType: "statement_of_purpose",
+          fullName: sop.fullName,
+          email: body.email,
+          targetRole: sop.courseTitle,
+          targetCompany: sop.university,
+          programOrDegree: sop.courseTitle,
+          university: sop.university,
+          studentVisaSop: sop,
+        });
 
-      return NextResponse.json({
-        success: true,
-        ...generated,
-        title: `${sop.fullName} - Statement of Purpose (Student Visa) for ${sop.university}`,
-      });
+        return NextResponse.json({
+          success: true,
+          ...generated,
+          title: `${sop.fullName} - Statement of Purpose (Student Visa) for ${sop.university}`,
+        });
+      } catch (error) {
+        if (error instanceof SopGenerationError) {
+          return NextResponse.json(
+            { error: SOP_GENERATION_ERROR, code: "sop_generation_unavailable", retryable: true },
+            { status: 503 }
+          );
+        }
+        throw error;
+      }
     }
 
     const isStatement = body.documentType === "personal_statement";
