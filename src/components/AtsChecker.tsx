@@ -12,6 +12,9 @@ type AtsResult = {
   keywordsFound: string[];
   keywordsMissing: string[];
   recommendations: string[];
+  aiRecommendations?: string[];
+  keywordNotes?: string[];
+  aiEnriched?: boolean;
   disclaimer: string;
   promoMessage: string;
 };
@@ -145,6 +148,37 @@ export default function AtsChecker() {
               <p className="mt-2 text-sm text-slate-300">Keywords to consider: {result.keywordsMissing.join(", ")}</p>
             )}
           </div>
+
+          {result.recommendations.length > 0 && (
+            <div className="glass-panel rounded-2xl p-6 border border-white/10">
+              <h2 className="text-lg font-bold text-white">Recommendations</h2>
+              <ul className="mt-3 space-y-2 list-disc pl-5">
+                {result.recommendations.map((item) => (
+                  <li key={item} className="text-sm text-slate-300">{item}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {(result.aiRecommendations?.length || result.keywordNotes?.length) ? (
+            <div className="glass-panel rounded-2xl p-6 border border-amber-500/20">
+              <h2 className="text-lg font-bold text-white">AI review notes</h2>
+              {result.aiRecommendations && result.aiRecommendations.length > 0 && (
+                <ul className="mt-3 space-y-2 list-disc pl-5">
+                  {result.aiRecommendations.map((item) => (
+                    <li key={item} className="text-sm text-slate-300">{item}</li>
+                  ))}
+                </ul>
+              )}
+              {result.keywordNotes && result.keywordNotes.length > 0 && (
+                <ul className="mt-3 space-y-2 list-disc pl-5">
+                  {result.keywordNotes.map((item) => (
+                    <li key={item} className="text-sm text-slate-300">{item}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ) : null}
 
           <div className="glass-panel rounded-2xl p-6 border border-white/10 space-y-3">
             <h2 className="text-lg font-bold text-white">Email this report (optional)</h2>

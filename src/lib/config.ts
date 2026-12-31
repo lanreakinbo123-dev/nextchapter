@@ -28,6 +28,19 @@ export function getOpenAiModel(): string {
   return (process.env.OPENAI_MODEL || "gpt-6-luna").trim() || "gpt-6-luna";
 }
 
+export function getOpenAiBaseUrl(): string {
+  return (process.env.OPENAI_API_BASE || "https://api.openai.com/v1").replace(/\/$/, "");
+}
+
+/** GPT-5+, GPT-6+, and o-series reasoning models reject custom sampling params. */
+export function isReasoningModel(model: string): boolean {
+  const name = (model || "").trim().toLowerCase();
+  if (!name) return false;
+  if (/(^|[^a-z0-9])o[1-9]/.test(name) || /^o[1-9]/.test(name)) return true;
+  const gpt = name.match(/gpt-(\d+)/);
+  return Boolean(gpt && Number(gpt[1]) >= 5);
+}
+
 export function getFreeAiModel(): string {
   return (process.env.FREEAI_MODEL || "auto").trim() || "auto";
 }

@@ -19,6 +19,9 @@ export type AtsReport = {
   keywordsFound: string[];
   keywordsMissing: string[];
   recommendations: string[];
+  aiRecommendations: string[];
+  keywordNotes: string[];
+  aiEnriched: boolean;
   disclaimer: string;
   promoMessage: string;
 };
@@ -175,6 +178,9 @@ export function analyseCvText(text: string, targetRole = ""): AtsReport {
     keywordsFound,
     keywordsMissing,
     recommendations,
+    aiRecommendations: [],
+    keywordNotes: [],
+    aiEnriched: false,
     disclaimer: ATS_DISCLAIMER,
     promoMessage: ATS_PROMO_MESSAGE,
   };
@@ -209,8 +215,12 @@ export async function enrichAtsReport(report: AtsReport, cvText: string, targetR
     return {
       ...report,
       recommendations: Array.from(new Set([...report.recommendations, ...data.recommendations])).slice(0, 10),
+      aiRecommendations: data.recommendations,
+      keywordNotes: data.keywordNotes,
+      aiEnriched: true,
     };
-  } catch {
+  } catch (err) {
+    console.error("ATS AI enrichment failed:", err instanceof Error ? err.message : "unknown");
     return report;
   }
 }
