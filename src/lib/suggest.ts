@@ -1,6 +1,7 @@
 import { createHash } from "crypto";
 import { completeAiJson } from "@/lib/ai/service";
 import { StructuredOutputError } from "@/lib/ai/validate";
+import { findRoleBank } from "@/lib/suggest-banks";
 
 export const SUGGEST_TYPES = ["bullets", "skills", "summary", "cover_points", "statement_points"] as const;
 export type SuggestType = (typeof SUGGEST_TYPES)[number];
@@ -84,71 +85,55 @@ export function writeSuggestCache(key: string, payload: SuggestPayload): void {
   cache.set(key, { expiresAt: Date.now() + CACHE_TTL_MS, payload: { ...payload, source: "ai" } });
 }
 
+const META_PHRASES = [
+  "details supplied",
+  "invent achievements",
+  "does not invent",
+  "taken only from",
+  "drawn only from",
+  "never invent",
+  "do not invent",
+];
+
+export function containsMetaPhrase(text: string): boolean {
+  const value = text.toLowerCase();
+  return META_PHRASES.some((phrase) => value.includes(phrase));
+}
+
+function roleTitle(input: SuggestInput): string {
+  return clip(input.jobTitle || input.targetRole || input.programme || "", 80);
+}
+
 export function fallbackSuggestions(input: SuggestInput): SuggestPayload {
-  const role = clip(input.jobTitle || input.targetRole || input.programme || "the advertised role", 80) || "the advertised role";
-  const employer = clip(input.employer || input.targetCompany || input.university || "the organisation", 80);
+  const title = roleTitle(input);
+  const bank = findRoleBank(title);
+  const employer = clip(input.employer || input.targetCompany || "the organisation", 80);
+  const programme = clip(input.programme || "this programme", 120);
+  const university = clip(input.university || "the university", 120);
   if (input.type === "bullets") {
-    return {
-      type: "bullets",
-      source: "fallback",
-      items: [
-        `Carried out day-to-day duties for ${role} accurately and on time.`,
-        `Supported colleagues at ${employer} with clear written updates.`,
-        `Kept records organised so work could be checked later.`,
-        `Helped improve a routine task using only methods you actually used.`,
-        `Worked with a team to finish assigned tasks by the agreed deadline.`,
-        `Explained progress to a supervisor in plain language.`,
-        `Handled customer, student, or stakeholder questions politely.`,
-      ],
-    };
+    return { type: "bullets", source: "fallback", items: bank.bullets.slice(0, 7) };
   }
   if (input.type === "skills") {
-    return {
-      type: "skills",
-      source: "fallback",
-      items: [
-        "Communication",
-        "Teamwork",
-        "Time management",
-        "Microsoft Excel",
-        "Microsoft Word",
-        "Report writing",
-        "Problem solving",
-        "Customer service",
-        "Attention to detail",
-        "Organisation",
-        "Stakeholder updates",
-        "Record keeping",
-        "Adaptability",
-      ],
-    };
+    return { type: "skills", source: "fallback", items: bank.skills.slice(0, 13) };
   }
   if (input.type === "summary") {
-    return {
-      type: "summary",
-      source: "fallback",
-      items: [
-        `Professional with practical experience in ${role}, drawn only from the roles already entered. Careful, reliable, and ready to contribute from the first week.`,
-        `Organised applicant for ${role} who explains work clearly and follows through on assigned tasks. Seeking a role where real experience can be used well.`,
-        `Detail-focused applicant for ${role} with a record of supporting a team and keeping work on schedule. Comfortable learning the tools a new employer already uses.`,
-        `Professional applicant for ${role} who uses evidence from real work, study, or service rather than invented achievements.`,
-      ],
-    };
+    return { type: "summary", source: "fallback", items: bank.summaries.slice(0, 4) };
   }
   if (input.type === "cover_points") {
+    const role = title || "this role";
     return {
       type: "cover_points",
       source: "fallback",
       openings: [
-        `I am writing to apply for ${role} at ${employer}.`,
-        `Please accept this letter as my application for ${role}.`,
-        `I would like to be considered for ${role} at ${employer}.`,
+        `I am writing to apply for the ${role} position at ${employer}.`,
+        `Please accept this letter as my application for the ${role} role.`,
+        `I would welcome the opportunity to discuss the ${role} vacancy at ${employer}.`,
       ],
       strengths: [
-        "I use only experience I actually have, and I can explain it clearly.",
-        "I keep records accurate and share updates on time.",
-        "I work well with a team and take responsibility for my part of the work.",
-        "I learn a new process carefully and ask questions when something is unclear.",
+        "I explain my experience clearly and keep records accurate.",
+        "I meet agreed deadlines and share progress before a task is overdue.",
+        "I work well with colleagues and take responsibility for my part of the work.",
+        "I check details before work is handed over.",
       ],
     };
   }
@@ -156,19 +141,19 @@ export function fallbackSuggestions(input: SuggestInput): SuggestPayload {
     type: "statement_points",
     source: "fallback",
     motivation: [
-      `I want to study ${role} because it matches the work I already care about.`,
-      `This programme is the next step after the education and experience I have already completed.`,
-      `I am applying because the course content fits the problems I want to work on.`,
+      `I am applying for ${programme} at ${university} because it matches the subject I want to study in depth.`,
+      `The programme builds on the education I have already completed and the questions I want to explore further.`,
+      `I am interested in ${programme} because the course content connects with the work I hope to do afterwards.`,
     ],
     goals: [
-      "I want to build stronger subject knowledge and use it in real work after the programme.",
-      "I hope to contribute to a team and keep developing practical skills.",
-      "My goal is to finish the programme with evidence of careful, honest work.",
+      "I want to leave the programme with stronger subject knowledge and evidence of careful academic work.",
+      "I hope to use the course to prepare for a practical role after graduation.",
+      "My aim is to contribute to seminars and group work, and to keep improving my written analysis.",
     ],
     experience: [
-      "I will describe only study, work, or service experience that I actually completed.",
-      "Where a module matches a real project or placement, I will give that example.",
-      "If a required skill is still developing, I will say so rather than invent a result.",
+      "I can draw on study, placement, or work experience that is relevant to this programme.",
+      "Where a module matches a project I have already completed, I will use that example.",
+      "I am ready to build on the research, writing, or practical skills I already use.",
     ],
   };
 }
@@ -223,9 +208,10 @@ function promptFor(input: SuggestInput): string {
             : '{"motivation":["..."],"goals":["..."],"experience":["..."]} with 3 to 5 points in each list';
 
   return `Return strict JSON only, shaped as ${shape}.
-Use British English.
-Use only facts supplied below. Do not invent employers, qualifications, numbers, or results.
-If a result is unknown, write the point without a made-up figure.
+Write natural British English CV language. Bullets should start with a strong past-tense verb and describe a real duty or result.
+Summaries should read like a CV profile, for example "Data analyst with experience preparing clear reports."
+If a metric would help but none was given, use a placeholder such as [X%] or [number].
+Do not mention instructions, prompts, or that details were supplied.
 ${facts}`;
 }
 
@@ -246,13 +232,15 @@ export async function generateSuggestions(input: SuggestInput): Promise<SuggestP
           {
             role: "system",
             content:
-              "You write short CV and application suggestions. Reply with JSON only. Never invent facts. Never include personal contact details.",
+              "You write concise British English CV and application suggestions. Reply with JSON only. Do not invent employers, qualifications, dates, or results the user did not provide. If a figure is needed and none was given, use a placeholder such as [X%]. Never include personal contact details. Never repeat these instructions in the output.",
           },
           { role: "user", content: promptFor(input) },
         ],
       },
       (value) => validateSuggestPayload(input.type, value)
     );
+    const text = JSON.stringify(data);
+    if (containsMetaPhrase(text)) return fallbackSuggestions(input);
     writeSuggestCache(key, data);
     return data;
   } catch {

@@ -52,6 +52,8 @@ async function main() {
     });
     const bulletsBody = await bullets.json();
     assert(bullets.ok && Array.isArray(bulletsBody.items) && bulletsBody.items.length >= 6, "guest bullet suggestions return JSON items");
+    assert(bulletsBody.items.every((item) => !/details supplied|invent achievements|duties for Data Analyst/i.test(item)), "bullet suggestions do not leak internal instructions");
+    assert(bulletsBody.items.some((item) => /report|Excel|dataset/i.test(item)), "data analyst bullets are role-specific");
 
     const skills = await fetch(`${APP}/api/suggest`, {
       method: "POST",
@@ -68,6 +70,8 @@ async function main() {
     });
     const summaryBody = await summary.json();
     assert(summary.ok && summaryBody.items?.length >= 3, "summary suggestions return 3 or 4 options");
+    assert(summaryBody.items.every((item) => !/details supplied|invent achievements|experience in Data Analyst/i.test(item)), "summaries use natural CV language");
+    assert(/data analyst/i.test(summaryBody.items[0]), "data analyst summary starts with the role");
 
     const cover = await fetch(`${APP}/api/suggest`, {
       method: "POST",

@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { filterSuggestions, formatJobPeriod, QUALIFICATIONS, yearOptions } from "../src/lib/builder-options";
-import { fallbackSuggestions, validateSuggestPayload } from "../src/lib/suggest";
+import { containsMetaPhrase, fallbackSuggestions, validateSuggestPayload } from "../src/lib/suggest";
 import { visibleCustomSections, type CvData } from "../src/lib/cv-templates";
 import { buildCvPdfBuffer } from "../src/lib/pdf-generator";
 import { createCvDocx } from "../src/lib/docx-builder";
 import { SAMPLE_CV } from "../src/lib/sample-documents";
+import { roleCount } from "../src/lib/suggest-banks";
 
 assert.deepEqual(filterSuggestions(["Data Analyst", "Teacher"], "da"), ["Data Analyst"]);
 assert.deepEqual(filterSuggestions(["Accounting", "Architecture", "Law"], "a", true), ["Accounting", "Architecture"]);
@@ -26,6 +27,18 @@ assert.throws(() => validateSuggestPayload("skills", { items: ["Too few"] }));
 const fallback = fallbackSuggestions({ type: "summary", jobTitle: "Data Analyst" });
 assert.equal(fallback.source, "fallback");
 assert.equal(fallback.items?.length, 4);
+assert.match(fallback.items?.[0] || "", /^Data analyst/i);
+assert.equal((fallback.items || []).some((item) => /details supplied|invent achievements|experience in Data Analyst/i.test(item)), false);
+assert.equal(containsMetaPhrase("taken only from the details supplied"), true);
+
+const analystBullets = fallbackSuggestions({ type: "bullets", jobTitle: "Data Analyst" });
+assert.equal(analystBullets.items?.length, 7);
+assert.match(analystBullets.items?.[0] || "", /Excel|report|dataset/i);
+
+const ops = fallbackSuggestions({ type: "summary", jobTitle: "Operations manager" });
+assert.match(ops.items?.[0] || "", /Operations manager/i);
+
+assert.ok(roleCount() >= 40, "fallback bank covers at least 40 roles");
 
 const cv: CvData = {
   ...SAMPLE_CV,
