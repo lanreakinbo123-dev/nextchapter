@@ -79,9 +79,32 @@ export function getInterviewRegenLimit(): number {
   return envInt("INTERVIEW_REGEN_LIMIT", 5);
 }
 
+/** Explicit FEATURE_JD_MATCHER override. Null means the env var is unset. */
+export function jdMatcherEnvOverride(): boolean | null {
+  const raw = (process.env.FEATURE_JD_MATCHER || "").trim().toLowerCase();
+  if (!raw) return null;
+  if (raw === "0" || raw === "false" || raw === "no" || raw === "off") return false;
+  if (raw === "1" || raw === "true" || raw === "yes" || raw === "on") return true;
+  return null;
+}
+
+export function isJdMatcherEnvEnabled(): boolean {
+  return jdMatcherEnvOverride() !== false;
+}
+
+export const JD_MATCHER_SERVICE = {
+  code: "jd_cv_matcher",
+  amountKobo: 200_000,
+  amountNaira: 2_000,
+  label: "Job Description CV Matcher",
+  maxRegenerations: 2,
+  regenWindowMs: 24 * 60 * 60 * 1000,
+} as const;
+
 export const SERVICE_CODES = {
   atsChecker: "ats_cv_checker",
   interviewPrep: "interview_preparation",
+  jdMatcher: "jd_cv_matcher",
   weekly: "weekly",
   monthly: "monthly",
 } as const;
@@ -94,4 +117,6 @@ export const DEFAULT_SERVICE_SETTINGS = {
   feature_freeai: 0,
   feature_ats_checker: 1,
   feature_interview_prep: 1,
+  feature_jd_matcher: 1,
+  jd_matcher_price_naira: 2000,
 } as const;

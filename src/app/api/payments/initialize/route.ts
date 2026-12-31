@@ -43,16 +43,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Too many checkout attempts. Please wait a few minutes." }, { status: 429 });
   }
 
-  if (!isPaystackConfigured()) {
-    return NextResponse.json(
-      {
-        error: "Paystack checkout is not configured on the server yet.",
-        code: "checkout_unavailable",
-      },
-      { status: 503 }
-    );
-  }
-
   let body: {
     plan?: string;
     email?: string;
@@ -71,6 +61,16 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       { error: "Log in or create an account before payment.", code: "login_required" },
       { status: 401 }
+    );
+  }
+
+  if (!isPaystackConfigured()) {
+    return NextResponse.json(
+      {
+        error: "Paystack checkout is not configured on the server yet.",
+        code: "checkout_unavailable",
+      },
+      { status: 503 }
     );
   }
 

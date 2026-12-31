@@ -117,6 +117,20 @@ Downloads stay locked until the server confirms a successful Paystack payment. T
 The app uses the Paystack secret already available in the host environment. Do not
 rename or replace that existing value.
 
+### Job Description CV Matcher (₦2,000)
+
+The matcher is on by default after deploy. It uses the same live Paystack secret
+already set on Railway (`PAYSTACK_SECRET_KEY` or the existing host alias). Checkout
+sends exactly `200000` kobo, currency `NGN`, and metadata `service_code=jd_cv_matcher`.
+The server verifies the payment on return and on the Paystack webhook before analysis.
+
+To switch the matcher off without a code change:
+
+- Set `FEATURE_JD_MATCHER=false` on the host, or
+- Set `service_settings.feature_jd_matcher` to `0`
+
+Leave `FEATURE_JD_MATCHER` unset to keep the default on.
+
 ### Recommended Paystack dashboard settings
 
 These hosted payment pages do not currently send customers back to nextchaptercv.com.

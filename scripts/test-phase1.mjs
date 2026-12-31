@@ -24,6 +24,7 @@ function assert(condition, message) {
 function startApp() {
   const child = spawn("npx", ["next", "start", "-p", String(APP_PORT)], {
     cwd: ROOT,
+    detached: true,
     env: {
       ...process.env,
       DATABASE_URL,
@@ -205,7 +206,15 @@ async function main() {
 
     console.log("\nAll Phase 1 integration checks passed.");
   } finally {
-    child.kill("SIGTERM");
+    try {
+      process.kill(-child.pid, "SIGTERM");
+    } catch {
+      try {
+      process.kill(-child.pid, "SIGTERM");
+    } catch {
+      child.kill("SIGTERM");
+    }
+    }
   }
 }
 

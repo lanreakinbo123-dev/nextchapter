@@ -7,9 +7,18 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
 
-    if (!body.documentType || !body.fullName || !body.targetRole) {
+    const isStatement = body.documentType === "personal_statement" || body.documentType === "statement_of_purpose";
+    const personalStatementTarget = isStatement
+      ? String(body.targetRole || body.programOrDegree || body.university || "").trim()
+      : String(body.targetRole || "").trim();
+
+    if (!body.documentType || !body.fullName || !personalStatementTarget) {
       return NextResponse.json(
-        { error: "Missing required fields: documentType, fullName, and targetRole are required" },
+        {
+          error: isStatement
+            ? "Missing required fields: fullName and a programme, university, or target are required"
+            : "Missing required fields: documentType, fullName, and targetRole are required",
+        },
         { status: 400 }
       );
     }
@@ -20,7 +29,7 @@ export async function POST(req: NextRequest) {
       email: body.email,
       phone: body.phone,
       location: body.location,
-      targetRole: body.targetRole,
+      targetRole: personalStatementTarget,
       targetCompany: body.targetCompany,
       experienceLevel: body.experienceLevel,
       skills: body.skills,
@@ -44,7 +53,7 @@ export async function POST(req: NextRequest) {
           documentType: body.documentType,
           fullName: body.fullName,
           email: body.email || null,
-          targetRole: body.targetRole,
+          targetRole: personalStatementTarget,
           targetCompany: body.targetCompany || null,
           experienceLevel: body.experienceLevel || "entry",
           content: generated.content,

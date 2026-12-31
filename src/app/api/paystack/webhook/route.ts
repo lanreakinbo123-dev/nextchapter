@@ -4,10 +4,14 @@ import { subscriptions } from "@/db/schema";
 import {
   PLANS,
   accessFromTransaction,
+  isJdMatcherTransaction,
   isPaystackConfigured,
+  fetchPaystackTransaction,
   verifyPaystackReference,
   verifyPaystackWebhookSignature,
 } from "@/lib/payment";
+import { fulfillMatcherPayment, loadServiceOrder } from "@/lib/service-orders";
+import { JD_MATCHER_SERVICE } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +34,17 @@ export async function POST(req: NextRequest) {
 
   const reference = event?.data?.reference;
   if (event.event === "charge.success" && reference) {
+    const matcherOrder = await loadServiceOrder(reference).catch(() => null);
+    const raw = matcherOrder ? null : await fetchPaystackTransaction(reference);
+    const matcherTx = raw && !("error" in raw) ? raw : null;
+    if (matcherOrder?.serviceCode === JD_MATCHER_SERVICE.code || (matcherTx && isJdMatcherTransaction(matcherTx))) {
+      const fulfilled = await fulfillMatcherPayment(reference);
+      if ("error" in fulfilled) {
+        console.warn("Webhook matcher payment did not fulfill:", fulfilled.error);
+      }
+      return NextResponse.json({ received: true });
+    }
+
     const verified = await verifyPaystackReference(reference);
     if (!("error" in verified)) {
       try {

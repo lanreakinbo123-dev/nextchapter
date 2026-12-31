@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { getAtsRateLimit, getInterviewRateLimit, getUploadMaxBytes, isFreeAiEnabled } from "@/lib/config";
+import { getAtsRateLimit, getInterviewRateLimit, getUploadMaxBytes, isFreeAiEnabled, JD_MATCHER_SERVICE } from "@/lib/config";
 import { readServiceSettingInt } from "@/lib/phase1-db";
+import { isJdMatcherEnabled } from "@/lib/phase2-db";
 
 export const dynamic = "force-dynamic";
 
@@ -14,5 +15,7 @@ export async function GET() {
     uploadMaxBytes: getUploadMaxBytes(),
     atsRateLimit: await readServiceSettingInt("ats_rate_limit", ats.limit),
     interviewRateLimit: await readServiceSettingInt("interview_rate_limit", interview.limit),
+    jdMatcher: await isJdMatcherEnabled(),
+    jdMatcherPriceNaira: JD_MATCHER_SERVICE.amountNaira,
   });
 }
