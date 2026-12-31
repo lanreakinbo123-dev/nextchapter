@@ -356,18 +356,32 @@ export function testDoubleResult(kind: "text" | "interview" | "ats" | "matcher" 
     const type = (typeMatch?.[1] || "bullets") as "bullets" | "skills" | "summary" | "cover_points" | "statement_points";
     const titleMatch = userContent.match(/Job title:\s*(.+)/i) || userContent.match(/Target role:\s*(.+)/i) || userContent.match(/Programme:\s*(.+)/i);
     const role = titleMatch?.[1]?.trim() || "";
+    const company = userContent.match(/Company:\s*(.+)/i)?.[1]?.trim() || userContent.match(/Employer:\s*(.+)/i)?.[1]?.trim() || "the organisation";
+    const university = userContent.match(/University:\s*(.+)/i)?.[1]?.trim() || "the university";
+    const programme = userContent.match(/Programme:\s*(.+)/i)?.[1]?.trim() || role || "this programme";
     const bank = findRoleBank(role);
+    const summaryExtras = [
+      "I focus on accurate work, clear updates, and results that colleagues can rely on.",
+      "I use practical tools and careful checks so the people I support can trust the information I share.",
+      "I work well with others, share progress early, and take responsibility for my part of the work.",
+      "I am ready to apply this experience in the next role and keep building the skills the work needs.",
+    ];
     const payload =
       type === "skills"
         ? { items: bank.skills.slice(0, 13) }
         : type === "summary"
-          ? { items: bank.summaries.slice(0, 4) }
+          ? {
+              items: bank.summaries.slice(0, 4).map((summary, index) => {
+                const first = summary.trim().replace(/[.!?]+$/, "");
+                return `${first}. ${summaryExtras[index] || summaryExtras[0]}`;
+              }),
+            }
           : type === "cover_points"
             ? {
                 openings: [
-                  `I am writing to apply for the ${role || "advertised"} position.`,
-                  `Please accept this letter as my application for the ${role || "advertised"} role.`,
-                  `I would welcome the opportunity to discuss this vacancy.`,
+                  `I am writing to apply for the ${role || "advertised"} position at ${company}.`,
+                  `Please accept this letter as my application for the ${role || "advertised"} role at ${company}.`,
+                  `I would welcome the opportunity to discuss the ${role || "advertised"} vacancy at ${company}.`,
                 ],
                 strengths: [
                   "I explain my experience clearly and keep records accurate.",
@@ -379,19 +393,19 @@ export function testDoubleResult(kind: "text" | "interview" | "ats" | "matcher" 
             : type === "statement_points"
               ? {
                   motivation: [
-                    `I am applying for ${role || "this programme"} because it matches the subject I want to study in depth.`,
-                    "The programme builds on the education I have already completed.",
-                    "The course content connects with the work I hope to do afterwards.",
+                    `I am applying for ${programme} at ${university} because it matches the subject I want to study in depth.`,
+                    `I am interested in ${programme} at ${university} because the course content connects with the work I hope to do afterwards.`,
+                    `I want to join ${programme} at ${university} so I can build on the education I have already completed.`,
                   ],
                   goals: [
-                    "I want to leave with stronger subject knowledge and evidence of careful academic work.",
-                    "I hope to use the course to prepare for a practical role after graduation.",
-                    "I aim to contribute to seminars and keep improving my written analysis.",
+                    `I will use ${programme} at ${university} to strengthen my subject knowledge and produce careful academic work.`,
+                    "I hope to leave the programme ready for a practical role after graduation.",
+                    "I aim to contribute to seminars and group work, and to keep improving my written analysis.",
                   ],
                   experience: [
-                    "I can draw on study, placement, or work experience that is relevant to this programme.",
-                    "Where a module matches a project I have already completed, I will use that example.",
-                    "I am ready to build on the research and writing skills I already use.",
+                    `I can draw on study, placement, or work experience that is relevant to ${programme} at ${university}.`,
+                    "I will use a project I have already completed when it matches a module on this course.",
+                    "I am ready to build on the research, writing, and practical skills I already use.",
                   ],
                 }
               : { items: bank.bullets.slice(0, 7) };

@@ -51,8 +51,9 @@ async function main() {
       body: JSON.stringify({ type: "bullets", jobTitle: "Data Analyst", employer: "Sample Civic Hub" }),
     });
     const bulletsBody = await bullets.json();
-    assert(bullets.ok && Array.isArray(bulletsBody.items) && bulletsBody.items.length >= 6, "guest bullet suggestions return JSON items");
+    assert(bullets.ok && bulletsBody.source === "ai" && Array.isArray(bulletsBody.items) && bulletsBody.items.length >= 6, "guest bullet suggestions return JSON items");
     assert(bulletsBody.items.every((item) => !/details supplied|invent achievements|duties for Data Analyst/i.test(item)), "bullet suggestions do not leak internal instructions");
+    assert(bulletsBody.items.every((item) => !String(item).includes("[") && !String(item).includes("]")), "bullet suggestions contain no square brackets");
     assert(bulletsBody.items.some((item) => /report|Excel|dataset/i.test(item)), "data analyst bullets are role-specific");
 
     const skills = await fetch(`${APP}/api/suggest`, {
@@ -61,7 +62,8 @@ async function main() {
       body: JSON.stringify({ type: "skills", jobTitle: "Data Analyst", workHistory: "Prepared weekly reports" }),
     });
     const skillsBody = await skills.json();
-    assert(skills.ok && skillsBody.items?.length >= 12, "skill suggestions return at least 12 items");
+    assert(skills.ok && skillsBody.source === "ai" && skillsBody.items?.length >= 12, "skill suggestions return at least 12 items");
+    assert(skillsBody.items.every((item) => !String(item).includes("[") && !String(item).includes("]")), "skill suggestions contain no square brackets");
 
     const summary = await fetch(`${APP}/api/suggest`, {
       method: "POST",
@@ -69,8 +71,10 @@ async function main() {
       body: JSON.stringify({ type: "summary", jobTitle: "Data Analyst" }),
     });
     const summaryBody = await summary.json();
-    assert(summary.ok && summaryBody.items?.length >= 3, "summary suggestions return 3 or 4 options");
+    assert(summary.ok && summaryBody.source === "ai" && summaryBody.items?.length >= 3, "summary suggestions return 3 or 4 options");
     assert(summaryBody.items.every((item) => !/details supplied|invent achievements|experience in Data Analyst/i.test(item)), "summaries use natural CV language");
+    assert(summaryBody.items.every((item) => !String(item).includes("[") && !String(item).includes("]")), "summaries contain no square brackets");
+    assert(summaryBody.items.every((item) => (String(item).match(/[.!?]/g) || []).length >= 2), "summaries are at least two sentences");
     assert(/data analyst/i.test(summaryBody.items[0]), "data analyst summary starts with the role");
 
     const cover = await fetch(`${APP}/api/suggest`, {
@@ -79,7 +83,10 @@ async function main() {
       body: JSON.stringify({ type: "cover_points", targetRole: "Graduate Analyst", targetCompany: "Sample Bank" }),
     });
     const coverBody = await cover.json();
-    assert(cover.ok && coverBody.openings?.length >= 3 && coverBody.strengths?.length >= 3, "cover letter suggestions return openings and strengths");
+    assert(cover.ok && coverBody.source === "ai" && coverBody.openings?.length >= 3 && coverBody.strengths?.length >= 3, "cover letter suggestions return openings and strengths");
+    assert([...coverBody.openings, ...coverBody.strengths].every((item) => !String(item).includes("[") && !String(item).includes("]")), "cover letter suggestions contain no square brackets");
+    assert(coverBody.openings.join(" ").includes("Sample Bank"), "cover letter openings name the company");
+    assert(coverBody.strengths.every((item) => /^I\b/.test(item) && /[.!?]$/.test(item.trim())), "cover letter strengths are first-person sentences");
 
     const statement = await fetch(`${APP}/api/suggest`, {
       method: "POST",
@@ -87,7 +94,12 @@ async function main() {
       body: JSON.stringify({ type: "statement_points", programme: "MSc Global Health", university: "University of Leeds" }),
     });
     const statementBody = await statement.json();
-    assert(statement.ok && statementBody.motivation?.length >= 3 && statementBody.goals?.length >= 3, "statement suggestions return motivation and goals");
+    assert(statement.ok && statementBody.source === "ai" && statementBody.motivation?.length >= 3 && statementBody.goals?.length >= 3, "statement suggestions return motivation and goals");
+    const statementItems = [...statementBody.motivation, ...statementBody.goals, ...(statementBody.experience || [])];
+    assert(statementItems.every((item) => !String(item).includes("[") && !String(item).includes("]")), "statement suggestions contain no square brackets");
+    assert(statementItems.join(" ").includes("University of Leeds"), "statement suggestions name the university");
+    assert(statementBody.goals.every((item) => /will|aim|hope/i.test(item) && !/set a goal/i.test(item)), "statement goals use future tense");
+    assert(statementItems.every((item) => /[.!?]$/.test(String(item).trim()) && String(item).split(/\s+/).length >= 8), "statement points are full sentences");
 
     const bad = await fetch(`${APP}/api/suggest`, {
       method: "POST",
