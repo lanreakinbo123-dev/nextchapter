@@ -24,7 +24,7 @@ export default function Navbar({ onOpenPricingModal, onOpenStudio }: NavbarProps
   const navLinks = [
     { name: "Builder", href: "#studio" },
     { name: "How it works", href: "#how-it-works" },
-    { name: "Pricing", href: "#pricing" },
+    { name: "Pricing", href: "/pricing" },
     { name: "FAQ", href: "#faq" },
   ];
 

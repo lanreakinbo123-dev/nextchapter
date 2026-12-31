@@ -9,6 +9,7 @@ import { getOpenAiModel, isReasoningModel } from "../src/lib/config";
 import { estimateOpenAiCostUsd } from "../src/lib/ai/usage";
 import { buildChatCompletionBody, callOpenAi } from "../src/lib/ai/providers";
 import { createServer } from "node:http";
+import { buildCareerDocumentMessages } from "../src/lib/ai-generator";
 import { jsPDF } from "jspdf";
 import { Document, Packer, Paragraph, TextRun } from "docx";
 
@@ -207,6 +208,25 @@ Excel, SQL, communication, analysis`;
     else process.env.OPENAI_API_BASE = previousBase;
     if (previousDouble === undefined) delete process.env.AI_TEST_DOUBLE;
     else process.env.AI_TEST_DOUBLE = previousDouble;
+  }
+
+  for (const documentType of ["personal_statement", "statement_of_purpose"] as const) {
+    const messages = buildCareerDocumentMessages({
+      documentType,
+      fullName: "Amaka Okonkwo",
+      targetRole: "Graduate Applicant",
+      programOrDegree: "MSc Global Health",
+      university: "University of Leeds",
+      careerGoals: "I want to research community health systems.",
+      education: "B.Sc. Economics, Sample State University",
+      experienceDetails: "NYSC programme assistant supporting weekly reports.",
+      skills: ["Research", "Report writing"],
+    });
+    const prompt = messages.map((message) => message.content).join("\n");
+    assert.match(prompt, /MSc Global Health/, `${documentType} prompt includes the degree programme`);
+    assert.match(prompt, /University of Leeds/, `${documentType} prompt includes the university`);
+    assert.match(prompt, /500 to 650 words/, `${documentType} prompt asks for a full-length statement`);
+    assert.match(prompt, /community health systems/, `${documentType} prompt includes motivation and goals`);
   }
 
   console.log("All Phase 1 unit checks passed.");

@@ -52,7 +52,7 @@ export default function CtaSection({ onScrollToStudio, onOpenPricing }: CtaSecti
               </button>
 
               <a
-                href="#pricing"
+                href="/pricing"
                 onClick={onOpenPricing}
                 className="w-full sm:w-auto px-7 py-4 rounded-xl font-bold text-base text-slate-200 glass-panel hover:bg-white/10 transition-all flex items-center justify-center gap-2 border border-white/15"
               >

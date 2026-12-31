@@ -221,7 +221,12 @@ async function createLetterDocxUnscaled(data: LetterData, template: LetterTempla
       break;
   }
 
-  const kind = data.documentType === "cover_letter" ? "Cover Letter" : "Personal Statement";
+  const kind =
+    data.documentType === "cover_letter"
+      ? "Cover Letter"
+      : data.documentType === "statement_of_purpose"
+        ? "Statement of Purpose"
+        : "Personal Statement";
   const doc = new Document({
     creator: data.fullName || kind,
     title: `${data.fullName} - ${kind} (${template})`,

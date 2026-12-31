@@ -23,7 +23,12 @@ export async function POST(req: NextRequest) {
       const data = body.letterData as LetterData;
       const template: LetterTemplateId = isLetterTemplateId(body.template) ? body.template : "clean";
       buffer = await createLetterDocx(data, template);
-      const kind = data.documentType === "personal_statement" ? "Personal_Statement" : "Cover_Letter";
+      const kind =
+        data.documentType === "statement_of_purpose"
+          ? "Statement_of_Purpose"
+          : data.documentType === "personal_statement"
+            ? "Personal_Statement"
+            : "Cover_Letter";
       baseName = `${data.fullName || kind}_${kind}_${template}`;
     } else {
       if (!body.content) {

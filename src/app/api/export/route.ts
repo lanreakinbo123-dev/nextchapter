@@ -96,7 +96,12 @@ export async function POST(req: NextRequest) {
       } else {
         buffer = await createLetterDocx(data, template);
       }
-      const kind = data.documentType === "personal_statement" ? "Personal_Statement" : "Cover_Letter";
+      const kind =
+        data.documentType === "statement_of_purpose"
+          ? "Statement_of_Purpose"
+          : data.documentType === "personal_statement"
+            ? "Personal_Statement"
+            : "Cover_Letter";
       const safeName = (data.fullName || kind).replace(/[^a-zA-Z0-9_\-\s]/g, "").replace(/\s+/g, "_");
       filename = `${safeName}_${kind}_${template}.${format}`;
     } else if (body.content) {
