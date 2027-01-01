@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 
 export const SITE_URL = "https://nextchaptercv.com";
+export const INSTAGRAM_URL = "https://www.instagram.com/nextchapter4u";
+export const FACEBOOK_URL = "https://www.facebook.com/mynextchapter4u";
 export const SITE_NAME = "Next Chapter";
 export const ORGANISATION_NAME = "Next Chapter Career Agency";
 export const HOME_TITLE = "Next Chapter | AI CV, Cover Letter and Statement Builder";
@@ -142,6 +144,7 @@ export function organisationJsonLd() {
     url: `${SITE_URL}/`,
     logo: `${SITE_URL}/next-chapter-mark.png`,
     email: "mynextchapter4u@gmail.com",
+    sameAs: [INSTAGRAM_URL, FACEBOOK_URL],
   };
 }
 

@@ -73,6 +73,15 @@ async function main() {
     assert(home.includes("LinkedIn Profile Optimiser"), "homepage includes the LinkedIn card");
     assert(home.includes("Statement of Purpose (Student Visa)"), "homepage uses the student visa SoP name");
     assert(home.includes("₦10,000 for 7 days"), "homepage SoP card shows the 7-day price");
+    for (const route of ["/", "/pricing", "/privacy", "/ats-cv-checker"]) {
+      const html = await (await fetch(`${APP}${route}`)).text();
+      assert(html.includes('href="https://www.instagram.com/nextchapter4u"'), `${route} footer links Instagram`);
+      assert(html.includes('href="https://www.facebook.com/mynextchapter4u"'), `${route} footer links Facebook`);
+      assert(html.includes('aria-label="Next Chapter on Instagram"'), `${route} Instagram link has an aria-label`);
+      assert(html.includes('aria-label="Next Chapter on Facebook"'), `${route} Facebook link has an aria-label`);
+      assert(html.includes('rel="me noopener"'), `${route} social links use rel me noopener`);
+      assert(html.includes('target="_blank"'), `${route} social links open in a new tab`);
+    }
     console.log("\nAll Home link checks passed.");
   } finally {
     try {

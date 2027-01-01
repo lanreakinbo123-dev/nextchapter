@@ -6,6 +6,8 @@ import {
   PUBLIC_ROUTES,
   SITE_URL,
   faqJsonLd,
+  FACEBOOK_URL,
+  INSTAGRAM_URL,
   organisationJsonLd,
   pricingJsonLd,
   productJsonLd,
@@ -42,7 +44,9 @@ const organisation = organisationJsonLd();
 assert.equal(organisation["@type"], "Organization");
 assert.equal(organisation.name, "Next Chapter Career Agency");
 assert.equal(organisation.url, "https://nextchaptercv.com/");
-assert.equal("sameAs" in organisation, false);
+assert.deepEqual(organisation.sameAs, [INSTAGRAM_URL, FACEBOOK_URL]);
+assert.equal(INSTAGRAM_URL, "https://www.instagram.com/nextchapter4u");
+assert.equal(FACEBOOK_URL, "https://www.facebook.com/mynextchapter4u");
 
 const website = websiteJsonLd();
 assert.equal(website["@type"], "WebSite");

@@ -8,7 +8,9 @@ import {
   stepsForDocument,
 } from "../src/lib/builder-flow";
 import { safeNextPath } from "../src/lib/google-auth";
+import { QUALIFICATIONS } from "../src/lib/builder-options";
 
+assert.equal(QUALIFICATIONS.includes("MPA (Master of Public Administration)"), true, "qualification dropdown includes MPA");
 assert.equal(documentFromSlug("cv"), "cv");
 assert.equal(documentFromSlug("cover-letter"), "cover_letter");
 assert.equal(documentFromSlug("personal-statement"), "personal_statement");
