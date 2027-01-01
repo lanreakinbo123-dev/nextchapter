@@ -120,7 +120,10 @@ async function main() {
     const home = await (await fetch(`${APP}/`)).text();
     assert(meta(home, "description").length >= 150 && meta(home, "description").length <= 155, "homepage description is 150-155 characters");
     const homeLd = jsonLdBlocks(home);
-    assert(homeLd.some((item) => item["@type"] === "Organization" && item.name === "Next Chapter Career Agency"), "homepage has Organization JSON-LD");
+    const organisation = homeLd.find((item) => item["@type"] === "Organization" && item.name === "Next Chapter Career Agency");
+    assert(organisation, "homepage has Organization JSON-LD");
+    assert(Array.isArray(organisation.sameAs) && organisation.sameAs.includes("https://www.instagram.com/nextchapter4u"), "Organization sameAs includes Instagram");
+    assert(organisation.sameAs.includes("https://www.facebook.com/mynextchapter4u"), "Organization sameAs includes Facebook");
     assert(homeLd.some((item) => item["@type"] === "WebSite"), "homepage has WebSite JSON-LD");
     assert(homeLd.some((item) => item["@type"] === "FAQPage"), "homepage has FAQPage JSON-LD");
     assert(home.includes("Can I download PDF and Word?"), "homepage FAQ questions are visible in HTML");

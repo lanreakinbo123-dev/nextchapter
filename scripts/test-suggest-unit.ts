@@ -26,6 +26,27 @@ assert.deepEqual(filterSuggestions(["Data Analyst", "Teacher"], "da"), ["Data An
 assert.deepEqual(filterSuggestions(["Accounting", "Architecture", "Law"], "a", true), ["Accounting", "Architecture"]);
 assert.equal(QUALIFICATIONS.includes("HND"), true);
 assert.equal(QUALIFICATIONS.includes("Other"), true);
+assert.equal(QUALIFICATIONS.includes("MPA (Master of Public Administration)"), true);
+assert.equal(QUALIFICATIONS.indexOf("MPA (Master of Public Administration)") > QUALIFICATIONS.indexOf("LLM"), true);
+assert.equal(QUALIFICATIONS.indexOf("MPA (Master of Public Administration)") < QUALIFICATIONS.indexOf("PhD"), true);
+for (const qualification of [
+  "MPH (Master of Public Health)",
+  "MEd",
+  "MSW (Master of Social Work)",
+  "MRes",
+  "MFA",
+  "MLIS",
+  "PGCE",
+  "DBA",
+  "MD",
+]) {
+  assert.equal((QUALIFICATIONS as readonly string[]).includes(qualification), true, `qualification list includes ${qualification}`);
+}
+assert.deepEqual(filterSuggestions(QUALIFICATIONS, "MPA"), ["MPA (Master of Public Administration)"]);
+assert.deepEqual(filterSuggestions(QUALIFICATIONS, "Master of Public"), [
+  "MPA (Master of Public Administration)",
+  "MPH (Master of Public Health)",
+]);
 assert.equal(yearOptions()[0], String(new Date().getFullYear()));
 assert.equal(yearOptions().length, 61);
 assert.equal(
